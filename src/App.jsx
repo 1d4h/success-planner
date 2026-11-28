@@ -11,6 +11,7 @@ import FooterMeta from './components/FooterMeta';
 import { getDailyQuote, MOOD_EMOJIS, SUBSCRIPTION_PLANS, GIFTICONS, INITIAL_GOALS_TREE, INITIAL_ROUTINE_DATA } from './constants';
 import { translations } from './i18n';
 import confetti from 'canvas-confetti';
+import { toLocalDateKey, getCheckInHistory, addCheckIn, computeCurrentStreak } from './lib/habitHistory';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('morning'); // 'morning', 'evening', 'goals', 'store', 'pricing'
@@ -165,7 +166,7 @@ export default function App() {
   };
 
   const handleCheckInMorning = () => {
-    const todayStr = new Date(Date.now() + timeOffset).toISOString().split("T")[0];
+    const todayStr = toLocalDateKey(new Date(Date.now() + timeOffset));
     if (routineData.lastMorningCheckIn !== todayStr || !routineData.morningCheckInTime) {
       let rewardPoints = 5;
       let label = "상시 출석체크";
@@ -204,7 +205,7 @@ export default function App() {
       alert(t.eveningCheckInDisabledMsg);
       return;
     }
-    const todayStr = new Date().toISOString().split("T")[0];
+    const todayStr = toLocalDateKey();
     if (routineData.lastEveningCheckIn !== todayStr) {
       const rewardPoints = isNightOwlWindow ? 15 : 10;
       setRoutineData(prev => ({
@@ -217,11 +218,15 @@ export default function App() {
   };
 
   const handleCheckInToday = () => {
-    const todayStr = new Date().toISOString().split("T")[0];
-    if (routineData.lastCompletedDate !== todayStr) {
+    const todayStr = toLocalDateKey();
+    const history = getCheckInHistory(routineData);
+    if (!history.includes(todayStr)) {
+      // 실제 체크인 날짜를 기록하고, 연속 일수는 기록에서 다시 계산한다(하루라도 빠지면 1부터 재시작).
+      const nextHistory = addCheckIn(history, todayStr);
       setRoutineData(prev => ({
         ...prev,
-        streak: prev.streak + 1,
+        checkInHistory: nextHistory,
+        streak: computeCurrentStreak(nextHistory, todayStr),
         lastCompletedDate: todayStr
       }));
       addPoints(10, 'Dashboard check-in');
@@ -240,7 +245,9 @@ export default function App() {
     setUser({ name: 'Guest', email: '', points: 0, plan: 'free', isLoggedIn: false });
   };
 
-  const todayStr = new Date().toISOString().split("T")[0];
+  const todayStr = toLocalDateKey();
+  const checkInHistory = getCheckInHistory(routineData);
+  const currentStreak = computeCurrentStreak(checkInHistory, todayStr);
   const isMorningCheckedIn = routineData.lastMorningCheckIn === todayStr;
   const isEveningCheckedIn = routineData.lastEveningCheckIn === todayStr;
 
@@ -547,8 +554,9 @@ export default function App() {
             <GoalTracking
               goalsTree={goalsTree}
               setGoalsTree={setGoalsTree}
-              streak={routineData.streak}
-              lastCompletedDate={routineData.lastCompletedDate}
+              streak={currentStreak}
+              checkInHistory={checkInHistory}
+              todayKey={todayStr}
               onCheckInToday={handleCheckInToday}
               t={t}
             />

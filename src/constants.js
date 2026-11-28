@@ -1,3 +1,5 @@
+import { toLocalDateKey } from './lib/habitHistory';
+
 export const FAMOUS_QUOTES = [
   { quote: "위대한 일을 하는 유일한 방법은 당신이 하는 일을 사랑하는 것입니다.", author: "스티브 잡스" },
   { quote: "당신이 할 수 있다고 믿든 할 수 없다고 믿든, 당신이 옳다.", author: "헨리 포드" },
@@ -169,5 +171,5 @@ export const INITIAL_ROUTINE_DATA = {
   moodEmoji: "🔥",
   energyScore: 90,
   streak: 7,
-  lastCompletedDate: new Date().toISOString().split("T")[0]
+  lastCompletedDate: toLocalDateKey()
 };
