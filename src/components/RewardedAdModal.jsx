@@ -141,7 +141,7 @@ export default function RewardedAdModal({ modal, onComplete, onCancel, onClose }
           <>
             <h2 id="reward-ad-title" style={{ fontSize: '1.1rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px', color: result.ok ? '#10B981' : '#F59E0B' }}>
               {result.ok ? <Gift size={18} aria-hidden="true" /> : <AlertTriangle size={18} aria-hidden="true" />}
-              {result.ok ? `+${result.points}P 적립 완료!` : '포인트가 적립되지 않았어요'}
+              {result.title || (result.ok ? `+${result.points}P 적립 완료!` : '포인트가 적립되지 않았어요')}
             </h2>
             <p id="reward-ad-desc" role={result.ok ? 'status' : 'alert'} style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
               {result.message}

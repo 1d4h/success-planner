@@ -3,7 +3,7 @@ import { Search, ShoppingBag, Send, Award, CheckCircle2, ShieldCheck, Tag } from
 import confetti from 'canvas-confetti';
 import { sendKtGiftishowOrder } from '../services/ktGiftishowApi';
 
-export default function RewardStore({ userPoints, setUserPoints, gifticons, adMission, t }) {
+export default function RewardStore({ userPoints, setUserPoints, gifticons, adMission, appTechCards, t }) {
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [phoneInput, setPhoneInput] = useState('010-1234-5678');
@@ -132,6 +132,9 @@ export default function RewardStore({ userPoints, setUserPoints, gifticons, adMi
 
       {/* 오늘의 광고 미션 */}
       {adMission}
+
+      {/* 앱테크 미션 (만보기·행운 상자·루틴·초대) */}
+      {appTechCards}
 
       {/* Category Tabs & Search Bar */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>

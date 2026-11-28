@@ -71,3 +71,40 @@ export async function runRewardFlow(deps: RewardFlowDeps): Promise<RewardFlowRes
     demoWarning: verification.mode === 'local-demo' ? LOCAL_DEMO_WARNING : undefined,
   };
 }
+
+// ───────────── 범용: 광고 보고 받는 보상(만보기 2배·행운 상자·루틴·스트릭 부활 공용) ─────────────
+
+export interface AdGatedClaimOutcome {
+  ok: boolean;
+  points: number;
+  message: string;
+  title?: string;
+}
+
+export interface AdGatedDeps {
+  /** 광고를 띄우기 전 사전 검사. 거절 사유 메시지(string) 또는 null */
+  precheck: () => string | null;
+  showAd: () => Promise<RewardedAdResult>;
+  requestGrant: (ad: RewardedAdResult) => Promise<RewardVerification>;
+  /** 검증 결과·transaction_id 로 실제 적립 시도 (최신 상태 기준) */
+  claim: (ad: { transactionId: string; verification: RewardVerification }) => AdGatedClaimOutcome;
+  onVerifying?: () => void;
+}
+
+export type AdGatedResult = AdGatedClaimOutcome & { skippedAd: boolean; demoWarning?: string };
+
+export async function runAdGatedClaim(deps: AdGatedDeps): Promise<AdGatedResult> {
+  const pre = deps.precheck();
+  if (pre) return { ok: false, points: 0, message: pre, skippedAd: true };
+  const ad = await deps.showAd();
+  if (ad.outcome === 'dismissed') return { ok: false, points: 0, message: '광고를 끝까지 시청하지 않아 보상이 지급되지 않았어요.', skippedAd: false };
+  if (ad.outcome === 'failed') return { ok: false, points: 0, message: '광고를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.', skippedAd: false };
+  deps.onVerifying?.();
+  const verification = await deps.requestGrant(ad);
+  const outcome = deps.claim({ transactionId: ad.transactionId, verification });
+  return {
+    ...outcome,
+    skippedAd: false,
+    demoWarning: outcome.ok && verification.mode === 'local-demo' ? LOCAL_DEMO_WARNING : undefined,
+  };
+}

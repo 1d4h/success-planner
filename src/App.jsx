@@ -14,7 +14,11 @@ import AdMissionCard from './components/AdMissionCard';
 import { normalizeAdState, getMissionStatus, getCheckInBonusStatus } from './lib/adMissions';
 import { showRewardedAd, isNativePlatform } from './lib/admob';
 import { requestRewardGrant } from './lib/rewardServer';
-import { runRewardFlow } from './lib/rewardFlow';
+import { runRewardFlow, runAdGatedClaim } from './lib/rewardFlow';
+import StepMissionCard from './components/StepMissionCard';
+import { normalizeLedger } from './lib/rewardLedger';
+import { getPedometerMode, connectNativePedometer, readNativeTodaySteps, normalizeStepLog, getStepsForDay, addSimulatedSteps, setStepsForDay } from './lib/pedometer';
+import { getStepMissionStatus, checkStepClaim, claimStepMilestone, STEP_DENY_MESSAGES } from './lib/stepMissions';
 import { readPaymentRedirect, verifyPaymentRedirect, PAYMENT_REASON_MESSAGES } from './lib/paymentServer';
 import { getDailyQuote, MOOD_EMOJIS, SUBSCRIPTION_PLANS, GIFTICONS, INITIAL_GOALS_TREE, INITIAL_ROUTINE_DATA } from './constants';
 import { translations } from './i18n';
@@ -116,6 +120,69 @@ export default function App() {
   }, [adState]);
   const [adModal, setAdModal] = useState(null); // { id, phase: 'watching'|'verifying'|'result', result }
   const webSimResolverRef = useRef(null);
+
+  // ───────── 범용 보상 원장(멱등키) — 만보기·행운 상자·루틴·스트릭 부활 공용 ─────────
+  const [ledger, setLedger] = useState(() => {
+    try {
+      return normalizeLedger(JSON.parse(localStorage.getItem('sp_reward_ledger') || 'null'));
+    } catch {
+      return normalizeLedger(null);
+    }
+  });
+  const ledgerRef = useRef(ledger);
+  useEffect(() => {
+    ledgerRef.current = ledger;
+    localStorage.setItem('sp_reward_ledger', JSON.stringify(ledger));
+  }, [ledger]);
+  const commitLedger = (next) => {
+    ledgerRef.current = next;
+    setLedger(next);
+  };
+
+  // ───────── 만보기: 날짜별 걸음수 (웹 시뮬레이터 / 네이티브 건강 앱) ─────────
+  const pedometerMode = getPedometerMode();
+  const [stepLog, setStepLog] = useState(() => {
+    try {
+      return normalizeStepLog(JSON.parse(localStorage.getItem('sp_step_log') || 'null'));
+    } catch {
+      return {};
+    }
+  });
+  const [nativeStepStatus, setNativeStepStatus] = useState('unavailable');
+  useEffect(() => {
+    localStorage.setItem('sp_step_log', JSON.stringify(stepLog));
+  }, [stepLog]);
+  const refreshNativeSteps = async () => {
+    const steps = await readNativeTodaySteps();
+    if (steps !== null) setStepLog(prev => setStepsForDay(prev, toLocalDateKey(), steps));
+  };
+  const connectPedometer = async () => {
+    const res = await connectNativePedometer();
+    setNativeStepStatus(res.status);
+    showToast(res.message);
+    if (res.status === 'connected') refreshNativeSteps();
+  };
+  useEffect(() => {
+    if (pedometerMode !== 'native') return undefined;
+    connectNativePedometer().then((res) => {
+      setNativeStepStatus(res.status);
+      if (res.status === 'connected') refreshNativeSteps();
+    });
+    const timer = setInterval(refreshNativeSteps, 60_000);
+    return () => clearInterval(timer);
+  }, [pedometerMode]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ───────── 짧은 적립 알림(스크린리더 aria-live) ─────────
+  const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
+  const showToast = (message) => {
+    setToast(message);
+    clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToast(null), 2800);
+  };
+  const addRewardPoints = (points) => {
+    if (points > 0) setUser(prev => ({ ...prev, points: prev.points + points }));
+  };
 
   const addPoints = (baseAmount, reason) => {
     let multiplier = 1.0;
@@ -300,6 +367,50 @@ export default function App() {
     setAdModal({ id: Date.now(), phase: 'result', result });
   };
 
+  // 범용 "광고 보고 받기" — 모든 신규 앱테크 보상이 같은 광고 어댑터·검증·모달을 사용
+  const presentWebSimulation = () => new Promise((resolve) => {
+    webSimResolverRef.current = resolve;
+    setAdModal({ id: Date.now(), phase: 'watching' });
+  });
+  const startAdGatedClaim = async ({ kind, precheck, claim }) => {
+    if (adModal) return;
+    const result = await runAdGatedClaim({
+      precheck,
+      showAd: () => showRewardedAd({ presentWebSimulation, customData: kind }),
+      requestGrant: (ad) => requestRewardGrant(ad, { kind }),
+      claim,
+      onVerifying: () => setAdModal(prev => ({ id: prev?.id ?? Date.now(), phase: 'verifying' })),
+    });
+    if (result.ok) confetti({ particleCount: 80, spread: 70, origin: { y: 0.5 } });
+    setAdModal({ id: Date.now(), phase: 'result', result });
+  };
+
+  // 만보기 마일스톤 수령 (기본 / 광고 2배)
+  const handleClaimStep = (milestone, withAd) => {
+    const day = toLocalDateKey();
+    const steps = getStepsForDay(stepLog, day);
+    const attempt = (ad) => {
+      const r = claimStepMilestone(ledgerRef.current, { day, milestone, steps, now: Date.now(), ad });
+      if (!r.ok) return { ok: false, points: 0, message: STEP_DENY_MESSAGES[r.reason] };
+      commitLedger(r.ledger);
+      addRewardPoints(r.points);
+      return { ok: true, points: r.points, message: `${milestone.toLocaleString()}걸음 달성 보상이 적립되었어요.` };
+    };
+    if (!withAd) {
+      const out = attempt(undefined);
+      showToast(out.ok ? `👟 +${out.points}P 적립! ${out.message}` : out.message);
+      return;
+    }
+    startAdGatedClaim({
+      kind: 'step',
+      precheck: () => {
+        const reason = checkStepClaim(ledgerRef.current, day, milestone, steps);
+        return reason ? STEP_DENY_MESSAGES[reason] : null;
+      },
+      claim: (ad) => attempt(ad),
+    });
+  };
+
   const finishWebSimulation = (watched) => {
     const resolve = webSimResolverRef.current;
     webSimResolverRef.current = null;
@@ -327,6 +438,7 @@ export default function App() {
   const missionStatus = getMissionStatus(adState, todayStr, now.getTime() - timeOffset);
   const adBusy = !!adModal;
   const isDemoAdMode = !isNativePlatform() && !import.meta.env.VITE_REWARD_SERVER_URL;
+  const stepStatus = getStepMissionStatus(getStepsForDay(stepLog, todayStr), ledger, todayStr);
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -666,6 +778,18 @@ export default function App() {
               setUserPoints={(updater) => setUser(prev => ({ ...prev, points: typeof updater === 'function' ? updater(prev.points) : updater }))}
               gifticons={GIFTICONS}
               adMission={<AdMissionCard status={missionStatus} onWatch={() => startAdReward('mission')} busy={adBusy} demoMode={isDemoAdMode} />}
+              appTechCards={
+                <StepMissionCard
+                  status={stepStatus}
+                  mode={pedometerMode}
+                  nativeStatus={nativeStepStatus}
+                  onAddSteps={(delta) => setStepLog(prev => addSimulatedSteps(prev, toLocalDateKey(), delta))}
+                  onClaim={handleClaimStep}
+                  onConnect={connectPedometer}
+                  onRefresh={refreshNativeSteps}
+                  busy={adBusy}
+                />
+              }
               t={t}
             />
           )}
@@ -701,6 +825,22 @@ export default function App() {
         onCancel={() => finishWebSimulation(false)}
         onClose={() => setAdModal(null)}
       />
+
+      {/* 적립 알림 토스트 */}
+      <div
+        role="status"
+        aria-live="polite"
+        style={{
+          position: 'fixed', left: '50%', bottom: '20px', transform: 'translateX(-50%)', zIndex: 900,
+          maxWidth: 'calc(100% - 32px)', pointerEvents: 'none',
+        }}
+      >
+        {toast && (
+          <div style={{ background: 'rgba(17, 24, 39, 0.95)', border: '1px solid rgba(16, 185, 129, 0.5)', color: '#E5E7EB', padding: '10px 16px', borderRadius: '12px', fontSize: '0.82rem', fontWeight: 600, boxShadow: '0 8px 24px rgba(0,0,0,0.4)' }}>
+            {toast}
+          </div>
+        )}
+      </div>
 
       {/* Auth Login Modal */}
       <AuthModal
