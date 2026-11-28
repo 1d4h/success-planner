@@ -1,0 +1,44 @@
+import React from 'react';
+import { Tv, CheckCircle2 } from 'lucide-react';
+import { CHECKIN_BONUS_POINTS, DENY_MESSAGES } from '../lib/adMissions';
+
+/** 체크인 직후 "광고 보고 보너스 받기" 버튼. 체크인 전에는 렌더링하지 않는다. */
+export default function CheckInAdBonus({ status, onWatch, busy }) {
+  if (!status || status.reason === 'NOT_CHECKED_IN') return null;
+
+  if (status.slotClaimed) {
+    return (
+      <p role="status" style={{ fontSize: '0.75rem', color: '#10B981', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700 }}>
+        <CheckCircle2 size={14} aria-hidden="true" /> 광고 보너스 +{CHECKIN_BONUS_POINTS}P 받음
+      </p>
+    );
+  }
+
+  const disabled = !status.canClaim || busy;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+      <button
+        type="button"
+        className="glass-button"
+        onClick={onWatch}
+        disabled={disabled}
+        style={{
+          width: '100%',
+          padding: '9px 12px',
+          fontSize: '0.8rem',
+          fontWeight: 800,
+          background: disabled ? 'rgba(255,255,255,0.05)' : 'linear-gradient(135deg, #F59E0B, #EC4899)',
+          border: 'none',
+          color: '#FFFFFF',
+          cursor: disabled ? 'not-allowed' : 'pointer',
+          opacity: disabled ? 0.6 : 1,
+        }}
+      >
+        <Tv size={15} aria-hidden="true" /> 광고 보고 보너스 +{CHECKIN_BONUS_POINTS}P 받기
+      </button>
+      {status.reason && (
+        <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{DENY_MESSAGES[status.reason]}</p>
+      )}
+    </div>
+  );
+}

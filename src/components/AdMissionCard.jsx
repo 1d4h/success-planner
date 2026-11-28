@@ -1,0 +1,76 @@
+import React from 'react';
+import { Tv, Clock } from 'lucide-react';
+import { MISSION_REWARD_POINTS, DENY_MESSAGES, formatCooldown } from '../lib/adMissions';
+
+/** 포인트 상점: 오늘의 광고 미션 (n/5회) */
+export default function AdMissionCard({ status, onWatch, busy, demoMode }) {
+  const disabled = !status.canWatch || busy;
+  const lastViewed = status.lastViewedAt
+    ? new Date(status.lastViewedAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    : '없음';
+
+  return (
+    <section
+      className="glass-card"
+      aria-labelledby="ad-mission-title"
+      style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px', borderColor: 'rgba(245, 158, 11, 0.35)' }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+        <h3 id="ad-mission-title" style={{ fontSize: '1rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <Tv size={18} color="#F59E0B" aria-hidden="true" />
+          오늘의 광고 미션 ({status.used}/{status.limit}회)
+        </h3>
+        <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#F472B6' }}>회당 +{MISSION_REWARD_POINTS}P</span>
+      </div>
+
+      <div
+        role="progressbar"
+        aria-label="오늘의 광고 미션 진행도"
+        aria-valuemin={0}
+        aria-valuemax={status.limit}
+        aria-valuenow={status.used}
+        style={{ height: '8px', borderRadius: '4px', background: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}
+      >
+        <div style={{ width: `${(status.used / status.limit) * 100}%`, height: '100%', background: 'linear-gradient(90deg, #F59E0B, #EC4899)', transition: 'width 0.3s ease' }} />
+      </div>
+
+      <dl style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 10px', fontSize: '0.75rem', color: 'var(--text-secondary)', margin: 0 }}>
+        <dt>마지막 시청</dt>
+        <dd style={{ margin: 0 }}>{lastViewed}</dd>
+        <dt>다음 시청</dt>
+        <dd style={{ margin: 0 }} aria-live="polite">
+          {status.reason === 'DAILY_LIMIT'
+            ? '내일 다시 가능'
+            : status.cooldownRemainingMs > 0
+              ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#F59E0B' }}><Clock size={12} aria-hidden="true" />{formatCooldown(status.cooldownRemainingMs)} 남음</span>
+              : '지금 가능'}
+        </dd>
+      </dl>
+
+      <button
+        type="button"
+        className="glass-button"
+        onClick={onWatch}
+        disabled={disabled}
+        style={{
+          padding: '9px 12px',
+          fontSize: '0.82rem',
+          fontWeight: 800,
+          background: disabled ? 'rgba(255,255,255,0.05)' : 'linear-gradient(135deg, #F59E0B, #EC4899)',
+          border: 'none',
+          color: '#FFFFFF',
+          cursor: disabled ? 'not-allowed' : 'pointer',
+          opacity: disabled ? 0.6 : 1,
+        }}
+      >
+        <Tv size={15} aria-hidden="true" /> 광고 보고 +{MISSION_REWARD_POINTS}P 받기
+      </button>
+      {status.reason && <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{DENY_MESSAGES[status.reason]}</p>}
+      {demoMode && (
+        <p style={{ fontSize: '0.68rem', color: '#F59E0B' }}>
+          ⚠️ 데모 모드: 웹에서는 시뮬레이션 광고이며 서버 검증 없이 이 기기에만 적립됩니다.
+        </p>
+      )}
+    </section>
+  );
+}

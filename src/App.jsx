@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Sun, Moon, TrendingUp, Sparkles, UserCheck, Gift, Crown, LogOut, Award, Globe, Bell, BellOff } from 'lucide-react';
 import MorningRoutine from './components/MorningRoutine';
 import EveningRoutine from './components/EveningRoutine';
@@ -8,6 +8,14 @@ import SubscriptionPricing from './components/SubscriptionPricing';
 import AuthModal from './components/AuthModal';
 import { SidebarAd } from './components/AdComponents';
 import FooterMeta from './components/FooterMeta';
+import RewardedAdModal from './components/RewardedAdModal';
+import CheckInAdBonus from './components/CheckInAdBonus';
+import AdMissionCard from './components/AdMissionCard';
+import { normalizeAdState, getMissionStatus, getCheckInBonusStatus } from './lib/adMissions';
+import { showRewardedAd, isNativePlatform } from './lib/admob';
+import { requestRewardGrant } from './lib/rewardServer';
+import { runRewardFlow } from './lib/rewardFlow';
+import { readPaymentRedirect, verifyPaymentRedirect, PAYMENT_REASON_MESSAGES } from './lib/paymentServer';
 import { getDailyQuote, MOOD_EMOJIS, SUBSCRIPTION_PLANS, GIFTICONS, INITIAL_GOALS_TREE, INITIAL_ROUTINE_DATA } from './constants';
 import { translations } from './i18n';
 import confetti from 'canvas-confetti';
@@ -67,17 +75,47 @@ export default function App() {
   }, [pushEnabled]);
 
   // Toss Payments Redirect Result Listener
+  // ⛔ URL 파라미터(?payment=success&plan=...)만으로는 유료 플랜을 열지 않는다(누구나 입력 가능).
+  //    서버(VITE_PAYMENT_SERVER_URL)가 Toss 승인 API 로 확정한 경우에만 적용 — src/lib/paymentServer.ts
+  const [paymentNotice, setPaymentNotice] = useState(null); // { tone: 'pending'|'warning'|'success', message }
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const isPaymentSuccess = params.get('payment') === 'success' || params.get('paymentKey');
-    const targetPlan = params.get('plan');
-    if (isPaymentSuccess && targetPlan) {
-      setUser(prev => ({ ...prev, plan: targetPlan }));
-      confetti({ particleCount: 100, spread: 80, origin: { y: 0.5 } });
-      alert(`🎉 [토스페이먼츠 결제 승인]\n\n${targetPlan.toUpperCase()} 멤버십 구독 혜택이 성공적으로 반영되었습니다!`);
-      window.history.replaceState({}, document.title, window.location.pathname);
+    const redirect = readPaymentRedirect(window.location.search);
+    if (redirect.status === null) return undefined;
+    window.history.replaceState({}, document.title, window.location.pathname);
+    if (redirect.status === 'fail') {
+      setPaymentNotice({ tone: 'warning', message: PAYMENT_REASON_MESSAGES.PAYMENT_FAILED });
+      return undefined;
     }
+    let cancelled = false;
+    setPaymentNotice({ tone: 'pending', message: '결제 확인 중입니다… 서버 검증이 끝나야 플랜이 적용됩니다. (서버 검증 대기중)' });
+    verifyPaymentRedirect(redirect, { serverUrl: import.meta.env.VITE_PAYMENT_SERVER_URL }).then((result) => {
+      if (cancelled) return;
+      if (result.verified) {
+        setUser(prev => ({ ...prev, plan: result.plan }));
+        confetti({ particleCount: 100, spread: 80, origin: { y: 0.5 } });
+        setPaymentNotice({ tone: 'success', message: `${result.plan.toUpperCase()} 멤버십 결제가 서버에서 승인되어 적용되었습니다.` });
+      } else {
+        setPaymentNotice({ tone: 'warning', message: PAYMENT_REASON_MESSAGES[result.reason] || '결제를 확인하지 못해 플랜이 적용되지 않았습니다.' });
+      }
+    });
+    return () => { cancelled = true; };
   }, []);
+
+  // ───────── 보상형 광고(앱테크) 상태 ─────────
+  const [adState, setAdState] = useState(() => {
+    try {
+      return normalizeAdState(JSON.parse(localStorage.getItem('sp_ad_missions') || 'null'));
+    } catch {
+      return normalizeAdState(null);
+    }
+  });
+  const adStateRef = useRef(adState);
+  useEffect(() => {
+    adStateRef.current = adState;
+    localStorage.setItem('sp_ad_missions', JSON.stringify(adState));
+  }, [adState]);
+  const [adModal, setAdModal] = useState(null); // { id, phase: 'watching'|'verifying'|'result', result }
+  const webSimResolverRef = useRef(null);
 
   const addPoints = (baseAmount, reason) => {
     let multiplier = 1.0;
@@ -234,6 +272,41 @@ export default function App() {
     }
   };
 
+  // 광고 시청 → 검증 → 적립. 보상은 플랜 배수와 무관한 고정 포인트.
+  const startAdReward = async (kind, checkedIn = false) => {
+    if (adModal) return;
+    const result = await runRewardFlow({
+      kind,
+      checkedIn,
+      dayKey: toLocalDateKey(),
+      now: () => Date.now(),
+      getState: () => adStateRef.current,
+      showAd: () => showRewardedAd({
+        presentWebSimulation: () => new Promise((resolve) => {
+          webSimResolverRef.current = resolve;
+          setAdModal({ id: Date.now(), phase: 'watching' });
+        }),
+        customData: kind,
+      }),
+      requestGrant: (ad) => requestRewardGrant(ad, { kind }),
+      onVerifying: () => setAdModal(prev => ({ id: prev?.id ?? Date.now(), phase: 'verifying' })),
+    });
+    if (result.ok) {
+      adStateRef.current = result.state;
+      setAdState(result.state);
+      setUser(prev => ({ ...prev, points: prev.points + result.points }));
+      confetti({ particleCount: 80, spread: 70, origin: { y: 0.5 } });
+    }
+    setAdModal({ id: Date.now(), phase: 'result', result });
+  };
+
+  const finishWebSimulation = (watched) => {
+    const resolve = webSimResolverRef.current;
+    webSimResolverRef.current = null;
+    if (!watched) setAdModal(null);
+    resolve?.(watched);
+  };
+
   const handleSelectPlan = (planId) => {
     setUser(prev => ({
       ...prev,
@@ -250,6 +323,10 @@ export default function App() {
   const currentStreak = computeCurrentStreak(checkInHistory, todayStr);
   const isMorningCheckedIn = routineData.lastMorningCheckIn === todayStr;
   const isEveningCheckedIn = routineData.lastEveningCheckIn === todayStr;
+  const morningDone = isMorningCheckedIn && !!routineData.morningCheckInTime;
+  const missionStatus = getMissionStatus(adState, todayStr, now.getTime() - timeOffset);
+  const adBusy = !!adModal;
+  const isDemoAdMode = !isNativePlatform() && !import.meta.env.VITE_REWARD_SERVER_URL;
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -511,6 +588,25 @@ export default function App() {
         </div>
       </header>
 
+      {/* 결제 서버 검증 상태 배너 */}
+      {paymentNotice && (
+        <div
+          role={paymentNotice.tone === 'warning' ? 'alert' : 'status'}
+          style={{
+            maxWidth: '1000px', width: 'calc(100% - 24px)', margin: '12px auto 0', padding: '10px 14px',
+            borderRadius: 'var(--radius-md)', fontSize: '0.8rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px',
+            background: paymentNotice.tone === 'success' ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.12)',
+            border: `1px solid ${paymentNotice.tone === 'success' ? 'rgba(16, 185, 129, 0.4)' : 'rgba(245, 158, 11, 0.4)'}`,
+            color: paymentNotice.tone === 'success' ? '#10B981' : '#FBBF24'
+          }}
+        >
+          <span>{paymentNotice.tone === 'success' ? '✅' : '⚠️'} {paymentNotice.message}</span>
+          {paymentNotice.tone !== 'pending' && (
+            <button type="button" onClick={() => setPaymentNotice(null)} aria-label="결제 안내 닫기" style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', fontSize: '1rem' }}>×</button>
+          )}
+        </div>
+      )}
+
       {/* Main Workspace Layout (Centered) */}
       <div style={{ maxWidth: '1000px', margin: '0 auto', width: '100%', padding: '14px 12px', flex: 1, display: 'flex', flexDirection: 'column', gap: '20px' }}>
         
@@ -525,6 +621,7 @@ export default function App() {
               onAddPoints={addPoints}
               onCheckInMorning={handleCheckInMorning}
               onResetMorningCheckIn={handleResetMorningCheckIn}
+              adBonus={<CheckInAdBonus status={getCheckInBonusStatus(adState, todayStr, 'morning', morningDone)} onWatch={() => startAdReward('morning', morningDone)} busy={adBusy} />}
               isMorningCheckedIn={isMorningCheckedIn && !!routineData.morningCheckInTime}
               isEarlyBirdWindow={isEarlyBirdWindow}
               isStandardMorningWindow={isStandardMorningWindow}
@@ -541,6 +638,7 @@ export default function App() {
               moodEmojis={MOOD_EMOJIS}
               onCheckInEvening={handleCheckInEvening}
               isEveningCheckedIn={isEveningCheckedIn}
+              adBonus={<CheckInAdBonus status={getCheckInBonusStatus(adState, todayStr, 'evening', isEveningCheckedIn)} onWatch={() => startAdReward('evening', isEveningCheckedIn)} busy={adBusy} />}
               isEveningTimeWindow={isEveningTimeWindow}
               isNightOwlWindow={isNightOwlWindow}
               userPlan={user.plan}
@@ -567,6 +665,7 @@ export default function App() {
               userPoints={user.points}
               setUserPoints={(updater) => setUser(prev => ({ ...prev, points: typeof updater === 'function' ? updater(prev.points) : updater }))}
               gifticons={GIFTICONS}
+              adMission={<AdMissionCard status={missionStatus} onWatch={() => startAdReward('mission')} busy={adBusy} demoMode={isDemoAdMode} />}
               t={t}
             />
           )}
@@ -594,6 +693,14 @@ export default function App() {
           <FooterMeta t={t} />
         </footer>
       </div>
+
+      {/* 보상형 광고 모달 (AdMob 웹 폴백 시뮬레이션 + 적립 결과) */}
+      <RewardedAdModal
+        modal={adModal}
+        onComplete={() => finishWebSimulation(true)}
+        onCancel={() => finishWebSimulation(false)}
+        onClose={() => setAdModal(null)}
+      />
 
       {/* Auth Login Modal */}
       <AuthModal

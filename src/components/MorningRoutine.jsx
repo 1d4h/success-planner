@@ -11,6 +11,7 @@ export default function MorningRoutine({
   onAddPoints, 
   onCheckInMorning, 
   onResetMorningCheckIn,
+  adBonus,
   isMorningCheckedIn, 
   isEarlyBirdWindow,
   isStandardMorningWindow,
@@ -237,6 +238,9 @@ export default function MorningRoutine({
             <Clock size={12} color="#F59E0B" />
             <span>⚡ 얼리버드: 05:00~06:00 (+10P) | ☀️ 일반 모닝: 06:00~08:00 (+7P) | 📌 출석체크: 08:00~24:00 (+5P)</span>
           </div>
+
+          {/* 체크인 직후 광고 보너스 (AdMob 보상형 / 웹 시뮬레이션) */}
+          {adBonus}
         </div>
       </div>
 

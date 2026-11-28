@@ -8,6 +8,7 @@ export default function EveningRoutine({
   moodEmojis, 
   onCheckInEvening, 
   isEveningCheckedIn, 
+  adBonus,
   isEveningTimeWindow,
   isNightOwlWindow,
   userPlan,
@@ -133,6 +134,9 @@ export default function EveningRoutine({
           </div>
         </div>
       </div>
+
+      {/* 이브닝 체크인 직후 광고 보너스 (체크인 완료 시에만 표시) */}
+      {adBonus}
 
       {/* AI Coach Reflection Report Card */}
       <div className="glass-card" style={{
