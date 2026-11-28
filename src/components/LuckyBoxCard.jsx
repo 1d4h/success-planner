@@ -1,0 +1,36 @@
+import React from 'react';
+import { Gift, Tv } from 'lucide-react';
+import { LUCKY_DENY_MESSAGES, LUCKY_MIN_POINTS, LUCKY_MAX_POINTS, LUCKY_DAILY_LIMIT } from '../lib/luckyBox';
+
+/** 오늘의 행운 상자 */
+export default function LuckyBoxCard({ status, onOpenFree, onOpenWithAd, busy }) {
+  const btn = (enabled, grad) => ({
+    flex: 1, padding: '9px 10px', fontSize: '0.8rem', fontWeight: 800, border: 'none', color: '#FFFFFF',
+    background: enabled ? grad : 'rgba(255,255,255,0.05)', cursor: enabled ? 'pointer' : 'not-allowed', opacity: enabled ? 1 : 0.6,
+  });
+  const reason = !status.canOpenFree && !status.canOpenWithAd ? (status.freeOpened ? status.adReason : status.freeReason) : null;
+  return (
+    <section className="glass-card" aria-labelledby="lucky-box-title" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px', borderColor: 'rgba(236, 72, 153, 0.35)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+        <h3 id="lucky-box-title" style={{ fontSize: '1rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <Gift size={18} color="#EC4899" aria-hidden="true" /> 오늘의 행운 상자 ({status.openedCount}/{LUCKY_DAILY_LIMIT})
+        </h3>
+        <span style={{ fontSize: '0.72rem', color: '#F472B6', fontWeight: 700 }}>랜덤 {LUCKY_MIN_POINTS}~{LUCKY_MAX_POINTS}P</span>
+      </div>
+      {(status.freePoints !== null || status.adPoints !== null) && (
+        <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+          오늘 획득: {[status.freePoints !== null && `무료 ${status.freePoints}P`, status.adPoints !== null && `광고 ${status.adPoints}P`].filter(Boolean).join(' · ')}
+        </p>
+      )}
+      <div style={{ display: 'flex', gap: '8px' }}>
+        <button type="button" className="glass-button" onClick={onOpenFree} disabled={!status.canOpenFree || busy} style={btn(status.canOpenFree && !busy, 'linear-gradient(135deg, #EC4899, #8B5CF6)')}>
+          <Gift size={15} aria-hidden="true" /> {status.freeOpened ? '무료 상자 열림' : '무료로 열기'}
+        </button>
+        <button type="button" className="glass-button" onClick={onOpenWithAd} disabled={!status.canOpenWithAd || busy} style={btn(status.canOpenWithAd && !busy, 'linear-gradient(135deg, #F59E0B, #EC4899)')}>
+          <Tv size={15} aria-hidden="true" /> {status.adOpened ? '광고 상자 열림' : '광고 보고 1번 더 열기'}
+        </button>
+      </div>
+      {reason && <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{LUCKY_DENY_MESSAGES[reason]}</p>}
+    </section>
+  );
+}

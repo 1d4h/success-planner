@@ -19,6 +19,14 @@ import StepMissionCard from './components/StepMissionCard';
 import { normalizeLedger } from './lib/rewardLedger';
 import { getPedometerMode, connectNativePedometer, readNativeTodaySteps, normalizeStepLog, getStepsForDay, addSimulatedSteps, setStepsForDay } from './lib/pedometer';
 import { getStepMissionStatus, checkStepClaim, claimStepMilestone, STEP_DENY_MESSAGES } from './lib/stepMissions';
+import StreakRescue from './components/StreakRescue';
+import LuckyBoxCard from './components/LuckyBoxCard';
+import RoutineMissionCard from './components/RoutineMissionCard';
+import InviteCard from './components/InviteCard';
+import { getStreakFreezeStatus, restoreStreak, STREAK_FREEZE_MESSAGES } from './lib/streakFreeze';
+import { getLuckyBoxStatus, openLuckyBox, LUCKY_DENY_MESSAGES } from './lib/luckyBox';
+import { getRoutineStatus, checkRoutineClaim, claimRoutineMission, ROUTINE_DENY_MESSAGES, ROUTINE_MISSIONS } from './lib/routineMissions';
+import { normalizeInviteState, registerFriendCode, INVITE_DENY_MESSAGES } from './lib/invite';
 import { readPaymentRedirect, verifyPaymentRedirect, PAYMENT_REASON_MESSAGES } from './lib/paymentServer';
 import { getDailyQuote, MOOD_EMOJIS, SUBSCRIPTION_PLANS, GIFTICONS, INITIAL_GOALS_TREE, INITIAL_ROUTINE_DATA } from './constants';
 import { translations } from './i18n';
@@ -171,6 +179,25 @@ export default function App() {
     const timer = setInterval(refreshNativeSteps, 60_000);
     return () => clearInterval(timer);
   }, [pedometerMode]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ───────── 초대 코드 (로컬 스텁, 서버 검증 필요) ─────────
+  const [invite, setInvite] = useState(() => {
+    try {
+      return normalizeInviteState(JSON.parse(localStorage.getItem('sp_invite') || 'null'));
+    } catch {
+      return normalizeInviteState(null);
+    }
+  });
+  useEffect(() => {
+    localStorage.setItem('sp_invite', JSON.stringify(invite));
+  }, [invite]);
+  const handleRegisterInvite = (code) => {
+    const r = registerFriendCode(invite, code, Date.now());
+    if (!r.ok) return { ok: false, message: INVITE_DENY_MESSAGES[r.reason] };
+    setInvite(r.state);
+    showToast('친구 초대 코드가 등록되었어요. 서버 확인 후 보상이 지급될 예정이에요.');
+    return { ok: true };
+  };
 
   // ───────── 짧은 적립 알림(스크린리더 aria-live) ─────────
   const [toast, setToast] = useState(null);
@@ -411,6 +438,78 @@ export default function App() {
     });
   };
 
+  // 스트릭 부활: 광고 시청 성공 시 어제 날짜 복구 (주 1회)
+  const handleRestoreStreak = () => {
+    const today = toLocalDateKey();
+    startAdGatedClaim({
+      kind: 'streak-freeze',
+      precheck: () => {
+        const st = getStreakFreezeStatus(getCheckInHistory(routineData), today, ledgerRef.current);
+        return st.reason ? STREAK_FREEZE_MESSAGES[st.reason] : null;
+      },
+      claim: (ad) => {
+        const r = restoreStreak(getCheckInHistory(routineData), ledgerRef.current, { today, now: Date.now(), ad });
+        if (!r.ok) return { ok: false, points: 0, message: STREAK_FREEZE_MESSAGES[r.reason] };
+        commitLedger(r.ledger);
+        setRoutineData(prev => ({ ...prev, checkInHistory: r.history, streak: r.streak, lastCompletedDate: r.restoredDay }));
+        return { ok: true, points: 0, title: `🔥 ${r.streak}일 연속 기록 복구 완료!`, message: '어제 기록이 복구되었어요. 오늘 체크인하면 연속 기록이 이어집니다.' };
+      },
+    });
+  };
+
+  // 오늘의 행운 상자 (무료 1회 + 광고 1회)
+  const luckyCheckedIn = () => {
+    const today = toLocalDateKey();
+    return (routineData.lastMorningCheckIn === today && !!routineData.morningCheckInTime) || routineData.lastEveningCheckIn === today;
+  };
+  const openBox = (mode, ad) => {
+    const r = openLuckyBox(ledgerRef.current, { day: toLocalDateKey(), now: Date.now(), checkedIn: luckyCheckedIn(), mode, ad });
+    if (!r.ok) return { ok: false, points: 0, message: LUCKY_DENY_MESSAGES[r.reason] };
+    commitLedger(r.ledger);
+    addRewardPoints(r.points);
+    return { ok: true, points: r.points, title: `🎁 행운 상자에서 +${r.points}P!`, message: r.points >= 40 ? '대박! 엄청난 행운이에요.' : '오늘의 행운 포인트가 적립되었어요.' };
+  };
+  const handleOpenLuckyFree = () => {
+    if (adModal) return;
+    const result = openBox('free');
+    if (result.ok) confetti({ particleCount: 90, spread: 80, origin: { y: 0.5 } });
+    setAdModal({ id: Date.now(), phase: 'result', result });
+  };
+  const handleOpenLuckyAd = () => startAdGatedClaim({
+    kind: 'lucky-box',
+    precheck: () => {
+      const st = getLuckyBoxStatus(ledgerRef.current, toLocalDateKey(), luckyCheckedIn());
+      return st.adReason ? LUCKY_DENY_MESSAGES[st.adReason] : null;
+    },
+    claim: (ad) => openBox('ad', ad),
+  });
+
+  // 데일리 초간단 루틴 미션 (+5P / 광고 +15P)
+  const handleClaimRoutine = (id, withAd) => {
+    const day = toLocalDateKey();
+    const label = ROUTINE_MISSIONS.find(m => m.id === id)?.label || '루틴';
+    const attempt = (ad) => {
+      const r = claimRoutineMission(ledgerRef.current, { day, id, now: Date.now(), ad });
+      if (!r.ok) return { ok: false, points: 0, message: ROUTINE_DENY_MESSAGES[r.reason] };
+      commitLedger(r.ledger);
+      addRewardPoints(r.points);
+      return { ok: true, points: r.points, message: `'${label}' 미션 보상이 적립되었어요.` };
+    };
+    if (!withAd) {
+      const out = attempt(undefined);
+      showToast(out.ok ? `✅ +${out.points}P 적립! ${out.message}` : out.message);
+      return;
+    }
+    startAdGatedClaim({
+      kind: 'routine',
+      precheck: () => {
+        const reason = checkRoutineClaim(ledgerRef.current, day, id);
+        return reason ? ROUTINE_DENY_MESSAGES[reason] : null;
+      },
+      claim: attempt,
+    });
+  };
+
   const finishWebSimulation = (watched) => {
     const resolve = webSimResolverRef.current;
     webSimResolverRef.current = null;
@@ -439,6 +538,9 @@ export default function App() {
   const adBusy = !!adModal;
   const isDemoAdMode = !isNativePlatform() && !import.meta.env.VITE_REWARD_SERVER_URL;
   const stepStatus = getStepMissionStatus(getStepsForDay(stepLog, todayStr), ledger, todayStr);
+  const streakFreezeStatus = getStreakFreezeStatus(checkInHistory, todayStr, ledger);
+  const luckyStatus = getLuckyBoxStatus(ledger, todayStr, morningDone || isEveningCheckedIn);
+  const routineStatus = getRoutineStatus(ledger, todayStr);
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -767,6 +869,7 @@ export default function App() {
               streak={currentStreak}
               checkInHistory={checkInHistory}
               todayKey={todayStr}
+              streakRescue={<StreakRescue status={streakFreezeStatus} onRestore={handleRestoreStreak} busy={adBusy} />}
               onCheckInToday={handleCheckInToday}
               t={t}
             />
@@ -779,6 +882,9 @@ export default function App() {
               gifticons={GIFTICONS}
               adMission={<AdMissionCard status={missionStatus} onWatch={() => startAdReward('mission')} busy={adBusy} demoMode={isDemoAdMode} />}
               appTechCards={
+                <>
+                <LuckyBoxCard status={luckyStatus} onOpenFree={handleOpenLuckyFree} onOpenWithAd={handleOpenLuckyAd} busy={adBusy} />
+                <RoutineMissionCard missions={routineStatus} onClaim={handleClaimRoutine} busy={adBusy} />
                 <StepMissionCard
                   status={stepStatus}
                   mode={pedometerMode}
@@ -789,6 +895,8 @@ export default function App() {
                   onRefresh={refreshNativeSteps}
                   busy={adBusy}
                 />
+                <InviteCard invite={invite} onRegister={handleRegisterInvite} onCopied={() => showToast('초대 코드를 복사했어요.')} />
+                </>
               }
               t={t}
             />
