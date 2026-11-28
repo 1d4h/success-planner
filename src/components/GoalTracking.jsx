@@ -44,7 +44,7 @@ const rowToggleStyle = {
   minWidth: 0,
 };
 
-export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInHistory = [], todayKey, onCheckInToday, streakRescue, t }) {
+export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInHistory = [], todayKey, onCheckInToday, t }) {
   const today = todayKey || toLocalDateKey();
   const [expandedYears, setExpandedYears] = useState({ y1: true, y2: true });
   const [expandedMonths, setExpandedMonths] = useState({ m1: true, m3: true });
@@ -232,9 +232,6 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
           <Award size={15} aria-hidden="true" />
           {isCheckedInToday ? t.checkedInBtn : t.checkInBtn}
         </button>
-
-        {/* 스트릭 부활 (어제를 놓쳤을 때만 표시) */}
-        {streakRescue}
       </section>
 
       {/* Monthly Habit Success Calendar Grid */}

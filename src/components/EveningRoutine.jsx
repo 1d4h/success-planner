@@ -133,6 +133,48 @@ export default function EveningRoutine({
             </p>
           </div>
         </div>
+
+        {/* 이브닝 체크인 (20:00~23:59) — 체크인 후 아래 광고 보너스 흐름으로 이어진다 */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', width: '100%' }}>
+          <button
+            type="button"
+            className="glass-button"
+            onClick={onCheckInEvening}
+            disabled={isEveningCheckedIn || !isEveningTimeWindow}
+            aria-describedby="evening-checkin-info"
+            style={{
+              width: '100%',
+              background: isEveningCheckedIn
+                ? 'rgba(16, 185, 129, 0.2)'
+                : isNightOwlWindow
+                  ? 'linear-gradient(135deg, #8B5CF6, #EC4899)'
+                  : isEveningTimeWindow
+                    ? 'var(--grad-evening)'
+                    : 'rgba(255, 255, 255, 0.08)',
+              border: isEveningCheckedIn ? '1px solid #10B981' : isEveningTimeWindow ? 'none' : '1px solid rgba(255,255,255,0.1)',
+              boxShadow: isEveningCheckedIn || !isEveningTimeWindow ? 'none' : '0 4px 16px rgba(139, 92, 246, 0.4)',
+              color: isEveningTimeWindow || isEveningCheckedIn ? '#FFFFFF' : 'var(--text-muted)',
+              fontWeight: 800,
+              fontSize: '0.82rem',
+              padding: '10px 14px',
+              cursor: isEveningCheckedIn || !isEveningTimeWindow ? 'not-allowed' : 'pointer',
+              opacity: !isEveningTimeWindow && !isEveningCheckedIn ? 0.7 : 1
+            }}
+          >
+            {isNightOwlWindow && !isEveningCheckedIn ? <Zap size={15} color="#FFF" aria-hidden="true" /> : <Award size={15} aria-hidden="true" />}
+            {isEveningCheckedIn
+              ? t.eveningCheckedInBtn
+              : isNightOwlWindow
+                ? '⚡ 나이트버드 이브닝 출석체크 (+15P)'
+                : '🌙 이브닝 출석체크 (+10P)'}
+          </button>
+          <p id="evening-checkin-info" style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+            <Clock size={12} color="#A78BFA" aria-hidden="true" />
+            {!isEveningTimeWindow && !isEveningCheckedIn
+              ? '이브닝 출석체크는 20:00 ~ 23:59에 가능해요.'
+              : '⚡ 나이트버드: 21:30~22:30 (+15P) | 🌙 일반 이브닝: 20:00~23:59 (+10P)'}
+          </p>
+        </div>
       </div>
 
       {/* 이브닝 체크인 직후 광고 보너스 (체크인 완료 시에만 표시) */}

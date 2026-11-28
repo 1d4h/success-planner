@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Sun, Moon, TrendingUp, Sparkles, UserCheck, Gift, Crown, LogOut, Award, Globe, Bell, BellOff } from 'lucide-react';
+import { Sparkles, UserCheck, LogOut, Award, Globe, Bell, BellOff } from 'lucide-react';
 import MorningRoutine from './components/MorningRoutine';
 import EveningRoutine from './components/EveningRoutine';
 import GoalTracking from './components/GoalTracking';
@@ -23,6 +23,9 @@ import StreakRescue from './components/StreakRescue';
 import LuckyBoxCard from './components/LuckyBoxCard';
 import RoutineMissionCard from './components/RoutineMissionCard';
 import InviteCard from './components/InviteCard';
+import TabNav from './components/TabNav';
+import MembershipStatus from './components/MembershipStatus';
+import { parseTabHash, tabToHash, defaultRoutineView, TABS } from './lib/tabs';
 import { getStreakFreezeStatus, restoreStreak, STREAK_FREEZE_MESSAGES } from './lib/streakFreeze';
 import { getLuckyBoxStatus, openLuckyBox, LUCKY_DENY_MESSAGES } from './lib/luckyBox';
 import { getRoutineStatus, checkRoutineClaim, claimRoutineMission, ROUTINE_DENY_MESSAGES, ROUTINE_MISSIONS } from './lib/routineMissions';
@@ -34,7 +37,24 @@ import confetti from 'canvas-confetti';
 import { toLocalDateKey, getCheckInHistory, addCheckIn, computeCurrentStreak } from './lib/habitHistory';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('morning'); // 'morning', 'evening', 'goals', 'store', 'pricing'
+  // 기능별 탭: routine | steps | goals | rewards | membership — URL 해시(#routine 등)로 복원
+  const [activeTab, setActiveTabState] = useState(() => parseTabHash(window.location.hash).tab);
+  const [routineView, setRoutineView] = useState(() => parseTabHash(window.location.hash).routineView || defaultRoutineView(new Date().getHours()));
+  const setActiveTab = (tab) => {
+    setActiveTabState(tab);
+    if (window.location.hash !== tabToHash(tab)) {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${tabToHash(tab)}`);
+    }
+  };
+  useEffect(() => {
+    const onHashChange = () => {
+      const parsed = parseTabHash(window.location.hash);
+      setActiveTabState(parsed.tab);
+      if (parsed.routineView) setRoutineView(parsed.routineView);
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [pushEnabled, setPushEnabled] = useState(() => {
     return localStorage.getItem('sp_push_enabled') === 'true';
@@ -545,14 +565,13 @@ export default function App() {
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       
+      {/* 상단 고정 영역: 헤더 + (데스크톱) 탭바 — 둘이 겹치지 않도록 하나의 sticky 컨테이너로 묶는다 */}
+      <div className="app-top" style={{ position: 'sticky', top: 0, zIndex: 100 }}>
       {/* Header Bar */}
       <header style={{
         background: 'rgba(11, 14, 20, 0.95)',
         backdropFilter: 'blur(12px)',
         borderBottom: '1px solid var(--border-color)',
-        position: 'sticky',
-        top: 0,
-        zIndex: 100,
         padding: '10px 14px'
       }}>
         <div style={{ maxWidth: '1000px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -637,8 +656,10 @@ export default function App() {
               </div>
 
               {/* User Points Badge */}
-              <div 
-                onClick={() => setActiveTab('store')}
+              <button
+                type="button"
+                onClick={() => setActiveTab('rewards')}
+                aria-label={`보유 포인트 ${user.points.toLocaleString()}P, 리워드 탭으로 이동`}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -647,14 +668,16 @@ export default function App() {
                   border: '1px solid rgba(236, 72, 153, 0.3)',
                   padding: '3px 10px',
                   borderRadius: '14px',
-                  cursor: 'pointer'
+                  cursor: 'pointer',
+                  color: 'inherit',
+                  font: 'inherit'
                 }}
               >
                 <Award size={14} color="#EC4899" />
                 <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#F472B6' }}>
                   {user.points.toLocaleString()} P
                 </span>
-              </div>
+              </button>
 
               {/* Login/Profile Logout Status */}
               {user.isLoggedIn ? (
@@ -683,124 +706,13 @@ export default function App() {
             </div>
           </div>
 
-          {/* Row 2: 5 Main Categories Grid */}
-          <nav style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(5, 1fr)',
-            gap: '4px',
-            background: 'rgba(255, 255, 255, 0.03)',
-            padding: '4px',
-            borderRadius: 'var(--radius-md)',
-            border: '1px solid var(--border-color)'
-          }}>
-            <button
-              onClick={() => setActiveTab('morning')}
-              style={{
-                background: activeTab === 'morning' ? 'var(--grad-morning)' : 'transparent',
-                color: activeTab === 'morning' ? '#FFFFFF' : 'var(--text-secondary)',
-                border: 'none',
-                padding: '6px 2px',
-                borderRadius: 'var(--radius-sm)',
-                fontWeight: 700,
-                fontSize: '0.75rem',
-                cursor: 'pointer',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '2px'
-              }}
-            >
-              <Sun size={15} />
-              <span>{t.morningTab}</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('evening')}
-              style={{
-                background: activeTab === 'evening' ? 'var(--grad-evening)' : 'transparent',
-                color: activeTab === 'evening' ? '#FFFFFF' : 'var(--text-secondary)',
-                border: 'none',
-                padding: '6px 2px',
-                borderRadius: 'var(--radius-sm)',
-                fontWeight: 700,
-                fontSize: '0.75rem',
-                cursor: 'pointer',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '2px'
-              }}
-            >
-              <Moon size={15} />
-              <span>{t.eveningTab}</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('goals')}
-              style={{
-                background: activeTab === 'goals' ? 'var(--grad-fire)' : 'transparent',
-                color: activeTab === 'goals' ? '#FFFFFF' : 'var(--text-secondary)',
-                border: 'none',
-                padding: '6px 2px',
-                borderRadius: 'var(--radius-sm)',
-                fontWeight: 700,
-                fontSize: '0.75rem',
-                cursor: 'pointer',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '2px'
-              }}
-            >
-              <TrendingUp size={15} />
-              <span>{t.goalsTab}</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('store')}
-              style={{
-                background: activeTab === 'store' ? 'linear-gradient(135deg, #EC4899, #8B5CF6)' : 'transparent',
-                color: activeTab === 'store' ? '#FFFFFF' : 'var(--text-secondary)',
-                border: 'none',
-                padding: '6px 2px',
-                borderRadius: 'var(--radius-sm)',
-                fontWeight: 700,
-                fontSize: '0.75rem',
-                cursor: 'pointer',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '2px'
-              }}
-            >
-              <Gift size={15} />
-              <span>{t.storeTab}</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('pricing')}
-              style={{
-                background: activeTab === 'pricing' ? 'linear-gradient(135deg, #F59E0B, #6366F1)' : 'transparent',
-                color: activeTab === 'pricing' ? '#FFFFFF' : 'var(--text-secondary)',
-                border: 'none',
-                padding: '6px 2px',
-                borderRadius: 'var(--radius-sm)',
-                fontWeight: 700,
-                fontSize: '0.75rem',
-                cursor: 'pointer',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '2px'
-              }}
-            >
-              <Crown size={15} />
-              <span style={{ whiteSpace: 'nowrap' }}>{t.pricingTab}</span>
-            </button>
-          </nav>
 
         </div>
       </header>
+
+      {/* 기능별 탭 (모바일: 하단 고정 / 데스크톱: 상단) */}
+      <TabNav activeTab={activeTab} onChange={setActiveTab} />
+      </div>
 
       {/* 결제 서버 검증 상태 배너 */}
       {paymentNotice && (
@@ -822,94 +734,132 @@ export default function App() {
       )}
 
       {/* Main Workspace Layout (Centered) */}
-      <div style={{ maxWidth: '1000px', margin: '0 auto', width: '100%', padding: '14px 12px', flex: 1, display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      <div className="app-content" style={{ maxWidth: '1000px', margin: '0 auto', width: '100%', padding: '14px 12px', flex: 1, display: 'flex', flexDirection: 'column', gap: '20px' }}>
         
         {/* Main Category Content Area */}
         <main style={{ width: '100%' }}>
-          {activeTab === 'morning' && (
-            <MorningRoutine
-              routineData={routineData}
-              setRoutineData={setRoutineData}
-              dailyQuote={dailyQuote}
-              userPlan={user.plan}
-              onAddPoints={addPoints}
-              onCheckInMorning={handleCheckInMorning}
-              onResetMorningCheckIn={handleResetMorningCheckIn}
-              adBonus={<CheckInAdBonus status={getCheckInBonusStatus(adState, todayStr, 'morning', morningDone)} onWatch={() => startAdReward('morning', morningDone)} busy={adBusy} />}
-              isMorningCheckedIn={isMorningCheckedIn && !!routineData.morningCheckInTime}
-              isEarlyBirdWindow={isEarlyBirdWindow}
-              isStandardMorningWindow={isStandardMorningWindow}
-              currentTime={now}
-              lang={lang}
-              t={t}
-            />
-          )}
+          <section
+            role="tabpanel"
+            id={`panel-${activeTab}`}
+            aria-labelledby={`tab-${activeTab}`}
+            tabIndex={0}
+            className="app-tabpanel"
+            style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}
+          >
+            <h2 className="sr-only">{TABS.find(tb => tb.id === activeTab)?.label}</h2>
 
-          {activeTab === 'evening' && (
-            <EveningRoutine
-              routineData={routineData}
-              setRoutineData={setRoutineData}
-              moodEmojis={MOOD_EMOJIS}
-              onCheckInEvening={handleCheckInEvening}
-              isEveningCheckedIn={isEveningCheckedIn}
-              adBonus={<CheckInAdBonus status={getCheckInBonusStatus(adState, todayStr, 'evening', isEveningCheckedIn)} onWatch={() => startAdReward('evening', isEveningCheckedIn)} busy={adBusy} />}
-              isEveningTimeWindow={isEveningTimeWindow}
-              isNightOwlWindow={isNightOwlWindow}
-              userPlan={user.plan}
-              currentTime={now}
-              lang={lang}
-              t={t}
-            />
-          )}
+            {/* ☀️ 루틴: 모닝·이브닝 체크인 + 스트릭 부활 + 웰니스 미션 */}
+            {activeTab === 'routine' && (
+              <>
+                <div className="app-subtabs" role="group" aria-label="루틴 시간대 선택">
+                  <button type="button" className="app-subtab" aria-pressed={routineView === 'morning'} onClick={() => setRoutineView('morning')}>☀️ 모닝</button>
+                  <button type="button" className="app-subtab" aria-pressed={routineView === 'evening'} onClick={() => setRoutineView('evening')}>🌙 이브닝</button>
+                </div>
 
-          {activeTab === 'goals' && (
-            <GoalTracking
-              goalsTree={goalsTree}
-              setGoalsTree={setGoalsTree}
-              streak={currentStreak}
-              checkInHistory={checkInHistory}
-              todayKey={todayStr}
-              streakRescue={<StreakRescue status={streakFreezeStatus} onRestore={handleRestoreStreak} busy={adBusy} />}
-              onCheckInToday={handleCheckInToday}
-              t={t}
-            />
-          )}
+                <StreakRescue status={streakFreezeStatus} onRestore={handleRestoreStreak} busy={adBusy} />
 
-          {activeTab === 'store' && (
-            <RewardStore
-              userPoints={user.points}
-              setUserPoints={(updater) => setUser(prev => ({ ...prev, points: typeof updater === 'function' ? updater(prev.points) : updater }))}
-              gifticons={GIFTICONS}
-              adMission={<AdMissionCard status={missionStatus} onWatch={() => startAdReward('mission')} busy={adBusy} demoMode={isDemoAdMode} />}
-              appTechCards={
-                <>
-                <LuckyBoxCard status={luckyStatus} onOpenFree={handleOpenLuckyFree} onOpenWithAd={handleOpenLuckyAd} busy={adBusy} />
+                {routineView === 'morning' ? (
+                  <MorningRoutine
+                    routineData={routineData}
+                    setRoutineData={setRoutineData}
+                    dailyQuote={dailyQuote}
+                    userPlan={user.plan}
+                    onAddPoints={addPoints}
+                    onCheckInMorning={handleCheckInMorning}
+                    onResetMorningCheckIn={handleResetMorningCheckIn}
+                    adBonus={<CheckInAdBonus status={getCheckInBonusStatus(adState, todayStr, 'morning', morningDone)} onWatch={() => startAdReward('morning', morningDone)} busy={adBusy} />}
+                    isMorningCheckedIn={morningDone}
+                    isEarlyBirdWindow={isEarlyBirdWindow}
+                    isStandardMorningWindow={isStandardMorningWindow}
+                    currentTime={now}
+                    lang={lang}
+                    t={t}
+                  />
+                ) : (
+                  <EveningRoutine
+                    routineData={routineData}
+                    setRoutineData={setRoutineData}
+                    moodEmojis={MOOD_EMOJIS}
+                    onCheckInEvening={handleCheckInEvening}
+                    isEveningCheckedIn={isEveningCheckedIn}
+                    adBonus={<CheckInAdBonus status={getCheckInBonusStatus(adState, todayStr, 'evening', isEveningCheckedIn)} onWatch={() => startAdReward('evening', isEveningCheckedIn)} busy={adBusy} />}
+                    isEveningTimeWindow={isEveningTimeWindow}
+                    isNightOwlWindow={isNightOwlWindow}
+                    userPlan={user.plan}
+                    currentTime={now}
+                    lang={lang}
+                    t={t}
+                  />
+                )}
+
                 <RoutineMissionCard missions={routineStatus} onClaim={handleClaimRoutine} busy={adBusy} />
-                <StepMissionCard
-                  status={stepStatus}
-                  mode={pedometerMode}
-                  nativeStatus={nativeStepStatus}
-                  onAddSteps={(delta) => setStepLog(prev => addSimulatedSteps(prev, toLocalDateKey(), delta))}
-                  onClaim={handleClaimStep}
-                  onConnect={connectPedometer}
-                  onRefresh={refreshNativeSteps}
-                  busy={adBusy}
-                />
-                <InviteCard invite={invite} onRegister={handleRegisterInvite} onCopied={() => showToast('초대 코드를 복사했어요.')} />
-                </>
-              }
-              t={t}
-            />
-          )}
+              </>
+            )}
 
-          {activeTab === 'pricing' && (
-            <SubscriptionPricing
-              plans={SUBSCRIPTION_PLANS}
-              currentPlan={user.plan}
-              onSelectPlan={handleSelectPlan}
-              t={t}
-            />
-          )}
+            {/* 👟 만보기 */}
+            {activeTab === 'steps' && (
+              <StepMissionCard
+                status={stepStatus}
+                mode={pedometerMode}
+                nativeStatus={nativeStepStatus}
+                onAddSteps={(delta) => setStepLog(prev => addSimulatedSteps(prev, toLocalDateKey(), delta))}
+                onClaim={handleClaimStep}
+                onConnect={connectPedometer}
+                onRefresh={refreshNativeSteps}
+                busy={adBusy}
+              />
+            )}
+
+            {/* 🎯 목표·기록: 목표 트리 + 체크인 캘린더 + 최장 스트릭 */}
+            {activeTab === 'goals' && (
+              <GoalTracking
+                goalsTree={goalsTree}
+                setGoalsTree={setGoalsTree}
+                streak={currentStreak}
+                checkInHistory={checkInHistory}
+                todayKey={todayStr}
+                onCheckInToday={handleCheckInToday}
+                t={t}
+              />
+            )}
+
+            {/* 🎁 리워드: 광고 미션 + 행운 상자 + 초대 + 포인트 상점 */}
+            {activeTab === 'rewards' && (
+              <RewardStore
+                userPoints={user.points}
+                setUserPoints={(updater) => setUser(prev => ({ ...prev, points: typeof updater === 'function' ? updater(prev.points) : updater }))}
+                gifticons={GIFTICONS}
+                missions={
+                  <>
+                    <AdMissionCard status={missionStatus} onWatch={() => startAdReward('mission')} busy={adBusy} demoMode={isDemoAdMode} />
+                    <LuckyBoxCard status={luckyStatus} onOpenFree={handleOpenLuckyFree} onOpenWithAd={handleOpenLuckyAd} busy={adBusy} />
+                    <InviteCard invite={invite} onRegister={handleRegisterInvite} onCopied={() => showToast('초대 코드를 복사했어요.')} />
+                  </>
+                }
+                t={t}
+              />
+            )}
+
+            {/* 💎 멤버십: 보유 포인트·서버 검증 상태 + 구독 요금제 */}
+            {activeTab === 'membership' && (
+              <>
+                <MembershipStatus
+                  points={user.points}
+                  plan={user.plan}
+                  paymentServerConfigured={!!import.meta.env.VITE_PAYMENT_SERVER_URL}
+                  rewardServerConfigured={!!import.meta.env.VITE_REWARD_SERVER_URL}
+                  paymentNotice={paymentNotice}
+                  onGoRewards={() => setActiveTab('rewards')}
+                />
+                <SubscriptionPricing
+                  plans={SUBSCRIPTION_PLANS}
+                  currentPlan={user.plan}
+                  onSelectPlan={handleSelectPlan}
+                  t={t}
+                />
+              </>
+            )}
+          </section>
         </main>
 
         {/* Sponsored AD Component & Footer Info */}
