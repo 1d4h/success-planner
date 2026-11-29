@@ -1,20 +1,18 @@
 import React, { useState } from 'react';
-import { Sun, CheckCircle2, Circle, Sparkles, Clock, Plus, Trash2, Award, Zap } from 'lucide-react';
+import { Sun, CheckCircle2, Circle, Sparkles, Clock, Plus, Trash2, Zap } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { BannerAd } from './AdComponents';
 
 export default function MorningRoutine({ 
   routineData, 
   setRoutineData, 
   dailyQuote, 
-  userPlan, 
   onAddPoints, 
   onCheckInMorning, 
-  onResetMorningCheckIn,
+  onCheckInDaily,
   adBonus,
   isMorningCheckedIn, 
-  isEarlyBirdWindow,
-  isStandardMorningWindow,
+  isDailyCheckedIn,
+  morningPhase = 'closed',
   currentTime,
   lang,
   t 
@@ -126,7 +124,7 @@ export default function MorningRoutine({
           </div>
         </div>
 
-        {/* Real-time Electronic Digital Clock, Target Wake Time & Morning Check-in Button */}
+        {/* 실시간 디지털 시계 & 목표 기상 시간 */}
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px', width: '100%', maxWidth: '100%' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '8px', flexWrap: 'wrap' }}>
             
@@ -196,55 +194,154 @@ export default function MorningRoutine({
               />
             </div>
 
-            {/* Right Box: Always-Active Check-in Button */}
-            <button
-              className="glass-button"
-              onClick={onCheckInMorning}
-              disabled={isMorningCheckedIn}
-              style={{
-                background: isMorningCheckedIn 
-                  ? 'rgba(16, 185, 129, 0.2)' 
-                  : isEarlyBirdWindow
-                    ? 'linear-gradient(135deg, #FF416C, #FFD700)'
-                    : isStandardMorningWindow
-                      ? 'var(--grad-morning)'
-                      : 'linear-gradient(135deg, #6366F1, #8B5CF6)',
-                border: isMorningCheckedIn 
-                  ? '1.5px solid #10B981' 
-                  : 'none',
-                boxShadow: isMorningCheckedIn ? 'none' : '0 4px 16px rgba(245, 158, 11, 0.4)',
-                color: '#FFFFFF',
-                fontWeight: 800,
-                fontSize: '0.82rem',
-                padding: '10px 14px',
-                whiteSpace: 'nowrap',
-                cursor: isMorningCheckedIn ? 'not-allowed' : 'pointer',
-                opacity: 1
-              }}
-            >
-              {isEarlyBirdWindow && !isMorningCheckedIn ? <Zap size={16} color="#FFF" /> : <Award size={16} />}
-              {isMorningCheckedIn 
-                ? t.morningCheckedInBtn 
-                : isEarlyBirdWindow 
-                  ? '⚡ 얼리버드 출석체크 (+10P)' 
-                  : isStandardMorningWindow
-                    ? '☀️ 일반 모닝 출석체크 (+7P)'
-                    : '☀️ 출석체크 (+5P)'}
-            </button>
           </div>
-
-          {/* Point Tiers Explanation Subtext */}
-          <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px', flexWrap: 'wrap' }}>
-            <Clock size={12} color="#F59E0B" />
-            <span>⚡ 얼리버드: 05:00~06:00 (+10P) | ☀️ 일반 모닝: 06:00~08:00 (+7P) | 📌 출석체크: 08:00~24:00 (+5P)</span>
-          </div>
-
-          {/* 체크인 직후 광고 보너스 (AdMob 보상형 / 웹 시뮬레이션) */}
-          {adBonus}
         </div>
       </div>
 
-      <BannerAd userPlan={userPlan} position="top" />
+      {/* 두 개의 독립 일일 적립: 미라클모닝 인증 + 오늘의 출석체크 */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
+
+        {/* 🌅 미라클모닝 인증 — 모닝 시간대 하루 1회 */}
+        <div style={{
+          border: isMorningCheckedIn
+            ? '1px solid rgba(16, 185, 129, 0.5)'
+            : morningPhase !== 'closed'
+              ? '1px solid rgba(245, 158, 11, 0.45)'
+              : '1px solid var(--border-color)',
+          background: isMorningCheckedIn
+            ? 'rgba(16, 185, 129, 0.10)'
+            : morningPhase !== 'closed'
+              ? 'rgba(245, 158, 11, 0.07)'
+              : 'rgba(255, 255, 255, 0.02)',
+          borderRadius: 'var(--radius-md)',
+          padding: '14px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '10px'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+            <h3 style={{ fontSize: '0.95rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <Sun size={16} color="#F59E0B" />
+              {t.morningMiracleTitle}
+            </h3>
+            <span style={{
+              fontSize: '0.68rem', fontWeight: 800, padding: '2px 8px', borderRadius: '10px',
+              background: isMorningCheckedIn ? 'rgba(16, 185, 129, 0.18)' : morningPhase !== 'closed' ? 'rgba(245, 158, 11, 0.18)' : 'rgba(255, 255, 255, 0.06)',
+              color: isMorningCheckedIn ? '#10B981' : morningPhase !== 'closed' ? '#F59E0B' : 'var(--text-muted)'
+            }}>
+              {isMorningCheckedIn ? t.checkInStatusDone : morningPhase !== 'closed' ? t.checkInStatusOpen : t.checkInStatusClosed}
+            </span>
+          </div>
+
+          <p style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
+            <Clock size={12} color="#F59E0B" />
+            <span>{t.morningWindowInfo}</span>
+          </p>
+
+          <button
+            className="glass-button"
+            onClick={onCheckInMorning}
+            disabled={isMorningCheckedIn || morningPhase === 'closed'}
+            aria-describedby="morning-window-note"
+            style={{
+              width: '100%',
+              background: isMorningCheckedIn
+                ? 'rgba(16, 185, 129, 0.2)'
+                : morningPhase === 'earlyBird'
+                  ? 'linear-gradient(135deg, #FF416C, #FFD700)'
+                  : morningPhase === 'standard'
+                    ? 'var(--grad-morning)'
+                    : 'rgba(255, 255, 255, 0.05)',
+              border: isMorningCheckedIn ? '1.5px solid #10B981' : 'none',
+              boxShadow: isMorningCheckedIn || morningPhase === 'closed' ? 'none' : '0 4px 16px rgba(245, 158, 11, 0.4)',
+              color: isMorningCheckedIn ? '#10B981' : morningPhase === 'closed' ? 'var(--text-muted)' : '#FFFFFF',
+              fontWeight: 800,
+              fontSize: '0.82rem',
+              padding: '10px 12px',
+              cursor: isMorningCheckedIn || morningPhase === 'closed' ? 'not-allowed' : 'pointer',
+              opacity: 1
+            }}
+          >
+            {morningPhase === 'earlyBird' && !isMorningCheckedIn ? <Zap size={16} color="#FFF" /> : <Sun size={16} />}
+            {isMorningCheckedIn
+              ? t.morningMiracleDoneBtn
+              : morningPhase === 'earlyBird'
+                ? t.morningEarlyBirdBtn
+                : morningPhase === 'standard'
+                  ? t.morningStandardBtn
+                  : t.morningMiracleClosedBtn}
+          </button>
+
+          <p id="morning-window-note" style={{ fontSize: '0.7rem', color: 'var(--text-muted)', minHeight: '1em' }}>
+            {isMorningCheckedIn
+              ? `${t.morningCheckInTimeLabel} ${routineData.morningCheckInTime}`
+              : morningPhase === 'closed'
+                ? t.morningWindowClosedNotice
+                : t.morningWindowOpenNotice}
+          </p>
+
+          {/* 미라클모닝 인증 직후 광고 보너스 (AdMob 보상형 / 웹 시뮬레이션) */}
+          {adBonus}
+        </div>
+
+        {/* 📌 오늘의 출석체크 — 하루 중 언제든 1회 */}
+        <div style={{
+          border: isDailyCheckedIn ? '1px solid rgba(16, 185, 129, 0.5)' : '1px solid rgba(99, 102, 241, 0.45)',
+          background: isDailyCheckedIn ? 'rgba(16, 185, 129, 0.10)' : 'rgba(99, 102, 241, 0.08)',
+          borderRadius: 'var(--radius-md)',
+          padding: '14px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '10px'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+            <h3 style={{ fontSize: '0.95rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <CheckCircle2 size={16} color="#818CF8" />
+              {t.dailyCheckTitle}
+            </h3>
+            <span style={{
+              fontSize: '0.68rem', fontWeight: 800, padding: '2px 8px', borderRadius: '10px',
+              background: isDailyCheckedIn ? 'rgba(16, 185, 129, 0.18)' : 'rgba(99, 102, 241, 0.18)',
+              color: isDailyCheckedIn ? '#10B981' : '#A5B4FC'
+            }}>
+              {isDailyCheckedIn ? t.checkInStatusDone : t.checkInStatusOpen}
+            </span>
+          </div>
+
+          <p style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
+            <Clock size={12} color="#818CF8" />
+            <span>{t.dailyCheckSubtitle}</span>
+          </p>
+
+          <button
+            className="glass-button"
+            onClick={onCheckInDaily}
+            disabled={isDailyCheckedIn}
+            aria-describedby="daily-checkin-note"
+            style={{
+              width: '100%',
+              background: isDailyCheckedIn ? 'rgba(16, 185, 129, 0.2)' : 'linear-gradient(135deg, #6366F1, #8B5CF6)',
+              border: isDailyCheckedIn ? '1.5px solid #10B981' : 'none',
+              boxShadow: isDailyCheckedIn ? 'none' : '0 4px 16px rgba(99, 102, 241, 0.4)',
+              color: isDailyCheckedIn ? '#10B981' : '#FFFFFF',
+              fontWeight: 800,
+              fontSize: '0.82rem',
+              padding: '10px 12px',
+              cursor: isDailyCheckedIn ? 'not-allowed' : 'pointer',
+              opacity: 1
+            }}
+          >
+            <CheckCircle2 size={16} />
+            {isDailyCheckedIn ? t.dailyCheckDoneBtn : t.dailyCheckBtn}
+          </button>
+
+          <p id="daily-checkin-note" style={{ fontSize: '0.7rem', color: 'var(--text-muted)', minHeight: '1em' }}>
+            {isDailyCheckedIn
+              ? `${t.dailyCheckTimeLabel} ${routineData.dailyCheckInTime}`
+              : t.dailyCheckNotice}
+          </p>
+        </div>
+      </div>
 
       {/* Grid Content */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>

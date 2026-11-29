@@ -141,3 +141,111 @@ describe('기능별 탭 UX', () => {
     expect(tab('리워드').getAttribute('aria-selected')).toBe('true');
   });
 });
+
+describe('출석체크 · 미라클모닝 분리 적립', () => {
+  const findButton = (label) => [...panel().querySelectorAll('button')].find((b) => b.textContent.includes(label));
+  const routine = () => JSON.parse(localStorage.getItem('sp_routine_data') || '{}');
+  const points = () => JSON.parse(localStorage.getItem('sp_user') || '{}').points;
+
+  it('루틴 탭에 두 개의 독립된 적립 버튼이 함께 보인다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date(2026, 10, 29, 5, 30, 0)); // 얼리버드 시간대
+    try {
+      await renderApp('#routine');
+      const morningBtn = findButton('얼리버드 인증');
+      const dailyBtn = findButton('오늘의 출석체크');
+      expect(morningBtn).toBeDefined();
+      expect(dailyBtn).toBeDefined();
+      expect(morningBtn.disabled).toBe(false);
+      expect(dailyBtn.disabled).toBe(false);
+      expect(text()).toContain('미라클모닝 인증');
+      expect(text()).toContain('05:00~06:00 +10P');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('출석체크(+5P)와 미라클모닝(+10P)을 하루에 각각 따로 적립한다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date(2026, 10, 29, 5, 30, 0));
+    try {
+      await renderApp('#routine');
+      const before = points();
+
+      // 1) 오늘의 출석체크
+      await act(async () => findButton('오늘의 출석체크').click());
+      expect(points()).toBe(before + 5);
+      expect(routine().lastDailyCheckIn).toBe('2026-11-29');
+      expect(routine().dailyCheckInTime).toBeTruthy();
+      expect(routine().lastMorningCheckIn).toBeUndefined();
+
+      // 출석체크만 완료되고 미라클모닝 인증은 그대로 열려 있다
+      expect(findButton('출석체크 완료').disabled).toBe(true);
+      const morningBtn = findButton('얼리버드 인증');
+      expect(morningBtn.disabled).toBe(false);
+
+      // 2) 미라클모닝 인증
+      await act(async () => morningBtn.click());
+      expect(points()).toBe(before + 15);
+      expect(routine().lastMorningCheckIn).toBe('2026-11-29');
+      expect(routine().morningCheckInTime).toBeTruthy();
+      // 미라클모닝 인증이 출석체크 기록을 덮어쓰지 않는다
+      expect(routine().lastDailyCheckIn).toBe('2026-11-29');
+      expect(routine().dailyCheckInTime).toBeTruthy();
+
+      // 둘 다 완료 상태로 바뀌고 다시 적립되지 않는다
+      expect(findButton('미라클모닝 인증 완료').disabled).toBe(true);
+      await act(async () => findButton('출석체크 완료').click());
+      await act(async () => findButton('미라클모닝 인증 완료').click());
+      expect(points()).toBe(before + 15);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('모닝 시간대가 아니면 미라클모닝만 잠기고 출석체크는 계속 받을 수 있다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date(2026, 10, 29, 15, 0, 0));
+    try {
+      await renderApp('#routine');
+      const morningBtn = findButton('모닝 인증 시간 아님');
+      expect(morningBtn).toBeDefined();
+      expect(morningBtn.disabled).toBe(true);
+      expect(text()).toContain('05:00~08:00에 인증할 수 있어요');
+
+      const before = points();
+      const dailyBtn = findButton('오늘의 출석체크');
+      expect(dailyBtn.disabled).toBe(false);
+      await act(async () => dailyBtn.click());
+      expect(points()).toBe(before + 5);
+      expect(routine().lastDailyCheckIn).toBe('2026-11-29');
+      expect(routine().lastMorningCheckIn).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('스폰서 광고 배너 제거', () => {
+  it('어느 탭에서도 가짜 스폰서 광고 배너가 보이지 않는다', async () => {
+    await renderApp('#routine');
+    expect(container.textContent).not.toContain('스폰서 광고');
+    expect(container.textContent).not.toContain('SPONSORED AD');
+    expect(container.textContent).not.toContain('하루 10분 영어 습관');
+    expect(container.textContent).not.toContain('커피 무료 쿠폰');
+    expect(container.textContent).not.toContain('Remove all ads');
+
+    for (const label of ['만보기', '목표·기록', '리워드', '멤버십']) {
+      await act(async () => tab(label).click());
+      expect(container.textContent).not.toContain('스폰서');
+      expect(container.textContent).not.toContain('SPONSORED');
+    }
+  });
+
+  it('보상형 광고 시청(+P) 모듈은 그대로 남아 있다', async () => {
+    await renderApp('#rewards');
+    expect(text()).toContain('오늘의 광고 미션');
+    await act(async () => tab('만보기').click());
+    expect(text()).toContain('광고 보고 2배로 받기');
+  });
+});

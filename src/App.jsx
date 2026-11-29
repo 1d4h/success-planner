@@ -6,7 +6,6 @@ import GoalTracking from './components/GoalTracking';
 import RewardStore from './components/RewardStore';
 import SubscriptionPricing from './components/SubscriptionPricing';
 import AuthModal from './components/AuthModal';
-import { SidebarAd } from './components/AdComponents';
 import FooterMeta from './components/FooterMeta';
 import RewardedAdModal from './components/RewardedAdModal';
 import CheckInAdBonus from './components/CheckInAdBonus';
@@ -35,6 +34,7 @@ import { getDailyQuote, MOOD_EMOJIS, SUBSCRIPTION_PLANS, GIFTICONS, INITIAL_GOAL
 import { translations } from './i18n';
 import confetti from 'canvas-confetti';
 import { toLocalDateKey, getCheckInHistory, addCheckIn, computeCurrentStreak } from './lib/habitHistory';
+import { getMorningWindow, claimDailyCheckIn, claimMorningCheckIn, isDailyCheckedIn, isMorningCheckedIn } from './lib/checkIn';
 
 export default function App() {
   // 기능별 탭: routine | steps | goals | rewards | membership — URL 해시(#routine 등)로 복원
@@ -290,8 +290,10 @@ export default function App() {
     return currentMinutes >= startMinutes && currentMinutes <= endMinutes;
   };
 
-  const isEarlyBirdWindow = isTimeBetween(5, 0, 6, 0);
-  const isStandardMorningWindow = isTimeBetween(6, 0, 8, 0);
+  // 미라클모닝 인증 시간대: 얼리버드 05:00~06:00(+10P) / 일반 모닝 06:00~08:00(+7P)
+  const morningWindow = getMorningWindow(now);
+  const isEarlyBirdWindow = morningWindow.phase === 'earlyBird';
+  const isStandardMorningWindow = morningWindow.phase === 'standard';
 
   const isNightOwlWindow = isTimeBetween(21, 30, 22, 30);
   const isEveningTimeWindow = isTimeBetween(20, 0, 23, 59);
@@ -317,31 +319,41 @@ export default function App() {
     }
   };
 
-  const handleCheckInMorning = () => {
-    const todayStr = toLocalDateKey(new Date(Date.now() + timeOffset));
-    if (routineData.lastMorningCheckIn !== todayStr || !routineData.morningCheckInTime) {
-      let rewardPoints = 5;
-      let label = "상시 출석체크";
-      if (isEarlyBirdWindow) {
-        rewardPoints = 10;
-        label = "얼리버드 출석체크";
-      } else if (isStandardMorningWindow) {
-        rewardPoints = 7;
-        label = "일반 모닝 출석체크";
-      }
+  const formatCheckInTime = (date) => date.toLocaleTimeString(
+    lang === 'ko' ? 'ko-KR' : lang === 'ja' ? 'ja-JP' : 'en-US',
+    { hour12: true, hour: '2-digit', minute: '2-digit', second: '2-digit' }
+  );
 
-      const checkInTimeFormatted = now.toLocaleTimeString(
-        lang === 'ko' ? 'ko-KR' : lang === 'ja' ? 'ja-JP' : 'en-US',
-        { hour12: true, hour: '2-digit', minute: '2-digit', second: '2-digit' }
-      );
-      setRoutineData(prev => ({
-        ...prev,
-        lastMorningCheckIn: todayStr,
-        morningCheckInTime: checkInTimeFormatted
-      }));
-      addPoints(rewardPoints, `Morning check-in (${label})`);
-      confetti({ particleCount: 90, spread: 80, origin: { y: 0.5 } });
+  // 🌅 미라클모닝 인증 — 모닝 시간대(05:00~08:00)에 하루 1회 독립 적립
+  const handleCheckInMorning = () => {
+    const todayStr = toLocalDateKey();
+    const claim = claimMorningCheckIn(routineData, {
+      dayKey: todayStr,
+      timeLabel: formatCheckInTime(now),
+      window: morningWindow,
+    });
+    if (!claim.ok) {
+      if (claim.reason === 'OUTSIDE_MORNING_WINDOW') showToast(t.morningCheckInDisabledMsg);
+      return;
     }
+    setRoutineData(prev => ({ ...prev, ...claim.patch }));
+    addPoints(claim.points, isEarlyBirdWindow ? '미라클모닝 인증 (얼리버드)' : '미라클모닝 인증 (일반 모닝)');
+    confetti({ particleCount: 90, spread: 80, origin: { y: 0.5 } });
+    showToast(`${t.morningMiracleDoneToast} +${claim.points}P`);
+  };
+
+  // 📌 오늘의 출석체크 — 하루 중 언제든 하루 1회 독립 적립(+5P)
+  const handleCheckInDaily = () => {
+    const todayStr = toLocalDateKey();
+    const claim = claimDailyCheckIn(routineData, {
+      dayKey: todayStr,
+      timeLabel: formatCheckInTime(now),
+    });
+    if (!claim.ok) return;
+    setRoutineData(prev => ({ ...prev, ...claim.patch }));
+    addPoints(claim.points, '오늘의 출석체크');
+    confetti({ particleCount: 70, spread: 70, origin: { y: 0.6 } });
+    showToast(`${t.dailyCheckInDoneToast} +${claim.points}P`);
   };
 
   const handleResetMorningCheckIn = () => {
@@ -551,9 +563,10 @@ export default function App() {
   const todayStr = toLocalDateKey();
   const checkInHistory = getCheckInHistory(routineData);
   const currentStreak = computeCurrentStreak(checkInHistory, todayStr);
-  const isMorningCheckedIn = routineData.lastMorningCheckIn === todayStr;
+  const isMorningCheckedInToday = isMorningCheckedIn(routineData, todayStr);
+  const isDailyCheckedInToday = isDailyCheckedIn(routineData, todayStr);
   const isEveningCheckedIn = routineData.lastEveningCheckIn === todayStr;
-  const morningDone = isMorningCheckedIn && !!routineData.morningCheckInTime;
+  const morningDone = isMorningCheckedInToday;
   const missionStatus = getMissionStatus(adState, todayStr, now.getTime() - timeOffset);
   const adBusy = !!adModal;
   const isDemoAdMode = !isNativePlatform() && !import.meta.env.VITE_REWARD_SERVER_URL;
@@ -767,8 +780,11 @@ export default function App() {
                     onAddPoints={addPoints}
                     onCheckInMorning={handleCheckInMorning}
                     onResetMorningCheckIn={handleResetMorningCheckIn}
+                    onCheckInDaily={handleCheckInDaily}
                     adBonus={<CheckInAdBonus status={getCheckInBonusStatus(adState, todayStr, 'morning', morningDone)} onWatch={() => startAdReward('morning', morningDone)} busy={adBusy} />}
                     isMorningCheckedIn={morningDone}
+                    isDailyCheckedIn={isDailyCheckedInToday}
+                    morningPhase={morningWindow.phase}
                     isEarlyBirdWindow={isEarlyBirdWindow}
                     isStandardMorningWindow={isStandardMorningWindow}
                     currentTime={now}
@@ -862,16 +878,8 @@ export default function App() {
           </section>
         </main>
 
-        {/* Sponsored AD Component & Footer Info */}
+        {/* Footer Info */}
         <footer style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '12px' }}>
-          {user.plan === 'free' && (
-            <>
-              <SidebarAd userPlan={user.plan} />
-              <div className="glass-card" style={{ padding: '12px 16px', fontSize: '0.78rem', color: 'var(--text-muted)', textAlign: 'center' }}>
-                💡 <strong>Pro Upgrade:</strong> Remove all ads and get 1.2x point boosters.
-              </div>
-            </>
-          )}
           <FooterMeta t={t} />
         </footer>
       </div>
