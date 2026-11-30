@@ -19,7 +19,7 @@ export default function FooterMeta({ t }) {
           <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: '6px' }}>
             <li><a href="#privacy" onClick={(e) => { e.preventDefault(); alert("개인정보 처리방침: 본 앱은 사용자의 루틴 기록 및 이메일 정보를 암호화하여 안전하게 관리합니다."); }} style={{ color: 'var(--accent-blue)', textDecoration: 'none' }}>개인정보 처리방침 (Privacy Policy)</a></li>
             <li><a href="#terms" onClick={(e) => { e.preventDefault(); alert("이용약관: 본 서비스를 이용함에 있어 규칙과 리워드 획득 조건 준수를 원칙으로 합니다."); }} style={{ color: 'var(--accent-blue)', textDecoration: 'none' }}>서비스 이용약관 (Terms of Service)</a></li>
-            <li><a href="#adsense" onClick={(e) => { e.preventDefault(); alert("애드센스 정책 준수: 본 사이트는 Google AdSense 품질 가이드라인 및 게시자 정책을 엄격히 준수합니다."); }} style={{ color: 'var(--accent-blue)', textDecoration: 'none' }}>광고 및 콘텐츠 정책 준수</a></li>
+            <li><a href="#adpolicy" onClick={(e) => { e.preventDefault(); alert("광고 정책 안내: 본 앱의 광고는 사용자가 직접 시청하는 보상형 광고(AdMob)뿐이며, 광고 시청에 대한 보상은 서버 검증을 거쳐 지급됩니다."); }} style={{ color: 'var(--accent-blue)', textDecoration: 'none' }}>광고 정책 안내</a></li>
           </ul>
         </div>
         <div>
@@ -33,7 +33,7 @@ export default function FooterMeta({ t }) {
 
       <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '16px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '10px', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
         <div>
-          © {new Date().getFullYear()} SUCCESS PLANNER. All rights reserved. | Google AdSense Publisher: pub-7511857276293910
+          © {new Date().getFullYear()} SUCCESS PLANNER. All rights reserved.
         </div>
         <div style={{ display: 'flex', gap: '12px' }}>
           <span>PWA Ready</span>

@@ -226,6 +226,27 @@ describe('출석체크 · 미라클모닝 분리 적립', () => {
   });
 });
 
+describe('멤버십 요금제 문구', () => {
+  it('현재 구조(배너 광고 없음 · 보상형 광고 중심)에 맞는 문구만 보여준다', async () => {
+    await renderApp('#membership');
+    const body = panel().textContent;
+    expect(body).toContain('Starter (무료)');
+    expect(body).toContain('Pro (프로)');
+    expect(body).toContain('Master (마스터)');
+
+    // 배너 광고를 전제로 한 옛 문구는 남아 있지 않다.
+    expect(body).not.toContain('배너 광고 숨김');
+    expect(body).not.toContain('기본 광고 노출');
+    expect(body).not.toContain('하단 및 사이드바');
+    expect(body).not.toContain('광고 50%');
+    expect(body).not.toContain('Ad-Free');
+    expect(body).not.toMatch(/광고\s*100%/);
+
+    // 광고 모델은 '원할 때 시청하는 보상형 광고'로 안내한다.
+    expect(body).toContain('보상형 광고');
+  });
+});
+
 describe('스폰서 광고 배너 제거', () => {
   it('어느 탭에서도 가짜 스폰서 광고 배너가 보이지 않는다', async () => {
     await renderApp('#routine');

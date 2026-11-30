@@ -33,8 +33,7 @@ export const SUBSCRIPTION_PLANS = [
     features: [
       "기본 모닝 루틴 & 핵심 To-Do 3개",
       "일일 명언 & 기상 체크인",
-      "포인트 1x 기본 적립 (루틴당 +2P ~ +5P)",
-      "하단 및 사이드바 기본 광고 노출"
+      "포인트 1x 기본 적립 (루틴당 +2P ~ +5P)"
     ],
     highlight: false,
     cta: "현재 이용 중"
@@ -47,7 +46,6 @@ export const SUBSCRIPTION_PLANS = [
     features: [
       "모닝 & 이브닝 루틴 전체 무제한 이용",
       "포인트 1.2x 부스터 적립 (루틴당 +6P)",
-      "광고 50% 제거 (배너 광고 숨김)",
       "성장 대시보드 트리 구조 연간 5개 지원"
     ],
     highlight: false,
@@ -61,7 +59,6 @@ export const SUBSCRIPTION_PLANS = [
     features: [
       "모든 루틴 + AI 회고 피드백 요약 리포트",
       "포인트 1.5x 부스터 적립 (루틴당 +8P)",
-      "모든 광고 100% 완전 제거 (Ad-Free)",
       "기프티콘 교환 전용 할인관 혜택 제공"
     ],
     highlight: true,

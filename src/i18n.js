@@ -111,7 +111,7 @@ export const translations = {
 
     // Pricing
     pricingTitle: "Success Planner 프리미엄 구독 멤버십",
-    pricingSubtitle: "광고 없는 쾌적한 환경, 포인트 적립 부스터, AI 회고 분석 리포트 기능까지! 최적의 프리미엄 멤버십을 선택해보세요.",
+    pricingSubtitle: "포인트 적립 부스터와 AI 회고 분석 리포트까지! 광고는 원할 때만 보는 보상형 광고뿐, 배너 광고는 없습니다. 나에게 맞는 멤버십을 선택해보세요.",
     currentPlan: "현재 플랜",
     
     // Auth Modal
@@ -236,7 +236,7 @@ export const translations = {
 
     // Pricing
     pricingTitle: "Success Planner Premium Memberships",
-    pricingSubtitle: "Ad-free experience, point boosters, and AI reflection reports!",
+    pricingSubtitle: "Point boosters and AI reflection reports! No banner ads — only rewarded ads you choose to watch.",
     currentPlan: "Current Plan",
 
     // Auth Modal
@@ -361,7 +361,7 @@ export const translations = {
 
     // Pricing
     pricingTitle: "Success Planner プレミアム会員プラン",
-    pricingSubtitle: "広告なしの快適な環境、ポイントブースター、AI振り返りレポート！",
+    pricingSubtitle: "ポイントブースターとAI振り返りレポート！バナー広告はなく、見たいときだけ見るリワード広告のみです。",
     currentPlan: "現在のプラン",
 
     // Auth Modal
