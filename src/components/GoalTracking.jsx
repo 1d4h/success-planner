@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Flame, Target, ChevronDown, ChevronRight, ChevronLeft, CheckSquare, Square, Plus, Award, Calendar, Save, FileText, Check, Trash2 } from 'lucide-react';
+import { Flame, Target, ChevronDown, ChevronRight, ChevronLeft, CheckSquare, Square, Plus, Calendar, Save, FileText, Check, Trash2 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import {
   toLocalDateKey,
@@ -44,7 +44,7 @@ const rowToggleStyle = {
   minWidth: 0,
 };
 
-export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInHistory = [], todayKey, onCheckInToday, t }) {
+export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInHistory = [], todayKey, t }) {
   const today = todayKey || toLocalDateKey();
   const [expandedYears, setExpandedYears] = useState({ y1: true, y2: true });
   const [expandedMonths, setExpandedMonths] = useState({ m1: true, m3: true });
@@ -80,7 +80,6 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
   const { leadingBlanks, days: monthDays } = getMonthGrid(view.year, view.monthIndex);
   const monthStats = getMonthStats(checkInHistory, view.year, view.monthIndex, today);
   const longestStreak = computeLongestStreak(checkInHistory);
-  const isCheckedInToday = historySet.has(today);
 
   const handleSelectDay = (key) => {
     setSelectedKey(key);
@@ -177,7 +176,7 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
   return (
     <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
 
-      {/* Flame Streak Header */}
+      {/* Flame Streak Header — 출석체크 버튼은 루틴 탭 한 곳에만 둔다(중복 적립 방지) */}
       <section className="glass-card" aria-label="연속 달성 기록" style={{
         padding: '16px 18px',
         background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(245, 158, 11, 0.1) 100%)',
@@ -207,31 +206,16 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
             </h2>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.78rem', marginTop: '2px' }}>
               {streak === 0 && checkInHistory.length > 0
-                ? '연속 기록이 끊겼어요. 오늘 체크인으로 다시 시작해보세요!'
+                ? '연속 기록이 끊겼어요. 루틴 탭에서 오늘 출석체크하면 다시 시작돼요!'
                 : '연속 기록이 높을수록 습관 성공률 상승!'}
               {longestStreak > 0 && ` · 최장 ${longestStreak}일`}
             </p>
           </div>
         </div>
 
-        <button
-          type="button"
-          className="glass-button"
-          onClick={onCheckInToday}
-          disabled={isCheckedInToday}
-          style={{
-            width: '100%',
-            background: isCheckedInToday ? 'rgba(16, 185, 129, 0.2)' : 'var(--grad-fire)',
-            border: isCheckedInToday ? '1px solid #10B981' : 'none',
-            boxShadow: isCheckedInToday ? 'none' : '0 4px 16px rgba(239, 68, 68, 0.4)',
-            fontSize: '0.8rem',
-            padding: '8px 12px',
-            cursor: isCheckedInToday ? 'default' : 'pointer'
-          }}
-        >
-          <Award size={15} aria-hidden="true" />
-          {isCheckedInToday ? t.checkedInBtn : t.checkInBtn}
-        </button>
+        <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700, whiteSpace: 'nowrap' }}>
+          출석체크는 ☀️ 루틴 탭에서
+        </p>
       </section>
 
       {/* Monthly Habit Success Calendar Grid */}

@@ -338,6 +338,60 @@ describe('초간단 미션 — 인증 + 광고 시청 후에만 리워드', () =
     expect(missionButton('3분 스트레칭')[0].textContent).toContain('인증·광고 보고 +15P');
   });
 });
+describe('출석체크는 루틴 탭 한 곳에만 (목표·기록 탭 중복 제거)', () => {
+  const findButton = (label) => [...panel().querySelectorAll('button')].find((b) => b.textContent.includes(label));
+  const routine = () => JSON.parse(localStorage.getItem('sp_routine_data') || '{}');
+  const points = () => JSON.parse(localStorage.getItem('sp_user') || '{}').points;
+
+  it('목표·기록 탭에는 출석체크 버튼·포인트 적립 카드가 없다', async () => {
+    await renderApp('#goals');
+    // 목표·기록 탭은 목표 트리·달력·기록에 집중한다
+    expect(container.querySelector('#goal-tree-title')).not.toBeNull();
+    expect(container.querySelector('#habit-calendar-title')).not.toBeNull();
+    // 예전의 '오늘 완벽 출석 체크인 (+10P)' 버튼과 그 문구는 남아 있지 않다
+    expect(findButton('출석')).toBeUndefined();
+    expect(findButton('체크인')).toBeUndefined();
+    expect(text()).not.toContain('+10P');
+    expect(text()).not.toContain('완벽 출석');
+    // 출석체크가 어디에 있는지만 한 줄로 알려준다
+    expect(text()).toContain('출석체크는 ☀️ 루틴 탭에서');
+  });
+
+  it('루틴 탭 출석체크 한 번이 연속 기록·달력에 그대로 쌓이고 +5P만 적립된다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date(2026, 11, 1, 14, 0, 0));
+    try {
+      localStorage.setItem('sp_routine_data', JSON.stringify({ wakeTime: '06:30', checkInHistory: [], streak: 0 }));
+      await renderApp('#routine');
+      const before = points();
+
+      await act(async () => findButton('출석 +5P').click());
+      expect(points()).toBe(before + 5);
+      expect(routine().lastDailyCheckIn).toBe('2026-12-01');
+      expect(routine().checkInHistory).toEqual(['2026-12-01']);
+      expect(routine().streak).toBe(1);
+
+      // 목표·기록 탭에는 같은 날 또 적립할 수단이 없고, 기록만 이어진다
+      await act(async () => tab('목표·기록').click());
+      expect(text()).toContain('1 일 연속 목표 달성 중!');
+      const todayCell = panel().querySelector('button[aria-current="date"]');
+      expect(todayCell.getAttribute('aria-label')).toContain('달성');
+      await act(async () => findButton('체크인')?.click());
+      expect(points()).toBe(before + 5);
+
+      // 같은 날 두 번 눌러도 하루 1회 이상 적립되지 않는다
+      await act(async () => tab('루틴').click());
+      const doneBtn = findButton('출석 완료');
+      expect(doneBtn.disabled).toBe(true);
+      await act(async () => doneBtn.click());
+      expect(points()).toBe(before + 5);
+      expect(routine().checkInHistory).toEqual(['2026-12-01']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('미라클 모닝 단일화 (이브닝 탭·전환 토글 제거)', () => {
   const findButton = (label) => [...panel().querySelectorAll('button')].find((b) => b.textContent.includes(label));
   const routine = () => JSON.parse(localStorage.getItem('sp_routine_data') || '{}');

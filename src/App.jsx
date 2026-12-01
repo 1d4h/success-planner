@@ -326,6 +326,8 @@ export default function App() {
   };
 
   // 📌 오늘의 출석체크 — 하루 중 언제든 하루 1회 독립 적립(+5P)
+  //    출석체크는 루틴 탭 한 곳에서만 한다. 연속 기록(streak)·성취 달력도 이 체크인 하나로만 쌓아
+  //    목표·기록 탭에서 같은 이름으로 한 번 더 적립되지 않게 했다(기존 기록 데이터는 그대로 보존).
   const handleCheckInDaily = () => {
     const todayStr = toLocalDateKey();
     const claim = claimDailyCheckIn(routineData, {
@@ -333,27 +335,20 @@ export default function App() {
       timeLabel: formatCheckInTime(now),
     });
     if (!claim.ok) return;
-    setRoutineData(prev => ({ ...prev, ...claim.patch }));
-    addPoints(claim.points, '오늘의 출석체크');
-    confetti({ particleCount: 70, spread: 70, origin: { y: 0.6 } });
-    showToast(`${t.dailyCheckInDoneToast} +${claim.points}P`);
-  };
-
-  const handleCheckInToday = () => {
-    const todayStr = toLocalDateKey();
-    const history = getCheckInHistory(routineData);
-    if (!history.includes(todayStr)) {
+    setRoutineData(prev => {
       // 실제 체크인 날짜를 기록하고, 연속 일수는 기록에서 다시 계산한다(하루라도 빠지면 1부터 재시작).
-      const nextHistory = addCheckIn(history, todayStr);
-      setRoutineData(prev => ({
+      const nextHistory = addCheckIn(getCheckInHistory(prev), todayStr);
+      return {
         ...prev,
+        ...claim.patch,
         checkInHistory: nextHistory,
         streak: computeCurrentStreak(nextHistory, todayStr),
         lastCompletedDate: todayStr
-      }));
-      addPoints(10, 'Dashboard check-in');
-      confetti({ particleCount: 100, spread: 80, origin: { y: 0.5 } });
-    }
+      };
+    });
+    addPoints(claim.points, '오늘의 출석체크');
+    confetti({ particleCount: 70, spread: 70, origin: { y: 0.6 } });
+    showToast(`${t.dailyCheckInDoneToast} +${claim.points}P`);
   };
 
   // 광고 시청 → 검증 → 적립. 보상은 플랜 배수와 무관한 고정 포인트.
@@ -755,7 +750,7 @@ export default function App() {
               />
             )}
 
-            {/* 🎯 목표·기록: 목표 트리 + 체크인 캘린더 + 최장 스트릭 */}
+            {/* 🎯 목표·기록: 목표 트리 + 체크인 캘린더 + 최장 스트릭 (출석체크는 루틴 탭 한 곳) */}
             {activeTab === 'goals' && (
               <GoalTracking
                 goalsTree={goalsTree}
@@ -763,7 +758,6 @@ export default function App() {
                 streak={currentStreak}
                 checkInHistory={checkInHistory}
                 todayKey={todayStr}
-                onCheckInToday={handleCheckInToday}
                 t={t}
               />
             )}

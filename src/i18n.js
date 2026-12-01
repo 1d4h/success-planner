@@ -82,8 +82,6 @@ export const translations = {
     yearPlaceholder: "새 연간 목표 추가...",
     streakTitle: "일 연속 목표 달성 중!",
     streakSubtitle: "연속 기록(Streak)이 높아질수록 성공 확률이 폭발적으로 상승합니다.",
-    checkInBtn: "오늘 완벽 출석 체크인 (+10P)",
-    checkedInBtn: "오늘 출석완료 🔥",
 
     // Store
     storeTitle: "🎁 KT 기프티쇼 비즈 포인트 상점",
@@ -191,8 +189,6 @@ export const translations = {
     yearPlaceholder: "Add new yearly goal...",
     streakTitle: "Days Goal Streak!",
     streakSubtitle: "Higher streak dramatically increases your daily success rate.",
-    checkInBtn: "Check-in Today (+10P)",
-    checkedInBtn: "Checked-in Today 🔥",
 
     // Store
     storeTitle: "🎁 KT Giftishow Biz Reward Store",
@@ -300,8 +296,6 @@ export const translations = {
     yearPlaceholder: "新しい年間目標を追加...",
     streakTitle: "日連続目標達成中！",
     streakSubtitle: "連続記録(Streak)が伸びるほど、成功確率は爆発的に上昇します",
-    checkInBtn: "本日出席チェックイン (+10P)",
-    checkedInBtn: "本日のチェックイン完了 🔥",
 
     // Store
     storeTitle: "🎁 KT ギフティショウ Biz ポイントショップ",
