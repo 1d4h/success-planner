@@ -10,7 +10,7 @@ import RewardedAdModal from './components/RewardedAdModal';
 import CheckInAdBonus from './components/CheckInAdBonus';
 import AdMissionCard from './components/AdMissionCard';
 import { normalizeAdState, getMissionStatus, getCheckInBonusStatus } from './lib/adMissions';
-import { showRewardedAd, isNativePlatform } from './lib/admob';
+import { showRewardedAd, isNativePlatform, getAdConfig } from './lib/admob';
 import { requestRewardGrant } from './lib/rewardServer';
 import { runRewardFlow, runAdGatedClaim } from './lib/rewardFlow';
 import StepMissionCard from './components/StepMissionCard';
@@ -787,6 +787,7 @@ export default function App() {
                   plan={user.plan}
                   paymentServerConfigured={!!import.meta.env.VITE_PAYMENT_SERVER_URL}
                   rewardServerConfigured={!!import.meta.env.VITE_REWARD_SERVER_URL}
+                  adConfig={getAdConfig()}
                   paymentNotice={paymentNotice}
                   onGoRewards={() => setActiveTab('rewards')}
                 />

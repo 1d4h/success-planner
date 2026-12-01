@@ -1,8 +1,11 @@
 import React from 'react';
 import { Award, ShieldCheck, ShieldAlert, Crown } from 'lucide-react';
 
+/** 광고단위 ID 끝자리만 표시(전체 ID는 공개 식별자지만 화면에는 짧게). */
+const shortAdUnit = (id) => (typeof id === 'string' && id ? `…${id.slice(-10)}` : '—');
+
 /** 멤버십 탭: 보유 포인트·현재 플랜·서버 검증 상태 안내 */
-export default function MembershipStatus({ points, plan, paymentServerConfigured, rewardServerConfigured, paymentNotice, onGoRewards }) {
+export default function MembershipStatus({ points, plan, paymentServerConfigured, rewardServerConfigured, paymentNotice, onGoRewards, adConfig }) {
   const rows = [
     {
       ok: paymentServerConfigured,
@@ -16,6 +19,23 @@ export default function MembershipStatus({ points, plan, paymentServerConfigured
       okText: '연결됨 · 광고 보상은 서버 검증 후 적립돼요.',
       noText: '미연결 · 데모 모드: 테스트 광고 보상은 이 기기에만 적립돼요.',
     },
+    ...(adConfig
+      ? [
+          adConfig.usingTestIds
+            ? {
+                ok: false,
+                label: '보상형 광고(AdMob)',
+                noText: '테스트 ID 사용 중 · VITE_ADMOB_* 환경변수가 주입되지 않았어요.',
+              }
+            : {
+                ok: true,
+                label: '보상형 광고(AdMob)',
+                okText: adConfig.isTesting
+                  ? `광고단위 ${shortAdUnit(adConfig.rewardedAdUnitId)} 연결됨 · 테스트 모드(실광고는 Android 앱 빌드에서만 재생)`
+                  : `광고단위 ${shortAdUnit(adConfig.rewardedAdUnitId)} 연결됨 · 실광고 모드`,
+              },
+        ]
+      : []),
   ];
   return (
     <section className="glass-card" aria-labelledby="membership-status-title" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>

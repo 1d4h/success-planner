@@ -53,3 +53,21 @@ AdMob 콘솔 → 광고 단위 → *서버 측 확인* 에 콜백 URL(예: `http
 | `VITE_PAYMENT_SERVER_URL` | 앱 빌드 | 결제 승인 서버 (없으면 플랜 미개방) |
 | `ADMOB_SSV_KEYS_URL`, `ADMOB_REWARDED_AD_UNIT_ID`, `ADMOB_REWARD_AMOUNT` | 서버 | SSV 검증 |
 | `TOSS_SECRET_KEY` | 서버 | Toss 승인 API |
+
+### 4-1. 발급된 AdMob ID 매핑 (2026-12-01)
+
+AdMob 콘솔(`jinung.biz@gmail.com`)에서 만든 값이며, **Vercel `success-planner` 의 Production·Preview 두 환경에 등록**되어 있다.
+저장소에는 값을 커밋하지 않는다(`.env.example` 는 빈 값).
+
+| 항목 | AdMob 콘솔 이름 | 값 |
+|---|---|---|
+| 앱 (Android) | `성공플래너` (appId `1613084007`) | `ca-app-pub-7511857276293910~1613084007` |
+| 보상형 광고 단위 | `success-planner-rewarded` | `ca-app-pub-7511857276293910/8042760985` |
+| 테스트 모드 | — | `VITE_ADMOB_TESTING=true` (스토어 심사·출시 전까지 유지) |
+
+- 앱 ID(`~`)는 네이티브 패키징 시 `android/app/src/main/AndroidManifest.xml` 의
+  `<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="…"/>` 에도 넣어야 AdMob SDK 가 초기화된다.
+  (이 저장소에는 아직 Capacitor/Android 프로젝트가 없다.)
+- 광고 단위 ID(`/`)는 `prepareRewardVideoAd({ adId })` 로 런타임에 전달된다.
+- SSV 서버 검증에서 `ad_unit` 비교 기준값도 같은 광고 단위 ID 이다(서버 env `ADMOB_REWARDED_AD_UNIT_ID`).
+- 웹 브라우저에서는 AdMob 네이티브 SDK 가 없어 5초 시뮬레이션으로 폴백한다. 실제 광고는 Android 앱(Capacitor) 빌드에서만 로드된다.

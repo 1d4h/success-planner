@@ -12,6 +12,8 @@
  *  - 실제 App ID / 광고 단위 ID 는 커밋하지 않는다. 빌드 환경변수로만 주입:
  *      VITE_ADMOB_APP_ID, VITE_ADMOB_REWARDED_AD_UNIT_ID, VITE_ADMOB_TESTING('false' 일 때만 실광고)
  *  - 값이 없으면 Google 공식 테스트 ID 를 사용한다(수익 없음, 정책상 안전).
+ *  - 등록 위치: Vercel `success-planner` → Settings → Environment Variables 의
+ *    Production·Preview 두 환경(값 매핑은 docs/ssv-verification.md §4). 로컬은 `.env.example` 참고.
  *  - 참고: 네이티브 App ID 는 실제로는 AndroidManifest.xml / Info.plist 에 들어가야 한다.
  *
  * 📦 의존성
@@ -25,6 +27,7 @@
  */
 
 // Google 공식 테스트 ID (https://developers.google.com/admob/android/test-ads , /ios/test-ads)
+// 실제 발급 ID 가 환경변수로 들어오면 이 값들은 쓰이지 않는다.
 export const TEST_ADMOB_IDS = {
   android: { appId: 'ca-app-pub-3940256099942544~3347511713', rewarded: 'ca-app-pub-3940256099942544/5224354917' },
   ios: { appId: 'ca-app-pub-3940256099942544~1458002511', rewarded: 'ca-app-pub-3940256099942544/1712485313' },
