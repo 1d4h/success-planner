@@ -79,7 +79,6 @@ export default function EveningRoutine({
     }, 1500);
   };
 
-  const selectedMood = moodEmojis.find((m) => m.emoji === routineData.moodEmoji);
   const statusLabel = isEveningCheckedIn
     ? t.checkInStatusDone
     : isEveningTimeWindow ? t.checkInStatusOpen : t.checkInStatusClosed;
@@ -299,13 +298,14 @@ export default function EveningRoutine({
                     style={{
                       flex: 1,
                       minWidth: 0,
+                      minHeight: '34px',
                       background: isSelected ? 'rgba(139, 92, 246, 0.25)' : 'rgba(255,255,255,0.03)',
                       border: isSelected ? `1.5px solid ${m.color}` : '1px solid var(--border-color)',
                       borderRadius: '10px',
-                      padding: '5px 0',
+                      padding: '4px 0',
                       cursor: 'pointer',
                       lineHeight: 1,
-                      fontSize: '1.05rem',
+                      fontSize: '1.1rem',
                     }}
                   >
                     {m.emoji}
@@ -313,11 +313,6 @@ export default function EveningRoutine({
                 );
               })}
             </div>
-            {selectedMood && (
-              <span style={{ fontSize: '0.66rem', fontWeight: 700, color: '#A78BFA', whiteSpace: 'nowrap' }}>
-                {selectedMood.label}
-              </span>
-            )}
           </div>
         )}
 
