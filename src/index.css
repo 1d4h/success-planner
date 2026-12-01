@@ -328,8 +328,12 @@ body {
 
 /* 360px급(갤럭시 등 좁은 폰)에서는 앱 이름이 잘리지 않게 한 번 더 줄인다 */
 @media (max-width: 380px) {
-  .app-title { font-size: 0.78rem !important; }
-  .app-lang select { font-size: 0.62rem !important; max-width: 66px; }
+  .app-title { font-size: 0.76rem !important; }
+  .app-controls { gap: 4px !important; }
+  .app-push { padding: 3px 5px !important; }
+  .app-points { padding: 2px 6px !important; }
+  .app-user-name { display: none !important; }
+  .app-lang select { font-size: 0.6rem !important; max-width: 62px; }
 }
 
 .sr-only {
