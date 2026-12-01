@@ -9,7 +9,7 @@ export default function FooterMeta({ t }) {
             SUCCESS PLANNER
           </h4>
           <p style={{ color: 'var(--text-muted)' }}>
-            성공 습관 형성을 돕는 모닝/이브닝 루틴 플래너 & KT 기프티쇼 보상 플랫폼입니다.
+            성공 습관 형성을 돕는 미라클 모닝 루틴 플래너 & KT 기프티쇼 보상 플랫폼입니다.
           </p>
         </div>
         <div>

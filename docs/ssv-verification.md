@@ -21,7 +21,7 @@ AdMob 콘솔 → 광고 단위 → *서버 측 확인* 에 콜백 URL(예: `http
 | **timestamp** | epoch ms. 현재 시각 대비 너무 오래됨(예: 1시간 초과) 또는 미래(5분 초과)면 거부 → 재전송 공격 방지. |
 | **ad_unit** | 서버 env `ADMOB_REWARDED_AD_UNIT_ID`와 일치해야 함(다른 앱·테스트 광고단위 차단). |
 | **reward_amount / reward_item** | AdMob 콘솔에 설정한 값(env `ADMOB_REWARD_AMOUNT`)과 일치. 실제 지급 포인트는 **서버가 결정**(클라이언트 값 신뢰 금지). |
-| **user_id / custom_data** | 앱에서 `ssv.userId`/`ssv.customData`로 넘긴 값. 서버 세션의 사용자와 일치하는지, 미션 종류(mission/morning/evening)가 유효한지 확인. |
+| **user_id / custom_data** | 앱에서 `ssv.userId`/`ssv.customData`로 넘긴 값. 서버 세션의 사용자와 일치하는지, 미션 종류(mission/morning)가 유효한지 확인. |
 | **중복·한도** | 서버에서도 일일 5회, 60초 쿨다운, 체크인 보너스 체크인당 1회·하루 2회를 다시 검사(클라이언트 검사는 UX용). |
 | **ad_network** | 미디에이션 사용 시 허용 네트워크인지 확인(선택). |
 

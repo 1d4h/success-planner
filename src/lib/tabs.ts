@@ -9,28 +9,27 @@ export const TABS = [
 ] as const;
 
 export type TabId = (typeof TABS)[number]['id'];
-export type RoutineView = 'morning' | 'evening';
 
 export const DEFAULT_TAB: TabId = 'routine';
 
-/** 예전 탭/해시 이름도 새 탭으로 연결(북마크 호환) */
-const ALIASES: Record<string, { tab: TabId; routineView?: RoutineView }> = {
-  morning: { tab: 'routine', routineView: 'morning' },
-  evening: { tab: 'routine', routineView: 'evening' },
-  dashboard: { tab: 'goals' },
-  store: { tab: 'rewards' },
-  shop: { tab: 'rewards' },
-  pricing: { tab: 'membership' },
-  pedometer: { tab: 'steps' },
+/** 예전 탭/해시 이름도 새 탭으로 연결(북마크 호환). 루틴은 미라클 모닝 하나로 단일화되어 #morning·#evening 모두 루틴 탭으로 온다. */
+const ALIASES: Record<string, TabId> = {
+  morning: 'routine',
+  evening: 'routine',
+  dashboard: 'goals',
+  store: 'rewards',
+  shop: 'rewards',
+  pricing: 'membership',
+  pedometer: 'steps',
 };
 
 export const isTabId = (v: string): v is TabId => TABS.some((t) => t.id === v);
 
-/** '#routine', '#evening', 'store' 등을 { tab, routineView } 로. 모르는 값이면 기본 탭. */
-export function parseTabHash(hash: string | null | undefined): { tab: TabId; routineView?: RoutineView } {
+/** '#routine', '#evening', 'store' 등을 탭 id 로. 모르는 값이면 기본 탭. */
+export function parseTabHash(hash: string | null | undefined): { tab: TabId } {
   const key = String(hash ?? '').replace(/^#\/?/, '').split(/[/?&]/)[0].toLowerCase();
   if (isTabId(key)) return { tab: key };
-  return ALIASES[key] ?? { tab: DEFAULT_TAB };
+  return { tab: ALIASES[key] ?? DEFAULT_TAB };
 }
 
 export const tabToHash = (tab: TabId): string => `#${tab}`;
@@ -54,6 +53,3 @@ export function getNextTabByKey(current: TabId, key: string): TabId | null {
       return null;
   }
 }
-
-/** 시간대에 맞는 기본 루틴 화면(18시 이후 이브닝) */
-export const defaultRoutineView = (hour: number): RoutineView => (hour >= 18 ? 'evening' : 'morning');

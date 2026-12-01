@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Sparkles, UserCheck, LogOut, Award, Globe, Bell, BellOff } from 'lucide-react';
 import MorningRoutine from './components/MorningRoutine';
-import EveningRoutine from './components/EveningRoutine';
 import GoalTracking from './components/GoalTracking';
 import RewardStore from './components/RewardStore';
 import SubscriptionPricing from './components/SubscriptionPricing';
@@ -24,13 +23,13 @@ import RoutineMissionCard from './components/RoutineMissionCard';
 import InviteCard from './components/InviteCard';
 import TabNav from './components/TabNav';
 import MembershipStatus from './components/MembershipStatus';
-import { parseTabHash, tabToHash, defaultRoutineView, TABS } from './lib/tabs';
+import { parseTabHash, tabToHash, TABS } from './lib/tabs';
 import { getStreakFreezeStatus, restoreStreak, STREAK_FREEZE_MESSAGES } from './lib/streakFreeze';
 import { getLuckyBoxStatus, openLuckyBox, LUCKY_DENY_MESSAGES } from './lib/luckyBox';
 import { getRoutineStatus, checkRoutineClaim, claimRoutineMission, ROUTINE_DENY_MESSAGES, ROUTINE_MISSIONS } from './lib/routineMissions';
 import { normalizeInviteState, registerFriendCode, INVITE_DENY_MESSAGES } from './lib/invite';
 import { readPaymentRedirect, verifyPaymentRedirect, PAYMENT_REASON_MESSAGES } from './lib/paymentServer';
-import { MOOD_EMOJIS, SUBSCRIPTION_PLANS, GIFTICONS, INITIAL_GOALS_TREE, INITIAL_ROUTINE_DATA } from './constants';
+import { SUBSCRIPTION_PLANS, GIFTICONS, INITIAL_GOALS_TREE, INITIAL_ROUTINE_DATA } from './constants';
 import { translations } from './i18n';
 import confetti from 'canvas-confetti';
 import { toLocalDateKey, getCheckInHistory, addCheckIn, computeCurrentStreak } from './lib/habitHistory';
@@ -39,7 +38,6 @@ import { getMorningWindow, claimDailyCheckIn, claimMorningCheckIn, isDailyChecke
 export default function App() {
   // 기능별 탭: routine | steps | goals | rewards | membership — URL 해시(#routine 등)로 복원
   const [activeTab, setActiveTabState] = useState(() => parseTabHash(window.location.hash).tab);
-  const [routineView, setRoutineView] = useState(() => parseTabHash(window.location.hash).routineView || defaultRoutineView(new Date().getHours()));
   const setActiveTab = (tab) => {
     setActiveTabState(tab);
     if (window.location.hash !== tabToHash(tab)) {
@@ -48,9 +46,7 @@ export default function App() {
   };
   useEffect(() => {
     const onHashChange = () => {
-      const parsed = parseTabHash(window.location.hash);
-      setActiveTabState(parsed.tab);
-      if (parsed.routineView) setRoutineView(parsed.routineView);
+      setActiveTabState(parseTabHash(window.location.hash).tab);
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -281,19 +277,9 @@ export default function App() {
     return () => clearInterval(timer);
   }, [timeOffset]);
 
-  const isTimeBetween = (startHH, startMM, endHH, endMM) => {
-    const currentMinutes = now.getHours() * 60 + now.getMinutes();
-    const startMinutes = startHH * 60 + startMM;
-    const endMinutes = endHH * 60 + endMM;
-    return currentMinutes >= startMinutes && currentMinutes <= endMinutes;
-  };
-
   // 미라클모닝 인증 시간대: 얼리버드 05:00~06:00(+10P) / 일반 모닝 06:00~08:00(+7P)
   const morningWindow = getMorningWindow(now);
   const isEarlyBirdWindow = morningWindow.phase === 'earlyBird';
-
-  const isNightOwlWindow = isTimeBetween(21, 30, 22, 30);
-  const isEveningTimeWindow = isTimeBetween(20, 0, 23, 59);
 
   const togglePushNotification = () => {
     if (!pushEnabled) {
@@ -351,23 +337,6 @@ export default function App() {
     addPoints(claim.points, '오늘의 출석체크');
     confetti({ particleCount: 70, spread: 70, origin: { y: 0.6 } });
     showToast(`${t.dailyCheckInDoneToast} +${claim.points}P`);
-  };
-
-  const handleCheckInEvening = () => {
-    if (!isEveningTimeWindow) {
-      alert(t.eveningCheckInDisabledMsg);
-      return;
-    }
-    const todayStr = toLocalDateKey();
-    if (routineData.lastEveningCheckIn !== todayStr) {
-      const rewardPoints = isNightOwlWindow ? 15 : 10;
-      setRoutineData(prev => ({
-        ...prev,
-        lastEveningCheckIn: todayStr
-      }));
-      addPoints(rewardPoints, 'Evening check-in');
-      confetti({ particleCount: 90, spread: 80, origin: { y: 0.5 } });
-    }
   };
 
   const handleCheckInToday = () => {
@@ -478,10 +447,10 @@ export default function App() {
     });
   };
 
-  // 오늘의 행운 상자 (무료 1회 + 광고 1회)
+  // 오늘의 행운 상자 (무료 1회 + 광고 1회) — 미라클 모닝 인증 또는 오늘의 출석체크로 열린다
   const luckyCheckedIn = () => {
     const today = toLocalDateKey();
-    return (routineData.lastMorningCheckIn === today && !!routineData.morningCheckInTime) || routineData.lastEveningCheckIn === today;
+    return isMorningCheckedIn(routineData, today) || isDailyCheckedIn(routineData, today);
   };
   const openBox = (mode, ad) => {
     const r = openLuckyBox(ledgerRef.current, { day: toLocalDateKey(), now: Date.now(), checkedIn: luckyCheckedIn(), mode, ad });
@@ -548,14 +517,13 @@ export default function App() {
   const currentStreak = computeCurrentStreak(checkInHistory, todayStr);
   const isMorningCheckedInToday = isMorningCheckedIn(routineData, todayStr);
   const isDailyCheckedInToday = isDailyCheckedIn(routineData, todayStr);
-  const isEveningCheckedIn = routineData.lastEveningCheckIn === todayStr;
   const morningDone = isMorningCheckedInToday;
   const missionStatus = getMissionStatus(adState, todayStr, now.getTime() - timeOffset);
   const adBusy = !!adModal;
   const isDemoAdMode = !isNativePlatform() && !import.meta.env.VITE_REWARD_SERVER_URL;
   const stepStatus = getStepMissionStatus(getStepsForDay(stepLog, todayStr), ledger, todayStr);
   const streakFreezeStatus = getStreakFreezeStatus(checkInHistory, todayStr, ledger);
-  const luckyStatus = getLuckyBoxStatus(ledger, todayStr, morningDone || isEveningCheckedIn);
+  const luckyStatus = getLuckyBoxStatus(ledger, todayStr, morningDone || isDailyCheckedInToday);
   const routineStatus = getRoutineStatus(ledger, todayStr);
 
   return (
@@ -749,44 +717,22 @@ export default function App() {
           >
             <h2 className="sr-only">{TABS.find(tb => tb.id === activeTab)?.label}</h2>
 
-            {/* ☀️ 루틴: 모닝·이브닝 체크인 + 스트릭 부활 + 웰니스 미션 */}
+            {/* ☀️ 루틴: 미라클 모닝 인증 + 오늘의 출석체크 + 스트릭 복구 + 데일리 미션 */}
             {activeTab === 'routine' && (
               <>
-                <div className="app-subtabs" role="group" aria-label="루틴 시간대 선택">
-                  <button type="button" className="app-subtab" aria-pressed={routineView === 'morning'} onClick={() => setRoutineView('morning')}>☀️ 모닝</button>
-                  <button type="button" className="app-subtab" aria-pressed={routineView === 'evening'} onClick={() => setRoutineView('evening')}>🌙 이브닝</button>
-                </div>
-
-                {routineView === 'morning' ? (
-                  <MorningRoutine
-                    routineData={routineData}
-                    setRoutineData={setRoutineData}
-                    onCheckInMorning={handleCheckInMorning}
-                    onCheckInDaily={handleCheckInDaily}
-                    adBonus={<CheckInAdBonus status={getCheckInBonusStatus(adState, todayStr, 'morning', morningDone)} onWatch={() => startAdReward('morning', morningDone)} busy={adBusy} />}
-                    isMorningCheckedIn={morningDone}
-                    isDailyCheckedIn={isDailyCheckedInToday}
-                    morningPhase={morningWindow.phase}
-                    currentTime={now}
-                    lang={lang}
-                    t={t}
-                  />
-                ) : (
-                  <EveningRoutine
-                    routineData={routineData}
-                    setRoutineData={setRoutineData}
-                    moodEmojis={MOOD_EMOJIS}
-                    onCheckInEvening={handleCheckInEvening}
-                    isEveningCheckedIn={isEveningCheckedIn}
-                    adBonus={<CheckInAdBonus status={getCheckInBonusStatus(adState, todayStr, 'evening', isEveningCheckedIn)} onWatch={() => startAdReward('evening', isEveningCheckedIn)} busy={adBusy} />}
-                    isEveningTimeWindow={isEveningTimeWindow}
-                    isNightOwlWindow={isNightOwlWindow}
-                    userPlan={user.plan}
-                    currentTime={now}
-                    lang={lang}
-                    t={t}
-                  />
-                )}
+                <MorningRoutine
+                  routineData={routineData}
+                  setRoutineData={setRoutineData}
+                  onCheckInMorning={handleCheckInMorning}
+                  onCheckInDaily={handleCheckInDaily}
+                  adBonus={<CheckInAdBonus status={getCheckInBonusStatus(adState, todayStr, 'morning', morningDone)} onWatch={() => startAdReward('morning', morningDone)} busy={adBusy} />}
+                  isMorningCheckedIn={morningDone}
+                  isDailyCheckedIn={isDailyCheckedInToday}
+                  morningPhase={morningWindow.phase}
+                  currentTime={now}
+                  lang={lang}
+                  t={t}
+                />
 
                 {/* 연속 기록 복구는 오늘의 체크인 카드 아래에 (복구가 필요할 때만 표시) */}
                 <StreakRescue status={streakFreezeStatus} onRestore={handleRestoreStreak} busy={adBusy} />

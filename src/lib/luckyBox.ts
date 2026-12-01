@@ -1,4 +1,4 @@
-// 오늘의 행운 상자: 체크인(모닝 또는 이브닝) 후 무료 1회 + 광고 1회, 랜덤 5~50P
+// 오늘의 행운 상자: 체크인(미라클 모닝 인증 또는 오늘의 출석체크) 후 무료 1회 + 광고 1회, 랜덤 5~50P
 import type { RewardVerification } from './adMissions';
 import { claimInLedger, hasClaim, LEDGER_DENY_MESSAGES, type LedgerDenyReason, type RewardLedger } from './rewardLedger';
 
@@ -33,7 +33,7 @@ export function rollLuckyPoints(rng: Rng = Math.random): number {
 export type LuckyDenyReason = 'NOT_CHECKED_IN' | 'FREE_NOT_OPENED' | 'ALREADY_OPENED' | 'DAILY_LIMIT' | LedgerDenyReason;
 
 export const LUCKY_DENY_MESSAGES: Record<LuckyDenyReason, string> = {
-  NOT_CHECKED_IN: '모닝 또는 이브닝 체크인을 완료하면 행운 상자를 열 수 있어요.',
+  NOT_CHECKED_IN: '미라클 모닝 인증 또는 오늘의 출석체크를 완료하면 행운 상자를 열 수 있어요.',
   FREE_NOT_OPENED: '먼저 무료 행운 상자를 열어주세요.',
   ALREADY_OPENED: '오늘 무료 행운 상자는 이미 열었어요.',
   DAILY_LIMIT: `행운 상자는 하루 최대 ${LUCKY_DAILY_LIMIT}번(무료 1 + 광고 1)까지 열 수 있어요.`,

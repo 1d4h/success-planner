@@ -44,7 +44,7 @@ export const SUBSCRIPTION_PLANS = [
     price: "₩29,000 / 월",
     badge: "인기 선택",
     features: [
-      "미라클 모닝 & 이브닝 루틴 전체 이용",
+      "미라클 모닝 · 출석체크 · 데일리 미션 전체 이용",
       "포인트 1.2x 부스터 적립 (체크인 +6P)",
       "성장 대시보드 트리 구조 연간 5개 지원"
     ],
@@ -57,7 +57,7 @@ export const SUBSCRIPTION_PLANS = [
     price: "₩59,000 / 월",
     badge: "최고 프리미엄",
     features: [
-      "모든 루틴 + AI 회고 피드백 요약 리포트",
+      "모든 루틴 · 만보기 · 목표 트리 전체 이용",
       "포인트 1.5x 부스터 적립 (체크인 +8P)",
       "기프티콘 교환 전용 할인관 혜택 제공"
     ],
@@ -110,7 +110,7 @@ export const INITIAL_GOALS_TREE = [
     months: [
       {
         id: "m1",
-        title: "7월: 모닝 & 이브닝 시스템 정착",
+        title: "7월: 미라클 모닝 시스템 정착",
         progress: 80,
         days: [
           { id: "d1", title: "매일 아침 6시 기상 및 확언 쓰기", completed: true },

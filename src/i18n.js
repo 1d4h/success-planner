@@ -2,8 +2,6 @@ export const translations = {
   ko: {
     appTitle: "SUCCESS PLANNER",
     appSubtitle: "성공 습관 & 목표 달성 라이프 파트너",
-    morningTab: "☀️ 모닝",
-    eveningTab: "🌙 이브닝",
     goalsTab: "📈 대시보드",
     storeTab: "🎁 포인트상점",
     pricingTab: "👑 구독 요금제",
@@ -42,17 +40,11 @@ export const translations = {
     checkInStatusOpen: "가능",
     checkInStatusClosed: "시간 아님",
 
-    eveningCheckInBtn: "🌙 이브닝 출석체크 (+10P)",
-    eveningEarlyBonusBtn: "⚡ 나이트버드 이브닝 출석체크 (+15P)",
-    eveningCheckedInBtn: "🌙 이브닝 출석완료 🔥",
-    eveningTimeInfo: "⏰ 나이트버드: 21:30~22:30 (+15P) | 일반 이브닝: 20:00~23:59 (+10P)",
-    eveningCheckInDisabledMsg: "⚠️ 이브닝 출석체크 가능 시간(20:00 ~ 23:59)이 아닙니다.",
-
     // Push Notification
     pushNoticeTitle: "🔔 습관 리마인더 웹 알림",
     pushNoticeActive: "알림 수신 중",
     pushNoticeEnable: "알림 켜기",
-    pushNoticeMsg: "모닝(06:00) & 이브닝(21:30) 출석체크 시간에 리마인더 알림을 보내드립니다.",
+    pushNoticeMsg: "미라클 모닝 인증 시간(05:00~08:00)에 리마인더 알림을 보내드립니다.",
 
     // Morning Routine
     morningTitle: "☀️ 모닝 루틴 (The Start of Day)",
@@ -72,46 +64,15 @@ export const translations = {
     personalNoteLabel: "✍️ 오늘의 개인 다짐 및 원칙 작성",
     personalNotePlaceholder: "오늘 하루 꼭 지키고 싶은 마음가짐이나 다짐을 적으세요.",
 
-    // Evening Routine (모바일 간결 뷰)
-    eveningCardTitle: "🌙 이브닝 루틴",
-    eveningCardSubtitle: "하루를 돌아보고 마음을 정리하는 시간",
-    eveningCheckInWindow: "20:00~23:59",
-    eveningNightOwlWindow: "21:30~22:30 +15P",
-    eveningJournalTitle: "📝 오늘 한 줄 기록",
-    eveningJournalSubtitle: "감사 한 줄 · 회고 한 줄이면 충분해요",
-    eveningGratitudeLine: "감사 한 줄",
-    eveningGratitudePlaceholder: "오늘 감사했던 일 한 가지",
-    eveningReflectionLine: "회고 한 줄",
-    eveningReflectionPlaceholder: "오늘 잘한 일 / 내일 바꿀 점",
-    eveningMoodLine: "오늘 기분",
-    eveningMoreBtn: "더 기록하기",
-    eveningMoreHint: "자기칭찬 · 내일 다짐 · 에너지 · AI 코치",
-    eveningLessBtn: "접기",
-    eveningAutoSaveNote: "입력하는 대로 자동 저장돼요.",
-    eveningOpenNote: "지금 체크인하면 +10P · 21:30~22:30에는 +15P",
-    eveningCheckedInNote: "오늘 이브닝 체크인 완료 · 내일 또 만나요 🌙",
-
-    // Evening Routine
-    eveningTitle: "🌙 이브닝 루틴 (The End of Day)",
-    eveningSubtitle: "오늘 하루를 돌아보고 마음을 정리하는 성장과 감사의 시간",
     gratitudeTitle: "감사 일기 (Gratitude Journal)",
-    addGratitude: "+ 감사 항목 추가하기",
-    selfPraiseTitle: "나를 칭찬하고 격려하기",
-    selfPraisePlaceholder: "오늘 하루 고생한 나 자신에게 해주고 싶은 격려의 한마디...",
     reflectionTitle: "하루 피드백 및 회고",
     feedbackDoneLabel: "👍 오늘 잘한 점 & 달성한 성과",
     feedbackDonePlaceholder: "오늘 어떤 목표를 잘 이뤄냈나요?",
-    feedbackBetterLabel: "💡 내일은 더 발전할 수 있는 부분",
-    feedbackBetterPlaceholder: "내일 개선하거나 보완하고 싶은 점은?",
     moodTitle: "오늘의 기분 & 에너지 레벨 평가",
-    energyScoreLabel: "오늘 종합 에너지 충전도",
 
     // AI Feedback
-    aiCoachShort: "AI 코치",
-    aiFeedbackShortBtn: "분석받기",
     aiFeedbackTitle: "🤖 AI 코치 인공지능 분석 리포트",
     aiFeedbackBtn: "AI 하루 회고 분석받기",
-    aiAnalyzing: "AI 코치가 오늘 회고를 종합 분석 중...",
 
     // Goal Tracking & Calendar
     goalTreeTitle: "목표의 계층화 트리 구조",
@@ -150,8 +111,6 @@ export const translations = {
   en: {
     appTitle: "SUCCESS PLANNER",
     appSubtitle: "Habit & Goal Achievement Life Partner",
-    morningTab: "☀️ Morning",
-    eveningTab: "🌙 Evening",
     goalsTab: "📈 Dashboard",
     storeTab: "🎁 Reward Store",
     pricingTab: "👑 Subscription",
@@ -190,17 +149,11 @@ export const translations = {
     checkInStatusOpen: "Open",
     checkInStatusClosed: "Closed",
 
-    eveningCheckInBtn: "🌙 Evening Check-in (+10P)",
-    eveningEarlyBonusBtn: "⚡ Night-owl Evening Check-in (+15P)",
-    eveningCheckedInBtn: "🌙 Evening Checked-in 🔥",
-    eveningTimeInfo: "⏰ Night-owl: 21:30~22:30 (+15P) | Regular: 20:00~23:59 (+10P)",
-    eveningCheckInDisabledMsg: "⚠️ Evening Check-in window is 20:00 ~ 23:59.",
-
     // Push Notification
     pushNoticeTitle: "🔔 Habit Reminder Push Notification",
     pushNoticeActive: "Notifications Active",
     pushNoticeEnable: "Enable Reminder",
-    pushNoticeMsg: "Receive reminders at Morning (06:00) & Evening (21:30) check-in times.",
+    pushNoticeMsg: "Receive a reminder during Miracle Morning hours (05:00~08:00).",
 
     // Morning Routine
     morningTitle: "☀️ Morning Routine (Start of Day)",
@@ -220,46 +173,15 @@ export const translations = {
     personalNoteLabel: "✍️ Write Today's Personal Resolution",
     personalNotePlaceholder: "Write mindset or principles you want to keep today.",
 
-    // Evening Routine (compact mobile view)
-    eveningCardTitle: "🌙 Evening Routine",
-    eveningCardSubtitle: "Look back on today and clear your mind",
-    eveningCheckInWindow: "20:00~23:59",
-    eveningNightOwlWindow: "21:30~22:30 +15P",
-    eveningJournalTitle: "📝 Today in a line",
-    eveningJournalSubtitle: "One gratitude + one reflection is enough",
-    eveningGratitudeLine: "Gratitude",
-    eveningGratitudePlaceholder: "One thing you were grateful for today",
-    eveningReflectionLine: "Reflection",
-    eveningReflectionPlaceholder: "What went well / what to change",
-    eveningMoodLine: "Mood",
-    eveningMoreBtn: "More notes",
-    eveningMoreHint: "Self-praise · Tomorrow · Energy · AI coach",
-    eveningLessBtn: "Collapse",
-    eveningAutoSaveNote: "Everything is saved automatically as you type.",
-    eveningOpenNote: "Check in now for +10P · +15P during 21:30~22:30",
-    eveningCheckedInNote: "Evening check-in done for today · see you tomorrow 🌙",
-
-    // Evening Routine
-    eveningTitle: "🌙 Evening Routine (End of Day)",
-    eveningSubtitle: "Reflect on your day, organize your mind with gratitude",
     gratitudeTitle: "Gratitude Journal",
-    addGratitude: "+ Add Gratitude Item",
-    selfPraiseTitle: "Self-Praise & Encouragement",
-    selfPraisePlaceholder: "Encouraging words to reward yourself for today's effort...",
     reflectionTitle: "Daily Feedback & Reflection",
     feedbackDoneLabel: "👍 What Went Well & Achievements",
     feedbackDonePlaceholder: "What goals did you achieve well today?",
-    feedbackBetterLabel: "💡 What Can Be Improved Tomorrow",
-    feedbackBetterPlaceholder: "What would you like to refine tomorrow?",
     moodTitle: "Mood & Energy Level Rating",
-    energyScoreLabel: "Overall Daily Energy Level",
 
     // AI Feedback
-    aiCoachShort: "AI Coach",
-    aiFeedbackShortBtn: "Analyze",
     aiFeedbackTitle: "🤖 AI Coach Intelligence Report",
     aiFeedbackBtn: "Get AI Daily Reflection Analysis",
-    aiAnalyzing: "AI Coach is analyzing your daily reflection...",
 
     // Goal Tracking & Calendar
     goalTreeTitle: "Hierarchical Goal Tree Structure",
@@ -298,8 +220,6 @@ export const translations = {
   ja: {
     appTitle: "SUCCESS PLANNER",
     appSubtitle: "成功習慣＆目標達成ライフパートナー",
-    morningTab: "☀️ モーニング",
-    eveningTab: "🌙 イブニング",
     goalsTab: "📈 ダッシュボード",
     storeTab: "🎁 ポイントショップ",
     pricingTab: "👑 料金プラン",
@@ -338,17 +258,11 @@ export const translations = {
     checkInStatusOpen: "受付中",
     checkInStatusClosed: "時間外",
 
-    eveningCheckInBtn: "🌙 イブニング出席チェック (+10P)",
-    eveningEarlyBonusBtn: "⚡ ナイトオウル イブニングチェック (+15P)",
-    eveningCheckedInBtn: "🌙 イブニングチェックイン完了 🔥",
-    eveningTimeInfo: "⏰ ナイトオウル: 21:30~22:30 (+15P) | 通常: 20:00~23:59 (+10P)",
-    eveningCheckInDisabledMsg: "⚠️ イブニングチェックイン可能時間は20:00〜23:59です。",
-
     // Push Notification
     pushNoticeTitle: "🔔 習慣リマインダー Web通知",
     pushNoticeActive: "通知受信中",
     pushNoticeEnable: "通知を有効化",
-    pushNoticeMsg: "モーニング(06:00)＆イブニング(21:30)のチェックイン時間にお知らせします。",
+    pushNoticeMsg: "ミラクルモーニング認証時間(05:00〜08:00)にお知らせします。",
 
     // Morning Routine
     morningTitle: "☀️ モーニングルーティン (Start of Day)",
@@ -368,46 +282,15 @@ export const translations = {
     personalNoteLabel: "✍️ 本日の個人の誓いと原則",
     personalNotePlaceholder: "本日必ず守りたい心構えや誓いを記入してください",
 
-    // Evening Routine (モバイル簡潔ビュー)
-    eveningCardTitle: "🌙 イブニングルーティン",
-    eveningCardSubtitle: "1日を振り返り、心を整える時間",
-    eveningCheckInWindow: "20:00~23:59",
-    eveningNightOwlWindow: "21:30~22:30 +15P",
-    eveningJournalTitle: "📝 今日のひとこと記録",
-    eveningJournalSubtitle: "感謝1行・振り返り1行で十分です",
-    eveningGratitudeLine: "感謝1行",
-    eveningGratitudePlaceholder: "今日感謝したこと1つ",
-    eveningReflectionLine: "振り返り1行",
-    eveningReflectionPlaceholder: "今日できたこと / 明日変えること",
-    eveningMoodLine: "今日の気分",
-    eveningMoreBtn: "もっと記録する",
-    eveningMoreHint: "自己称賛 · 明日の決意 · エネルギー · AIコーチ",
-    eveningLessBtn: "閉じる",
-    eveningAutoSaveNote: "入力すると自動で保存されます。",
-    eveningOpenNote: "今チェックインで+10P · 21:30~22:30は+15P",
-    eveningCheckedInNote: "本日のイブニングチェックイン完了 · また明日 🌙",
-
-    // Evening Routine
-    eveningTitle: "🌙 イブニングルーティン (End of Day)",
-    eveningSubtitle: "1日を振り返り、感謝とともに心を整える成長の時間",
     gratitudeTitle: "感謝日記 (Gratitude Journal)",
-    addGratitude: "+ 感謝項目を追加",
-    selfPraiseTitle: "自分への称賛と励まし",
-    selfPraisePlaceholder: "今日1日頑張った自分へのねぎらいの言葉...",
     reflectionTitle: "本日のフィードバックと振り返り",
     feedbackDoneLabel: "👍 今日良かった点＆達成した成果",
     feedbackDonePlaceholder: "今日どんな目標を達成できましたか？",
-    feedbackBetterLabel: "💡 明日さらに改善できる点",
-    feedbackBetterPlaceholder: "明日改善したい部分はどこですか？",
     moodTitle: "本日の気分＆エネルギーレベル評価",
-    energyScoreLabel: "本日の総合エネルギー充電度",
 
     // AI Feedback
-    aiCoachShort: "AIコーチ",
-    aiFeedbackShortBtn: "分析する",
     aiFeedbackTitle: "🤖 AI コーチ 人工知能分析レポート",
     aiFeedbackBtn: "AI今日の振り返り分析を受ける",
-    aiAnalyzing: "AIコーチが本日の振り返りを分析中...",
 
     // Goal Tracking & Calendar
     goalTreeTitle: "目標の階層化ツリー構造",

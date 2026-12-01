@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { TABS, parseTabHash, tabToHash, getNextTabByKey, defaultRoutineView, DEFAULT_TAB } from '../tabs';
+import { TABS, parseTabHash, tabToHash, getNextTabByKey, DEFAULT_TAB } from '../tabs';
 
 describe('탭 정의·해시 매핑', () => {
   it('5개 탭', () => {
@@ -25,9 +25,9 @@ describe('탭 정의·해시 매핑', () => {
     expect(parseTabHash(hash as string).tab).toBe(tab);
   });
 
-  it('예전 #morning/#evening 은 루틴 탭의 해당 화면으로', () => {
-    expect(parseTabHash('#evening')).toEqual({ tab: 'routine', routineView: 'evening' });
-    expect(parseTabHash('#morning')).toEqual({ tab: 'routine', routineView: 'morning' });
+  it('예전 #morning/#evening 해시도 루틴 탭으로(북마크 호환, 하위 화면 없음)', () => {
+    expect(parseTabHash('#evening')).toEqual({ tab: 'routine' });
+    expect(parseTabHash('#morning')).toEqual({ tab: 'routine' });
     expect(tabToHash('steps')).toBe('#steps');
   });
 
@@ -38,10 +38,5 @@ describe('탭 정의·해시 매핑', () => {
     expect(getNextTabByKey('goals', 'Home')).toBe('routine');
     expect(getNextTabByKey('goals', 'End')).toBe('membership');
     expect(getNextTabByKey('goals', 'Enter')).toBeNull();
-  });
-
-  it('18시 이후 기본 루틴 화면은 이브닝', () => {
-    expect(defaultRoutineView(7)).toBe('morning');
-    expect(defaultRoutineView(18)).toBe('evening');
   });
 });
