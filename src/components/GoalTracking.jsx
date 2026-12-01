@@ -182,10 +182,9 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
         background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(245, 158, 11, 0.1) 100%)',
         borderColor: 'rgba(239, 68, 68, 0.3)',
         display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        flexWrap: 'wrap',
-        gap: '12px'
+        flexDirection: 'column',
+        alignItems: 'stretch',
+        gap: '8px'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1 }}>
           <div className="animate-fire" aria-hidden="true" style={{
@@ -213,8 +212,8 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
           </div>
         </div>
 
-        <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700, whiteSpace: 'nowrap' }}>
-          출석체크는 ☀️ 루틴 탭에서
+        <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700, marginLeft: '56px' }}>
+          📌 출석체크는 ☀️ 루틴 탭에서 해요
         </p>
       </section>
 

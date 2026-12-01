@@ -354,7 +354,7 @@ describe('출석체크는 루틴 탭 한 곳에만 (목표·기록 탭 중복 �
     expect(text()).not.toContain('+10P');
     expect(text()).not.toContain('완벽 출석');
     // 출석체크가 어디에 있는지만 한 줄로 알려준다
-    expect(text()).toContain('출석체크는 ☀️ 루틴 탭에서');
+    expect(text()).toContain('📌 출석체크는 ☀️ 루틴 탭에서 해요');
   });
 
   it('루틴 탭 출석체크 한 번이 연속 기록·달력에 그대로 쌓이고 +5P만 적립된다', async () => {
