@@ -31,9 +31,9 @@ export const SUBSCRIPTION_PLANS = [
     price: "₩0 / 월",
     badge: "기본",
     features: [
-      "기본 모닝 루틴 & 핵심 To-Do 3개",
-      "일일 명언 & 기상 체크인",
-      "포인트 1x 기본 적립 (루틴당 +2P ~ +5P)"
+      "미라클 모닝 인증 & 오늘의 출석체크",
+      "데일리 초간단 미션 (광고 시청 리워드)",
+      "포인트 1x 기본 적립 (체크인 +5P ~ +10P)"
     ],
     highlight: false,
     cta: "현재 이용 중"
@@ -44,8 +44,8 @@ export const SUBSCRIPTION_PLANS = [
     price: "₩29,000 / 월",
     badge: "인기 선택",
     features: [
-      "모닝 & 이브닝 루틴 전체 무제한 이용",
-      "포인트 1.2x 부스터 적립 (루틴당 +6P)",
+      "미라클 모닝 & 이브닝 루틴 전체 이용",
+      "포인트 1.2x 부스터 적립 (체크인 +6P)",
       "성장 대시보드 트리 구조 연간 5개 지원"
     ],
     highlight: false,
@@ -58,7 +58,7 @@ export const SUBSCRIPTION_PLANS = [
     badge: "최고 프리미엄",
     features: [
       "모든 루틴 + AI 회고 피드백 요약 리포트",
-      "포인트 1.5x 부스터 적립 (루틴당 +8P)",
+      "포인트 1.5x 부스터 적립 (체크인 +8P)",
       "기프티콘 교환 전용 할인관 혜택 제공"
     ],
     highlight: true,
