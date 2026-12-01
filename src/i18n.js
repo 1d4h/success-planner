@@ -88,6 +88,8 @@ export const translations = {
     eveningMoreHint: "자기칭찬 · 내일 다짐 · 에너지 · AI 코치",
     eveningLessBtn: "접기",
     eveningAutoSaveNote: "입력하는 대로 자동 저장돼요.",
+    eveningOpenNote: "지금 체크인하면 +10P · 21:30~22:30에는 +15P",
+    eveningCheckedInNote: "오늘 이브닝 체크인 완료 · 내일 또 만나요 🌙",
 
     // Evening Routine
     eveningTitle: "🌙 이브닝 루틴 (The End of Day)",
@@ -234,6 +236,8 @@ export const translations = {
     eveningMoreHint: "Self-praise · Tomorrow · Energy · AI coach",
     eveningLessBtn: "Collapse",
     eveningAutoSaveNote: "Everything is saved automatically as you type.",
+    eveningOpenNote: "Check in now for +10P · +15P during 21:30~22:30",
+    eveningCheckedInNote: "Evening check-in done for today · see you tomorrow 🌙",
 
     // Evening Routine
     eveningTitle: "🌙 Evening Routine (End of Day)",
@@ -380,6 +384,8 @@ export const translations = {
     eveningMoreHint: "自己称賛 · 明日の決意 · エネルギー · AIコーチ",
     eveningLessBtn: "閉じる",
     eveningAutoSaveNote: "入力すると自動で保存されます。",
+    eveningOpenNote: "今チェックインで+10P · 21:30~22:30は+15P",
+    eveningCheckedInNote: "本日のイブニングチェックイン完了 · また明日 🌙",
 
     // Evening Routine
     eveningTitle: "🌙 イブニングルーティン (End of Day)",

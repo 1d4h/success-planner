@@ -215,9 +215,9 @@ export default function EveningRoutine({
 
         <p id="evening-window-note" style={{ fontSize: '0.7rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>
           {isEveningCheckedIn
-            ? '오늘 이브닝 체크인 완료 · 내일 또 만나요 🌙'
+            ? t.eveningCheckedInNote
             : isEveningTimeWindow
-              ? (isNightOwlWindow ? t.eveningTimeInfo : '지금 체크인하면 +10P · 21:30~22:30에는 +15P')
+              ? (isNightOwlWindow ? t.eveningTimeInfo : t.eveningOpenNote)
               : t.eveningCheckInDisabledMsg}
         </p>
 
