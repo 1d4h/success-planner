@@ -339,10 +339,12 @@ export default function EveningRoutine({
             textAlign: 'left',
           }}
         >
-          <span style={{ minWidth: 0 }}>
-            {showMore ? t.eveningLessBtn : t.eveningMoreBtn}
+          <span style={{ display: 'flex', flexDirection: 'column', gap: '1px', minWidth: 0 }}>
+            <span style={{ fontSize: '0.76rem', fontWeight: 700 }}>
+              {showMore ? t.eveningLessBtn : t.eveningMoreBtn}
+            </span>
             {!showMore && (
-              <span style={{ fontWeight: 500, color: 'var(--text-muted)', marginLeft: '6px' }}>
+              <span style={{ fontWeight: 500, color: 'var(--text-muted)', fontSize: '0.66rem', lineHeight: 1.2 }}>
                 {t.eveningMoreHint}
               </span>
             )}
