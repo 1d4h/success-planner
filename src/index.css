@@ -291,6 +291,41 @@ body {
   .app-content { padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important; }
 }
 
+/* ───────── 모바일 간결화 (≤480px · 390×844 기준) ───────── */
+@media (max-width: 480px) {
+  html { font-size: 13px; }
+
+  /* 헤더: 한 줄로 — 로고 · 알림 · 언어 · 포인트 · 프로필 */
+  .app-header { padding: 6px 10px !important; }
+  .app-brand-row { flex-wrap: nowrap !important; gap: 6px !important; }
+  .app-brand { flex: 1 1 auto; gap: 6px !important; overflow: hidden; }
+  .app-brand > div:first-child {
+    width: 26px !important;
+    height: 26px !important;
+    border-radius: 8px !important;
+  }
+  .app-brand > div:first-child svg { width: 15px; height: 15px; }
+  .app-title { font-size: 0.92rem !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .app-plan { font-size: 0.55rem !important; padding: 1px 4px !important; }
+  .app-controls { flex: 0 0 auto; gap: 5px !important; }
+  .app-push { padding: 4px 6px !important; }
+  .app-push-label { display: none; }
+  .app-lang > svg { display: none; }
+  .app-lang select { font-size: 0.66rem !important; padding: 3px 4px !important; border-radius: 8px !important; max-width: 76px; }
+  .app-points { padding: 2px 7px !important; gap: 3px !important; }
+  .app-points span { font-size: 0.72rem !important; }
+  .app-user { gap: 4px !important; }
+  .app-user-name-text { display: none; }
+  .app-user-name { font-size: 0.8rem !important; }
+
+  /* 본문 여백 압축 · 카드 간격 축소 */
+  .app-content { padding: 10px 10px !important; gap: 12px !important; }
+  .app-tabpanel { gap: 10px !important; }
+  .mm-card { padding: 12px 14px !important; border-radius: 16px !important; }
+  .app-subtabs { align-self: stretch !important; display: flex !important; }
+  .app-subtab { flex: 1; padding: 6px 8px !important; }
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

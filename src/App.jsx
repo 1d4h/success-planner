@@ -30,7 +30,7 @@ import { getLuckyBoxStatus, openLuckyBox, LUCKY_DENY_MESSAGES } from './lib/luck
 import { getRoutineStatus, checkRoutineClaim, claimRoutineMission, ROUTINE_DENY_MESSAGES, ROUTINE_MISSIONS } from './lib/routineMissions';
 import { normalizeInviteState, registerFriendCode, INVITE_DENY_MESSAGES } from './lib/invite';
 import { readPaymentRedirect, verifyPaymentRedirect, PAYMENT_REASON_MESSAGES } from './lib/paymentServer';
-import { getDailyQuote, MOOD_EMOJIS, SUBSCRIPTION_PLANS, GIFTICONS, INITIAL_GOALS_TREE, INITIAL_ROUTINE_DATA } from './constants';
+import { MOOD_EMOJIS, SUBSCRIPTION_PLANS, GIFTICONS, INITIAL_GOALS_TREE, INITIAL_ROUTINE_DATA } from './constants';
 import { translations } from './i18n';
 import confetti from 'canvas-confetti';
 import { toLocalDateKey, getCheckInHistory, addCheckIn, computeCurrentStreak } from './lib/habitHistory';
@@ -83,8 +83,6 @@ export default function App() {
     const saved = localStorage.getItem('sp_goals_tree');
     return saved ? JSON.parse(saved) : INITIAL_GOALS_TREE;
   });
-
-  const dailyQuote = getDailyQuote();
 
   useEffect(() => {
     localStorage.setItem('sp_lang', lang);
@@ -293,7 +291,6 @@ export default function App() {
   // 미라클모닝 인증 시간대: 얼리버드 05:00~06:00(+10P) / 일반 모닝 06:00~08:00(+7P)
   const morningWindow = getMorningWindow(now);
   const isEarlyBirdWindow = morningWindow.phase === 'earlyBird';
-  const isStandardMorningWindow = morningWindow.phase === 'standard';
 
   const isNightOwlWindow = isTimeBetween(21, 30, 22, 30);
   const isEveningTimeWindow = isTimeBetween(20, 0, 23, 59);
@@ -354,14 +351,6 @@ export default function App() {
     addPoints(claim.points, '오늘의 출석체크');
     confetti({ particleCount: 70, spread: 70, origin: { y: 0.6 } });
     showToast(`${t.dailyCheckInDoneToast} +${claim.points}P`);
-  };
-
-  const handleResetMorningCheckIn = () => {
-    setRoutineData(prev => ({
-      ...prev,
-      lastMorningCheckIn: null,
-      morningCheckInTime: null
-    }));
   };
 
   const handleCheckInEvening = () => {
@@ -516,29 +505,23 @@ export default function App() {
     claim: (ad) => openBox('ad', ad),
   });
 
-  // 데일리 초간단 루틴 미션 (+5P / 광고 +15P)
-  const handleClaimRoutine = (id, withAd) => {
+  // 데일리 초간단 루틴 미션: 완료 인증 → 광고 시청 → 검증 통과 시에만 +15P (버튼 하나)
+  const handleClaimRoutine = (id) => {
     const day = toLocalDateKey();
     const label = ROUTINE_MISSIONS.find(m => m.id === id)?.label || '루틴';
-    const attempt = (ad) => {
-      const r = claimRoutineMission(ledgerRef.current, { day, id, now: Date.now(), ad });
-      if (!r.ok) return { ok: false, points: 0, message: ROUTINE_DENY_MESSAGES[r.reason] };
-      commitLedger(r.ledger);
-      addRewardPoints(r.points);
-      return { ok: true, points: r.points, message: `'${label}' 미션 보상이 적립되었어요.` };
-    };
-    if (!withAd) {
-      const out = attempt(undefined);
-      showToast(out.ok ? `✅ +${out.points}P 적립! ${out.message}` : out.message);
-      return;
-    }
     startAdGatedClaim({
       kind: 'routine',
       precheck: () => {
         const reason = checkRoutineClaim(ledgerRef.current, day, id);
         return reason ? ROUTINE_DENY_MESSAGES[reason] : null;
       },
-      claim: attempt,
+      claim: (ad) => {
+        const r = claimRoutineMission(ledgerRef.current, { day, id, now: Date.now(), ad });
+        if (!r.ok) return { ok: false, points: 0, message: ROUTINE_DENY_MESSAGES[r.reason] };
+        commitLedger(r.ledger);
+        addRewardPoints(r.points);
+        return { ok: true, points: r.points, message: `'${label}' 인증 완료! 광고 보상이 적립되었어요.` };
+      },
     });
   };
 
@@ -581,19 +564,19 @@ export default function App() {
       {/* 상단 고정 영역: 헤더 + (데스크톱) 탭바 — 둘이 겹치지 않도록 하나의 sticky 컨테이너로 묶는다 */}
       <div className="app-top" style={{ position: 'sticky', top: 0, zIndex: 100 }}>
       {/* Header Bar */}
-      <header style={{
+      <header className="app-header" style={{
         background: 'rgba(11, 14, 20, 0.95)',
         backdropFilter: 'blur(12px)',
         borderBottom: '1px solid var(--border-color)',
         padding: '10px 14px'
       }}>
-        <div style={{ maxWidth: '1000px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        <div className="app-header-inner" style={{ maxWidth: '1000px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '10px' }}>
           
           {/* Top Header Row: Left Title & Right User Action Controls */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', flexWrap: 'wrap', gap: '8px' }}>
+          <div className="app-brand-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', flexWrap: 'wrap', gap: '8px' }}>
             
             {/* Left: Logo Title */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div className="app-brand" style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
               <div style={{
                 width: '32px',
                 height: '32px',
@@ -606,10 +589,10 @@ export default function App() {
               }}>
                 <Sparkles size={18} color="#FFFFFF" />
               </div>
-              <h1 style={{ fontSize: '1.15rem', fontWeight: 800, background: 'linear-gradient(90deg, #FFFFFF, #9CA3AF)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', letterSpacing: '-0.5px' }}>
+              <h1 className="app-title" style={{ fontSize: '1.15rem', fontWeight: 800, background: 'linear-gradient(90deg, #FFFFFF, #9CA3AF)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', letterSpacing: '-0.5px' }}>
                 {t.appTitle}
               </h1>
-              <span style={{
+              <span className="app-plan" style={{
                 fontSize: '0.62rem',
                 fontWeight: 800,
                 padding: '2px 6px',
@@ -622,12 +605,14 @@ export default function App() {
             </div>
 
             {/* Right: Push Bell, Language Select, Points, Login Profile (Moved to Top Right) */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div className="app-controls" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               
               {/* Push Notification Bell */}
               <button
+                className="app-push"
                 onClick={togglePushNotification}
                 title={pushEnabled ? t.pushNoticeActive : t.pushNoticeEnable}
+                aria-label={pushEnabled ? t.pushNoticeActive : t.pushNoticeEnable}
                 style={{
                   background: pushEnabled ? 'rgba(16, 185, 129, 0.15)' : 'rgba(255,255,255,0.06)',
                   border: pushEnabled ? '1px solid #10B981' : '1px solid var(--border-color)',
@@ -642,11 +627,11 @@ export default function App() {
                 }}
               >
                 {pushEnabled ? <Bell size={13} color="#10B981" /> : <BellOff size={13} color="var(--text-muted)" />}
-                <span>{pushEnabled ? 'ON' : 'OFF'}</span>
+                <span className="app-push-label">{pushEnabled ? 'ON' : 'OFF'}</span>
               </button>
 
               {/* Language Select */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <div className="app-lang" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                 <Globe size={13} color="var(--text-muted)" />
                 <select
                   value={lang}
@@ -671,6 +656,7 @@ export default function App() {
               {/* User Points Badge */}
               <button
                 type="button"
+                className="app-points"
                 onClick={() => setActiveTab('rewards')}
                 aria-label={`보유 포인트 ${user.points.toLocaleString()}P, 리워드 탭으로 이동`}
                 style={{
@@ -694,13 +680,15 @@ export default function App() {
 
               {/* Login/Profile Logout Status */}
               {user.isLoggedIn ? (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                    👤 {user.name}
+                <div className="app-user" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <span className="app-user-name" style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
+                    👤 <span className="app-user-name-text">{user.name}</span>
                   </span>
                   <button
+                    className="app-logout"
                     onClick={handleLogout}
                     title={t.logout}
+                    aria-label={t.logout}
                     style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '2px' }}
                   >
                     <LogOut size={15} />
@@ -775,18 +763,12 @@ export default function App() {
                   <MorningRoutine
                     routineData={routineData}
                     setRoutineData={setRoutineData}
-                    dailyQuote={dailyQuote}
-                    userPlan={user.plan}
-                    onAddPoints={addPoints}
                     onCheckInMorning={handleCheckInMorning}
-                    onResetMorningCheckIn={handleResetMorningCheckIn}
                     onCheckInDaily={handleCheckInDaily}
                     adBonus={<CheckInAdBonus status={getCheckInBonusStatus(adState, todayStr, 'morning', morningDone)} onWatch={() => startAdReward('morning', morningDone)} busy={adBusy} />}
                     isMorningCheckedIn={morningDone}
                     isDailyCheckedIn={isDailyCheckedInToday}
                     morningPhase={morningWindow.phase}
-                    isEarlyBirdWindow={isEarlyBirdWindow}
-                    isStandardMorningWindow={isStandardMorningWindow}
                     currentTime={now}
                     lang={lang}
                     t={t}

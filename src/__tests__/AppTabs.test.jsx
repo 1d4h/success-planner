@@ -100,9 +100,9 @@ describe('기능별 탭 UX', () => {
 
   it('각 탭에 해당 기능이 렌더링된다', async () => {
     await renderApp('#routine');
-    // 루틴: 모닝/이브닝 전환 + 체크인 + 웰니스 미션
+    // 루틴: 미라클 모닝(기상 인증) + 출석체크 + 초간단 미션 (모닝루틴 카드는 제거됨)
     expect(container.querySelector('.app-subtabs')).not.toBeNull();
-    expect(text()).toContain('데일리 초간단 루틴');
+    expect(text()).toContain('데일리 초간단 미션');
     expect(text()).toMatch(/출석/);
     const eveningBtn = [...panel().querySelectorAll('button')].find((b) => b.textContent.includes('🌙 이브닝') && b.className.includes('app-subtab'));
     await act(async () => eveningBtn.click());
@@ -146,6 +146,18 @@ describe('출석체크 · 미라클모닝 분리 적립', () => {
   const findButton = (label) => [...panel().querySelectorAll('button')].find((b) => b.textContent.includes(label));
   const routine = () => JSON.parse(localStorage.getItem('sp_routine_data') || '{}');
   const points = () => JSON.parse(localStorage.getItem('sp_user') || '{}').points;
+
+  it('루틴 탭은 미라클 모닝·출석체크·초간단 미션만 남기고 모닝루틴 카드는 뺐다', async () => {
+    await renderApp('#routine');
+    expect(text()).toContain('미라클모닝 인증');
+    expect(text()).toContain('오늘의 출석체크');
+    expect(text()).toContain('데일리 초간단 미션');
+    // 모닝루틴(확언·To-Do·명언/개인 다짐) 카드는 모바일 복잡도 때문에 제거
+    expect(text()).not.toContain('아침 확언');
+    expect(text()).not.toContain('오늘의 핵심 목표');
+    expect(text()).not.toContain('개인 다짐');
+    expect(text()).not.toContain('Daily Quote');
+  });
 
   it('루틴 탭에 두 개의 독립된 적립 버튼이 함께 보인다', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -268,5 +280,62 @@ describe('스폰서 광고 배너 제거', () => {
     expect(text()).toContain('오늘의 광고 미션');
     await act(async () => tab('만보기').click());
     expect(text()).toContain('광고 보고 2배로 받기');
+  });
+});
+
+describe('초간단 미션 — 인증 + 광고 시청 후에만 리워드', () => {
+  const missionRow = (label) => [...panel().querySelectorAll('li')].find((li) => li.textContent.includes(label));
+  const missionButton = (label) => [...(missionRow(label)?.querySelectorAll('button') ?? [])];
+  const points = () => JSON.parse(localStorage.getItem('sp_user') || '{}').points;
+  const resultModal = () => container.querySelector('[role="dialog"]');
+
+  it('미션마다 버튼이 하나뿐이고 "인증·광고 보고 +15P" 로 안내한다', async () => {
+    await renderApp('#routine');
+    const water = missionButton('물 한 잔 마시기');
+    expect(water).toHaveLength(1);
+    expect(water[0].textContent).toContain('인증·광고 보고 +15P');
+    expect(text()).not.toContain('했어요 +5P');
+    expect(missionButton('3분 스트레칭')).toHaveLength(1);
+  });
+
+  it('광고를 끝까지 보고 보상을 받아야만 +15P 적립', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      await renderApp('#routine');
+      const before = points();
+      await act(async () => missionButton('물 한 잔 마시기')[0].click());
+
+      // 광고 모달이 열리고, 아직 적립 전
+      expect(container.textContent).toContain('보상형 광고 시청');
+      expect(points()).toBe(before);
+
+      await act(async () => { vi.advanceTimersByTime(5200); });
+      const claimBtn = [...container.querySelectorAll('button')].find((b) => b.textContent.includes('보상 받기'));
+      expect(claimBtn).toBeTruthy();
+      expect(claimBtn.disabled).toBe(false);
+      await act(async () => claimBtn.click());
+      await act(async () => {});
+
+      expect(points()).toBe(before + 15);
+      expect(text()).toContain('완료 +15P');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('광고를 닫으면 포인트가 지급되지 않고 미션은 다시 도전할 수 있다', async () => {
+    await renderApp('#routine');
+    const before = points();
+    await act(async () => missionButton('3분 스트레칭')[0].click());
+    const cancel = [...resultModal().querySelectorAll('button')].find((b) => b.textContent.includes('닫기'));
+    await act(async () => cancel.click());
+    await act(async () => {});
+
+    expect(points()).toBe(before);
+    expect(container.textContent).toContain('광고를 끝까지 시청하지 않아 보상이 지급되지 않았어요.');
+    await act(async () => {
+      [...container.querySelectorAll('button')].find((b) => b.textContent.trim() === '확인')?.click();
+    });
+    expect(missionButton('3분 스트레칭')[0].textContent).toContain('인증·광고 보고 +15P');
   });
 });

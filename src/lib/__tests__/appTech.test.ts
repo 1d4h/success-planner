@@ -10,7 +10,7 @@ import {
   LUCKY_MAX_POINTS,
   LUCKY_MIN_POINTS,
 } from '../luckyBox';
-import { claimRoutineMission, getRoutineStatus, ROUTINE_AD_POINTS, ROUTINE_BASIC_POINTS } from '../routineMissions';
+import { claimRoutineMission, getRoutineStatus, ROUTINE_AD_POINTS } from '../routineMissions';
 import {
   generateInviteCode,
   normalizeInviteCode,
@@ -124,12 +124,17 @@ describe('오늘의 행운 상자', () => {
 describe('데일리 초간단 루틴 미션', () => {
   const day = '2026-11-28';
 
-  it('체크 +5P, 같은 날 같은 미션 중복 차단', () => {
-    const r = claimRoutineMission(createEmptyLedger(), { day, id: 'water', now: NOW });
-    expect(r).toMatchObject({ ok: true, points: ROUTINE_BASIC_POINTS });
+  it('인증만으로는 적립되지 않고(광고 필수), 같은 날 같은 미션 중복 차단', () => {
+    // 무광고 적립 경로 제거: 광고 시청·검증이 없으면 지급하지 않는다.
+    const noAd = claimRoutineMission(createEmptyLedger(), { day, id: 'water', now: NOW });
+    expect(noAd).toMatchObject({ ok: false, points: 0, reason: 'AD_REQUIRED' });
+    expect(getRoutineStatus(noAd.ledger, day).find((m) => m.id === 'water')?.done).toBe(false);
+
+    const r = claimRoutineMission(createEmptyLedger(), { day, id: 'water', now: NOW, ad: ad(1) });
+    expect(r).toMatchObject({ ok: true, points: ROUTINE_AD_POINTS });
+    expect(claimRoutineMission(r.ledger, { day, id: 'water', now: NOW, ad: ad(2) })).toMatchObject({ ok: false, reason: 'DUPLICATE_CLAIM' });
     expect(claimRoutineMission(r.ledger, { day, id: 'water', now: NOW })).toMatchObject({ ok: false, reason: 'DUPLICATE_CLAIM' });
-    expect(claimRoutineMission(r.ledger, { day, id: 'water', now: NOW, ad: ad(1) })).toMatchObject({ ok: false, reason: 'DUPLICATE_CLAIM' });
-    expect(claimRoutineMission(r.ledger, { day: '2026-11-29', id: 'water', now: NOW }).ok).toBe(true);
+    expect(claimRoutineMission(r.ledger, { day: '2026-11-29', id: 'water', now: NOW, ad: ad(3) }).ok).toBe(true);
   });
 
   it('광고 보고 받기 +15P, 검증 실패면 미지급', () => {
@@ -137,7 +142,7 @@ describe('데일리 초간단 루틴 미션', () => {
     expect(r).toMatchObject({ ok: true, points: ROUTINE_AD_POINTS });
     expect(getRoutineStatus(r.ledger, day).find((m) => m.id === 'stretch')).toMatchObject({ done: true, points: 15, source: 'ad' });
     expect(claimRoutineMission(createEmptyLedger(), { day, id: 'stretch', now: NOW, ad: ad(2, { ok: false } as never) })).toMatchObject({ ok: false, reason: 'NOT_VERIFIED' });
-    expect(claimRoutineMission(createEmptyLedger(), { day, id: 'pushup', now: NOW })).toMatchObject({ ok: false, reason: 'UNKNOWN_MISSION' });
+    expect(claimRoutineMission(createEmptyLedger(), { day, id: 'pushup', now: NOW, ad: ad(3) })).toMatchObject({ ok: false, reason: 'UNKNOWN_MISSION' });
   });
 });
 
