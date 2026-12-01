@@ -249,7 +249,7 @@ export default function MorningRoutine({
             }}
           >
             <CheckCircle2 size={15} aria-hidden="true" />
-            {isDailyCheckedIn ? t.dailyCheckDoneBtn : t.dailyCheckBtn}
+            {isDailyCheckedIn ? (t.dailyCheckShortDone || t.dailyCheckDoneBtn) : (t.dailyCheckShortBtn || t.dailyCheckBtn)}
           </button>
         </div>
 

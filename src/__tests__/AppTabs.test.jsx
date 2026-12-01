@@ -165,7 +165,7 @@ describe('출석체크 · 미라클모닝 분리 적립', () => {
     try {
       await renderApp('#routine');
       const morningBtn = findButton('얼리버드 인증');
-      const dailyBtn = findButton('오늘의 출석체크');
+      const dailyBtn = findButton('출석 +5P');
       expect(morningBtn).toBeDefined();
       expect(dailyBtn).toBeDefined();
       expect(morningBtn.disabled).toBe(false);
@@ -185,14 +185,14 @@ describe('출석체크 · 미라클모닝 분리 적립', () => {
       const before = points();
 
       // 1) 오늘의 출석체크
-      await act(async () => findButton('오늘의 출석체크').click());
+      await act(async () => findButton('출석 +5P').click());
       expect(points()).toBe(before + 5);
       expect(routine().lastDailyCheckIn).toBe('2026-11-29');
       expect(routine().dailyCheckInTime).toBeTruthy();
       expect(routine().lastMorningCheckIn).toBeUndefined();
 
       // 출석체크만 완료되고 미라클모닝 인증은 그대로 열려 있다
-      expect(findButton('출석체크 완료').disabled).toBe(true);
+      expect(findButton('출석 완료').disabled).toBe(true);
       const morningBtn = findButton('얼리버드 인증');
       expect(morningBtn.disabled).toBe(false);
 
@@ -207,7 +207,7 @@ describe('출석체크 · 미라클모닝 분리 적립', () => {
 
       // 둘 다 완료 상태로 바뀌고 다시 적립되지 않는다
       expect(findButton('미라클모닝 인증 완료').disabled).toBe(true);
-      await act(async () => findButton('출석체크 완료').click());
+      await act(async () => findButton('출석 완료').click());
       await act(async () => findButton('미라클모닝 인증 완료').click());
       expect(points()).toBe(before + 15);
     } finally {
@@ -226,7 +226,7 @@ describe('출석체크 · 미라클모닝 분리 적립', () => {
       expect(text()).toContain('05:00~08:00에 인증할 수 있어요');
 
       const before = points();
-      const dailyBtn = findButton('오늘의 출석체크');
+      const dailyBtn = findButton('출석 +5P');
       expect(dailyBtn.disabled).toBe(false);
       await act(async () => dailyBtn.click());
       expect(points()).toBe(before + 5);

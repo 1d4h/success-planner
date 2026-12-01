@@ -305,8 +305,8 @@ body {
     border-radius: 8px !important;
   }
   .app-brand > div:first-child svg { width: 15px; height: 15px; }
-  .app-title { font-size: 0.92rem !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .app-plan { font-size: 0.55rem !important; padding: 1px 4px !important; }
+  .app-title { font-size: 0.86rem !important; letter-spacing: -0.2px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .app-plan { display: none !important; }
   .app-controls { flex: 0 0 auto; gap: 5px !important; }
   .app-push { padding: 4px 6px !important; }
   .app-push-label { display: none; }

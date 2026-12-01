@@ -757,8 +757,6 @@ export default function App() {
                   <button type="button" className="app-subtab" aria-pressed={routineView === 'evening'} onClick={() => setRoutineView('evening')}>🌙 이브닝</button>
                 </div>
 
-                <StreakRescue status={streakFreezeStatus} onRestore={handleRestoreStreak} busy={adBusy} />
-
                 {routineView === 'morning' ? (
                   <MorningRoutine
                     routineData={routineData}
@@ -789,6 +787,9 @@ export default function App() {
                     t={t}
                   />
                 )}
+
+                {/* 연속 기록 복구는 오늘의 체크인 카드 아래에 (복구가 필요할 때만 표시) */}
+                <StreakRescue status={streakFreezeStatus} onRestore={handleRestoreStreak} busy={adBusy} />
 
                 <RoutineMissionCard missions={routineStatus} onClaim={handleClaimRoutine} busy={adBusy} />
               </>
