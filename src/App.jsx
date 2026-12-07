@@ -67,7 +67,8 @@ export default function App() {
   // User State
   const [user, setUser] = useState(() => {
     const saved = localStorage.getItem('sp_user');
-    return saved ? JSON.parse(saved) : { name: '성공 러너', email: 'guest@success.com', points: 180, plan: 'free', isLoggedIn: true };
+    // 신규 사용자: 보유 포인트 0에서 시작한다(데모 적립금 없음).
+    return saved ? JSON.parse(saved) : { name: '성공 러너', email: 'guest@success.com', points: 0, plan: 'free', isLoggedIn: true };
   });
 
   const [routineData, setRoutineData] = useState(() => {

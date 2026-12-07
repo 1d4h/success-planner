@@ -1,5 +1,3 @@
-import { toLocalDateKey } from './lib/habitHistory';
-
 export const FAMOUS_QUOTES = [
   { quote: "위대한 일을 하는 유일한 방법은 당신이 하는 일을 사랑하는 것입니다.", author: "스티브 잡스" },
   { quote: "당신이 할 수 있다고 믿든 할 수 없다고 믿든, 당신이 옳다.", author: "헨리 포드" },
@@ -101,72 +99,25 @@ export const GIFTICONS = [
   { id: 'kt_m3', categoryId: 'culture', brand: '교보문고', name: '도서문화상품권 10,000원권', cost: 10000, imgBg: '#2980B9', icon: '📚', goodsCode: 'GIFT_KYOBO_10' }
 ];
 
-export const INITIAL_GOALS_TREE = [
-  {
-    id: "y1",
-    title: "2026년 자기계발 & 성공 습관 완성",
-    category: "성장/커리어",
-    progress: 75,
-    months: [
-      {
-        id: "m1",
-        title: "7월: 미라클 모닝 시스템 정착",
-        progress: 80,
-        days: [
-          { id: "d1", title: "매일 아침 6시 기상 및 확언 쓰기", completed: true },
-          { id: "d2", title: "핵심 To-Do 3개 완료하기", completed: false },
-          { id: "d3", title: "취침 전 감사일기 3줄 작성", completed: true }
-        ]
-      },
-      {
-        id: "m2",
-        title: "8월: 건강 루틴 및 10만 원 저축하기",
-        progress: 40,
-        days: [
-          { id: "d4", title: "주 3회 러닝 5km", completed: false },
-          { id: "d5", title: "매일 물 2리터 마시기", completed: false }
-        ]
-      }
-    ]
-  },
-  {
-    id: "y2",
-    title: "2026년 사이드 프로젝트 프로토타입 런칭",
-    category: "비즈니스",
-    progress: 50,
-    months: [
-      {
-        id: "m3",
-        title: "7월: Success Planner MVP 개발",
-        progress: 90,
-        days: [
-          { id: "d6", title: "React 대시보드 UI 구현", completed: true },
-          { id: "d7", title: "스트릭 및 로컬스토리지 연동", completed: true }
-        ]
-      }
-    ]
-  }
-];
+// 신규 사용자의 목표 트리는 비어 있다. (데모 목표·진행률 없음)
+// 목표는 목표·기록 탭에서 사용자가 직접 추가한다.
+export const INITIAL_GOALS_TREE = [];
 
+// 신규 사용자의 빈 초기 상태.
+// 연속 기록·체크인 기록·투두·감사 일기 등에 데모 값을 넣지 않는다.
+// (데모 값이 남아 있으면 처음 앱을 연 사용자가 남의 기록을 자기 것으로 본다.)
 export const INITIAL_ROUTINE_DATA = {
   wakeTime: "06:30",
-  affirmation: "나는 매일 더 지혜로워지고 내 목표에 한 걸음씩 확실하게 다가가고 있다.",
-  personalNote: "오늘도 포기하지 않고 최선을 다하자!",
-  todos: [
-    { id: 1, text: "Success Planner 앱 MVP 완성하기", completed: true },
-    { id: 2, text: "30분 유산소 운동 & 스트레칭", completed: false },
-    { id: 3, text: "감사 일기 및 하루 회고 작성", completed: false }
-  ],
-  gratitudeEntries: [
-    "오늘 아침 맑은 공기를 마시며 기분 좋게 기상할 수 있었음에 감사합니다.",
-    "내가 계획한 일을 차근차근 해결해 나갈 지혜가 있음에 감사합니다.",
-    "나를 응원해주는 소중한 사람들과 함께할 수 있음에 감사합니다."
-  ],
-  selfPraise: "오늘도 피곤한 상황에서도 집중력을 잃지 않고 프로젝트를 잘 이끌어 나간 나 자신이 대견하다!",
-  feedbackDone: "핵심 3가지 업무 중 2가지를 집중해서 빠르게 처리한 점.",
-  feedbackBetter: "오후 타임 폰 보는 시간을 줄이고 깊은 몰입(Deep Work)을 늘릴 것.",
-  moodEmoji: "🔥",
-  energyScore: 90,
-  streak: 7,
-  lastCompletedDate: toLocalDateKey()
+  affirmation: "",
+  personalNote: "",
+  todos: [],
+  gratitudeEntries: [],
+  selfPraise: "",
+  feedbackDone: "",
+  feedbackBetter: "",
+  moodEmoji: "",
+  energyScore: 0,
+  streak: 0,
+  lastCompletedDate: null,
+  checkInHistory: []
 };

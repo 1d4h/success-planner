@@ -24,11 +24,9 @@ describe('recalcTree', () => {
     expect(y.progress).toBe(50);
   });
 
-  it('초기 데모 데이터도 일관된 값으로 보정된다', () => {
-    const [y1, y2] = recalcTree(INITIAL_GOALS_TREE);
-    expect(y1.months.map((m) => m.progress)).toEqual([67, 0]);
-    expect(y1.progress).toBe(34);
-    expect(y2.progress).toBe(100);
+  it('신규 사용자의 목표 트리는 비어 있다(데모 목표 없음)', () => {
+    expect(INITIAL_GOALS_TREE).toEqual([]);
+    expect(recalcTree(INITIAL_GOALS_TREE)).toEqual([]);
   });
 
   it('하위 항목이 없는 목표는 0% (NaN 아님)', () => {
