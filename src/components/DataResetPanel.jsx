@@ -83,7 +83,7 @@ export default function DataResetPanel({ onReset }) {
             <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
               <li>· 미라클 모닝 인증·출석 기록과 연속 기록</li>
               <li>· 목표 트리·실행 항목·한 줄 기록</li>
-              <li>· 보유 포인트와 오늘의 미션 완료 표시</li>
+              <li>· 보유 포인트와 오늘의 광고 포인트 적립 기록</li>
               <li>· 언어·알림·목표 기상 시간 등 앱 설정</li>
             </ul>
             <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>

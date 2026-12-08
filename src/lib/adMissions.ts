@@ -5,9 +5,9 @@
 //    localStorage 는 사용자가 마음대로 수정할 수 있으므로 금전 가치가 있는 보상의
 //    최종 근거로 쓰면 안 된다.
 
-export const DAILY_AD_LIMIT = 5; // 오늘의 광고 미션 하루 최대 횟수
-export const AD_COOLDOWN_MS = 60_000; // 미션 광고 간 최소 간격(60초)
-export const MISSION_REWARD_POINTS = 10; // 미션 1회 보상 (가정값)
+export const DAILY_AD_LIMIT = 5; // 광고 보고 포인트 적립 하루 최대 횟수
+export const AD_COOLDOWN_MS = 60_000; // 광고 보기 간 최소 간격(60초)
+export const MISSION_REWARD_POINTS = 10; // 광고 1회 보상 (가정값)
 export const CHECKIN_BONUS_POINTS = 20; // 체크인 직후 광고 보너스
 export const CHECKIN_BONUS_DAILY_LIMIT = 2; // 체크인 보너스 하루 최대 횟수
 export const MAX_STORED_TRANSACTIONS = 500;
@@ -49,7 +49,7 @@ export type DenyReason =
   | 'BONUS_DAILY_LIMIT';
 
 export const DENY_MESSAGES: Record<DenyReason, string> = {
-  DAILY_LIMIT: `오늘의 광고 미션 ${DAILY_AD_LIMIT}회를 모두 완료했어요. 내일 다시 도전하세요!`,
+  DAILY_LIMIT: `오늘의 광고 보고 포인트 적립 ${DAILY_AD_LIMIT}회를 모두 마쳤어요. 내일 다시 도전하세요!`,
   COOLDOWN: '다음 광고까지 잠시 기다려 주세요. (60초 쿨다운)',
   DUPLICATE_TRANSACTION: '이미 처리된 광고 보상입니다. 중복 적립은 되지 않아요.',
   INVALID_TRANSACTION: '광고 거래 정보가 올바르지 않아 적립하지 않았어요.',
@@ -160,7 +160,7 @@ interface ClaimBase {
   verification: RewardVerification;
 }
 
-/** 오늘의 광고 미션 보상 적립. 검증 실패·한도·쿨다운·중복이면 미적립. */
+/** 광고 보고 포인트 적립 — 검증 실패·한도·쿨다운·중복이면 미적립. */
 export function claimMissionReward(state: AdMissionState, { dayKey, now, transactionId, verification }: ClaimBase): ClaimResult {
   const txErr = checkTransaction(state, transactionId);
   if (txErr) return deny(state, txErr);

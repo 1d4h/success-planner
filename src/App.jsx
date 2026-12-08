@@ -19,7 +19,6 @@ import { getPedometerMode, connectNativePedometer, readNativeTodaySteps, normali
 import { getStepMissionStatus, checkStepClaim, claimStepMilestone, STEP_DENY_MESSAGES } from './lib/stepMissions';
 import StreakRescue from './components/StreakRescue';
 import LuckyBoxCard from './components/LuckyBoxCard';
-import RoutineMissionCard from './components/RoutineMissionCard';
 import InviteCard from './components/InviteCard';
 import TabNav from './components/TabNav';
 import MembershipStatus from './components/MembershipStatus';
@@ -29,7 +28,6 @@ import { parseTabHash, tabToHash, TABS } from './lib/tabs';
 import { ENABLE_PHASE2_COMMERCE } from './lib/featureFlags';
 import { getStreakFreezeStatus, restoreStreak, STREAK_FREEZE_MESSAGES } from './lib/streakFreeze';
 import { getLuckyBoxStatus, openLuckyBox, LUCKY_DENY_MESSAGES } from './lib/luckyBox';
-import { getRoutineStatus, checkRoutineClaim, claimRoutineMission, completeRoutineMission, ROUTINE_DENY_MESSAGES, ROUTINE_MISSIONS } from './lib/routineMissions';
 import { normalizeInviteState, registerFriendCode, INVITE_DENY_MESSAGES } from './lib/invite';
 import { readPaymentRedirect, verifyPaymentRedirect, PAYMENT_REASON_MESSAGES } from './lib/paymentServer';
 import { SUBSCRIPTION_PLANS, GIFTICONS, INITIAL_GOALS_TREE, INITIAL_ROUTINE_DATA } from './constants';
@@ -492,37 +490,6 @@ export default function App() {
     claim: (ad) => openBox('ad', ad),
   });
 
-  // 데일리 초간단 루틴 미션: 완료 인증 → 광고 시청 → 검증 통과 시에만 +15P (버튼 하나)
-  const handleClaimRoutine = (id) => {
-    const day = toLocalDateKey();
-    // 1차 출시: 광고·리워드 경로가 없으므로 포인트 없이 '오늘 완료'만 기록한다.
-    if (!phase2) {
-      const done = completeRoutineMission(ledgerRef.current, { day, id, now: Date.now() });
-      if (!done.ok) {
-        showToast(ROUTINE_DENY_MESSAGES[done.reason] || '오늘은 이미 완료했어요.');
-        return;
-      }
-      commitLedger(done.ledger);
-      showToast('오늘의 미션을 완료했어요.');
-      return;
-    }
-    const label = ROUTINE_MISSIONS.find(m => m.id === id)?.label || '루틴';
-    startAdGatedClaim({
-      kind: 'routine',
-      precheck: () => {
-        const reason = checkRoutineClaim(ledgerRef.current, day, id);
-        return reason ? ROUTINE_DENY_MESSAGES[reason] : null;
-      },
-      claim: (ad) => {
-        const r = claimRoutineMission(ledgerRef.current, { day, id, now: Date.now(), ad });
-        if (!r.ok) return { ok: false, points: 0, message: ROUTINE_DENY_MESSAGES[r.reason] };
-        commitLedger(r.ledger);
-        addRewardPoints(r.points);
-        return { ok: true, points: r.points, message: `'${label}' 인증 완료! 광고 보상이 적립되었어요.` };
-      },
-    });
-  };
-
   const finishWebSimulation = (watched) => {
     const resolve = webSimResolverRef.current;
     webSimResolverRef.current = null;
@@ -575,7 +542,6 @@ export default function App() {
   const stepStatus = getStepMissionStatus(getStepsForDay(stepLog, todayStr), ledger, todayStr);
   const streakFreezeStatus = getStreakFreezeStatus(checkInHistory, todayStr, ledger);
   const luckyStatus = getLuckyBoxStatus(ledger, todayStr, morningDone || isDailyCheckedInToday);
-  const routineStatus = getRoutineStatus(ledger, todayStr);
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -791,7 +757,7 @@ export default function App() {
           >
             <h2 className="sr-only">{TABS.find(tb => tb.id === activeTab)?.label}</h2>
 
-            {/* ☀️ 루틴: 미라클 모닝 인증 + 오늘의 출석체크 + 데일리 미션 (1차 출시 핵심) */}
+            {/* ☀️ 루틴: 미라클 모닝 인증 + 오늘의 출석체크 + 광고 보고 포인트 적립 (1차 출시 핵심) */}
             {activeTab === 'routine' && (
               <>
                 <MorningRoutine
@@ -808,12 +774,21 @@ export default function App() {
                   t={t}
                 />
 
+                {/* 광고 보고 포인트 적립 — 1차 출시에도 노출(웹은 5초 데모, 앱은 AdMob 보상형).
+                    2차(5탭)에서는 같은 카드를 리워드 탭에서 보여 주므로 여기서는 띄우지 않는다. */}
+                {!phase2 && (
+                  <AdMissionCard
+                    status={missionStatus}
+                    onWatch={() => startAdReward('mission')}
+                    busy={adBusy}
+                    demoMode={isDemoAdMode}
+                  />
+                )}
+
                 {/* 연속 기록 복구는 광고 보상 경로라 2차 오픈에서만 보인다 */}
                 {phase2 && (
                   <StreakRescue status={streakFreezeStatus} onRestore={handleRestoreStreak} busy={adBusy} />
                 )}
-
-                <RoutineMissionCard missions={routineStatus} onClaim={handleClaimRoutine} busy={adBusy} phase2={phase2} />
               </>
             )}
 
