@@ -105,7 +105,7 @@ export default function TouchAdModal({ open, status, onWatch, onClose, onGoWeekl
 
         <p id="touch-ad-modal-desc" style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
           보상형 광고를 끝까지 보면 <strong style={{ color: '#F472B6' }}>+{MISSION_REWARD_POINTS}P</strong> 가 적립됩니다.
-          오늘 남은 터치는 <strong>{remaining}/{status.limit}회</strong> 입니다.
+          오늘 남은 터치는 <strong>{remaining}회</strong> 입니다.
         </p>
 
         <button

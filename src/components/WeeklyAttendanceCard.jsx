@@ -1,5 +1,5 @@
 import React from 'react';
-import { CalendarDays, Gift, Lock, CheckCircle2, Tv } from 'lucide-react';
+import { CalendarDays, Gift, Lock, CheckCircle2, Circle, Tv } from 'lucide-react';
 import { WEEKLY_BONUS_POINTS } from '../lib/weeklyAttendance';
 
 /**
@@ -56,8 +56,12 @@ export default function WeeklyAttendanceCard({ board, onClaimBonus, busy, demoMo
           >
             <span style={{ fontSize: '0.64rem', fontWeight: 800, color: d.isToday ? '#A5B4FC' : 'var(--text-muted)' }}>{d.weekday}</span>
             <span style={{ fontSize: '0.92rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{d.dayNumber}</span>
-            <span aria-hidden="true" style={{ fontSize: '0.8rem', lineHeight: 1 }}>
-              {d.checked ? '✅' : d.isToday ? '⭕' : '·'}
+            <span aria-hidden="true" style={{ display: 'flex', alignItems: 'center', height: '14px' }}>
+              {d.checked
+                ? <CheckCircle2 size={13} color="#10B981" />
+                : d.isToday
+                  ? <Circle size={12} color="#A5B4FC" />
+                  : <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', lineHeight: 1 }}>·</span>}
             </span>
           </div>
         ))}

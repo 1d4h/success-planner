@@ -1,5 +1,5 @@
 import React from 'react';
-import { Star, Gift, Clock, ShieldCheck } from 'lucide-react';
+import { Star, Tv, Clock, ShieldCheck } from 'lucide-react';
 import { MISSION_REWARD_POINTS, DENY_MESSAGES, formatCooldown } from '../lib/adMissions';
 
 /**
@@ -55,13 +55,12 @@ export default function TouchAdCard({ status, onTouch, busy, demoMode }) {
               justifyContent: 'center',
               padding: '7px 0',
               borderRadius: '10px',
-              fontSize: '1.05rem',
               background: filled ? 'rgba(245, 158, 11, 0.18)' : 'rgba(255,255,255,0.05)',
               border: `1px solid ${filled ? 'rgba(245, 158, 11, 0.55)' : 'var(--border-color)'}`,
-              opacity: filled ? 1 : 0.6,
+              opacity: filled ? 1 : 0.65,
             }}
           >
-            {filled ? '⭐' : '☆'}
+            <Star size={18} color={filled ? '#FBBF24' : 'var(--text-muted)'} fill={filled ? '#FBBF24' : 'none'} />
           </span>
         ))}
       </div>
@@ -95,7 +94,7 @@ export default function TouchAdCard({ status, onTouch, busy, demoMode }) {
           opacity: disabled ? 0.6 : 1,
         }}
       >
-        <Gift size={15} aria-hidden="true" /> {status.canWatch ? '터치하고 포인트 받기' : status.reason === 'COOLDOWN' ? '잠시 후 다시 터치' : '오늘 터치 완료'}
+          <Tv size={15} aria-hidden="true" /> {status.canWatch ? '터치하고 포인트 받기' : status.reason === 'COOLDOWN' ? '잠시 후 다시 터치' : '오늘 터치 완료'}
       </button>
 
       {status.reason && <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', margin: 0 }}>{DENY_MESSAGES[status.reason]}</p>}

@@ -541,7 +541,7 @@ export default function App() {
         return {
           ok: true,
           points: r.points,
-          title: `🗓️ 7일 완주 보너스 +${r.points}P!`,
+          title: `7일 완주 보너스 +${r.points}P!`,
           message: '월~일 7일을 모두 채웠어요. 다음 주에도 이어가 보세요.',
         };
       },
