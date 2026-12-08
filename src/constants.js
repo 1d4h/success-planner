@@ -30,7 +30,7 @@ export const SUBSCRIPTION_PLANS = [
     badge: "기본",
     features: [
       "미라클 모닝 인증 & 오늘의 출석체크",
-      "광고 보고 포인트 적립 (하루 5회 · 회당 +10P)",
+      "오늘의 터치 3번 · 보상형 광고 보고 포인트 적립 (하루 3회 · 회당 +10P)",
       "포인트 1x 기본 적립 (체크인 +5P ~ +10P)"
     ],
     highlight: false,

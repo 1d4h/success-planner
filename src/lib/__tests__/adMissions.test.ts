@@ -38,7 +38,7 @@ describe('오늘의 광고 미션', () => {
   it(`하루 ${DAILY_AD_LIMIT}회를 초과하면 차단한다`, () => {
     const state = watchMany(DAILY_AD_LIMIT);
     const later = T0 + 10 * AD_COOLDOWN_MS;
-    expect(getMissionStatus(state, DAY, later)).toMatchObject({ used: 5, remaining: 0, canWatch: false, reason: 'DAILY_LIMIT' });
+    expect(getMissionStatus(state, DAY, later)).toMatchObject({ used: DAILY_AD_LIMIT, remaining: 0, canWatch: false, reason: 'DAILY_LIMIT' });
     const r = claimMissionReward(state, { dayKey: DAY, now: later, transactionId: tx(99), verification: OK });
     expect(r).toMatchObject({ ok: false, points: 0, reason: 'DAILY_LIMIT' });
     expect(r.state).toBe(state);

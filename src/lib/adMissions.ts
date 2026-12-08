@@ -5,7 +5,9 @@
 //    localStorage 는 사용자가 마음대로 수정할 수 있으므로 금전 가치가 있는 보상의
 //    최종 근거로 쓰면 안 된다.
 
-export const DAILY_AD_LIMIT = 5; // 광고 보고 포인트 적립 하루 최대 횟수
+// 하루 3번 터치 한도(NH멤버스 애드팟 '터치팟' 형태). 터치 1회 = 보상형 광고 1회 시청 완료.
+// ⛔ 광고/랜딩 클릭만으로 포인트를 주지 않는다(AdMob·쿠팡 파트너스 정책). 터치는 '광고를 볼 기회'일 뿐이다.
+export const DAILY_AD_LIMIT = 3; // 오늘의 터치 3번 = 광고 보고 포인트 적립 하루 최대 횟수
 export const AD_COOLDOWN_MS = 60_000; // 광고 보기 간 최소 간격(60초)
 export const MISSION_REWARD_POINTS = 10; // 광고 1회 보상 (가정값)
 export const CHECKIN_BONUS_POINTS = 20; // 체크인 직후 광고 보너스
@@ -49,7 +51,7 @@ export type DenyReason =
   | 'BONUS_DAILY_LIMIT';
 
 export const DENY_MESSAGES: Record<DenyReason, string> = {
-  DAILY_LIMIT: `오늘의 광고 보고 포인트 적립 ${DAILY_AD_LIMIT}회를 모두 마쳤어요. 내일 다시 도전하세요!`,
+  DAILY_LIMIT: `오늘의 터치 ${DAILY_AD_LIMIT}번을 모두 마쳤어요. 내일 다시 도전하세요!`,
   COOLDOWN: '다음 광고까지 잠시 기다려 주세요. (60초 쿨다운)',
   DUPLICATE_TRANSACTION: '이미 처리된 광고 보상입니다. 중복 적립은 되지 않아요.',
   INVALID_TRANSACTION: '광고 거래 정보가 올바르지 않아 적립하지 않았어요.',

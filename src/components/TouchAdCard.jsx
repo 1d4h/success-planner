@@ -1,0 +1,115 @@
+import React from 'react';
+import { Star, Gift, Clock, ShieldCheck } from 'lucide-react';
+import { MISSION_REWARD_POINTS, DENY_MESSAGES, formatCooldown } from '../lib/adMissions';
+
+/**
+ * ⭐ 오늘의 터치 3번 — 매일 3번 별을 터치해 추천 카드를 열고, 보상형 광고를 끝까지 본 경우에만
+ * 회당 +10P 를 적립한다. (NH멤버스 애드팟 '터치팟' 형태를 참고한 UI)
+ *
+ * ⛔ 정책상 지키는 선
+ *  - 별 터치·추천 카드 클릭·랜딩 페이지 이동에는 포인트를 주지 않는다.
+ *    (Google AdMob: 광고 클릭 유도·보상 금지 / 쿠팡 파트너스: 광고 시청·클릭 보상 제공 매체 등록 불가)
+ *  - 포인트는 보상형 광고 시청 완료 + 서버 검증을 통과했을 때만 지급한다.
+ */
+export default function TouchAdCard({ status, onTouch, busy, demoMode }) {
+  const disabled = !status.canWatch || busy;
+  const slots = Array.from({ length: status.limit }, (_, i) => i < status.used);
+
+  return (
+    <section
+      className="glass-card"
+      aria-labelledby="touch-ad-title"
+      style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px', borderColor: 'rgba(245, 158, 11, 0.35)' }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+        <h3 id="touch-ad-title" style={{ fontSize: '1rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <Star size={18} color="#F59E0B" aria-hidden="true" />
+          오늘의 터치 {status.limit}번
+          <span aria-hidden="true" style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--text-muted)' }}>
+            ({status.used}/{status.limit}회)
+          </span>
+        </h3>
+        <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#F472B6' }}>회당 +{MISSION_REWARD_POINTS}P</span>
+      </div>
+
+      <p style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.45 }}>
+        별을 터치하면 오늘의 추천 카드가 열려요. 카드에서 <strong style={{ color: '#E5E7EB' }}>보상형 광고를 끝까지 보면</strong> 포인트가 적립됩니다.
+      </p>
+
+      <div
+        role="progressbar"
+        aria-label={`오늘의 터치 ${status.limit}번 중 ${status.used}회 적립`}
+        aria-valuemin={0}
+        aria-valuemax={status.limit}
+        aria-valuenow={status.used}
+        style={{ display: 'flex', gap: '8px' }}
+      >
+        {slots.map((filled, i) => (
+          <span
+            key={i}
+            aria-hidden="true"
+            style={{
+              flex: 1,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '7px 0',
+              borderRadius: '10px',
+              fontSize: '1.05rem',
+              background: filled ? 'rgba(245, 158, 11, 0.18)' : 'rgba(255,255,255,0.05)',
+              border: `1px solid ${filled ? 'rgba(245, 158, 11, 0.55)' : 'var(--border-color)'}`,
+              opacity: filled ? 1 : 0.6,
+            }}
+          >
+            {filled ? '⭐' : '☆'}
+          </span>
+        ))}
+      </div>
+
+      <dl style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 10px', fontSize: '0.73rem', color: 'var(--text-secondary)', margin: 0 }}>
+        <dt>남은 터치</dt>
+        <dd style={{ margin: 0 }}>{status.remaining}회</dd>
+        <dt>다음 터치</dt>
+        <dd style={{ margin: 0 }} aria-live="polite">
+          {status.reason === 'DAILY_LIMIT'
+            ? '내일 다시 가능'
+            : status.cooldownRemainingMs > 0
+              ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#F59E0B' }}><Clock size={12} aria-hidden="true" />{formatCooldown(status.cooldownRemainingMs)} 남음</span>
+              : '지금 가능'}
+        </dd>
+      </dl>
+
+      <button
+        type="button"
+        className="glass-button"
+        onClick={onTouch}
+        disabled={disabled}
+        style={{
+          padding: '10px 12px',
+          fontSize: '0.84rem',
+          fontWeight: 800,
+          background: disabled ? 'rgba(255,255,255,0.05)' : 'linear-gradient(135deg, #F59E0B, #EC4899)',
+          border: 'none',
+          color: '#FFFFFF',
+          cursor: disabled ? 'not-allowed' : 'pointer',
+          opacity: disabled ? 0.6 : 1,
+        }}
+      >
+        <Gift size={15} aria-hidden="true" /> {status.canWatch ? '터치하고 포인트 받기' : status.reason === 'COOLDOWN' ? '잠시 후 다시 터치' : '오늘 터치 완료'}
+      </button>
+
+      {status.reason && <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', margin: 0 }}>{DENY_MESSAGES[status.reason]}</p>}
+
+      <p style={{ fontSize: '0.66rem', color: 'var(--text-muted)', margin: 0, display: 'flex', alignItems: 'flex-start', gap: '5px', lineHeight: 1.4 }}>
+        <ShieldCheck size={12} color="#10B981" aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
+        추천 카드·랜딩 클릭은 포인트와 무관합니다. 포인트는 보상형 광고 시청 완료 시에만 지급됩니다.
+      </p>
+
+      {demoMode && (
+        <p style={{ fontSize: '0.66rem', color: '#F59E0B', margin: 0 }}>
+          ⚠️ 데모 모드: 웹에서는 시뮬레이션 광고이며 서버 검증 없이 이 기기에만 적립됩니다.
+        </p>
+      )}
+    </section>
+  );
+}
