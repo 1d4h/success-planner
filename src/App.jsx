@@ -397,7 +397,7 @@ export default function App() {
     showToast(`${t.dailyCheckInDoneToast} +${claim.points}P`);
   };
 
-  // 광고 시청 → 검증 → 적립. 보상은 플랜 배수와 무관한 고정 포인트.
+  // 광고 시청 → 검증 → 적립. 보상은 플랜 배수와 무관하다(터치 3번은 1~50P 가중치 랜덤).
   const startAdReward = async (kind, checkedIn = false) => {
     if (adModal) return;
     const result = await runRewardFlow({
@@ -844,7 +844,7 @@ export default function App() {
                   demoMode={isDemoAdMode}
                 />
 
-                {/* ⭐ 오늘의 터치 3번 — 추천 카드 → 보상형 광고 시청 완료 시에만 +10P
+                {/* ⭐ 오늘의 터치 3번 — 추천 카드 → 보상형 광고 시청 완료 시에만 1~50P 랜덤 적립
                     (클릭·랜딩 이동 보상 없음: AdMob·쿠팡 파트너스 정책 준수)
                     2차(5탭)에서는 같은 오늘 횟수를 리워드 탭 카드로 보여 주므로 여기서는 띄우지 않는다. */}
                 {!phase2 && (

@@ -259,16 +259,18 @@ describe('오늘의 터치 3번 — 터치 → 추천 카드 → 보상형 광�
   const dialogButton = (label) => [...container.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent.includes(label));
   const points = () => JSON.parse(localStorage.getItem('sp_user') || '{}').points;
 
-  it('루틴 탭 카드에 오늘 회차(0/3)와 「터치하고 포인트 받기」 버튼이 보인다', async () => {
+  it('루틴 탭 카드에 오늘 회차(0/3)와 「터치하고 1~50P 받기」 버튼·보상 범위가 보인다', async () => {
     await renderApp('#routine');
     expect(text()).toContain('오늘의 터치 3번');
     expect(text()).toContain('(0/3회)');
-    expect(findButton('터치하고 포인트 받기')).toBeDefined();
+    expect(text()).toContain('회당 최대 +50P');
+    expect(text()).toContain('1~50P 랜덤');
+    expect(findButton('터치하고 1~50P 받기')).toBeDefined();
   });
 
   it('터치하면 추천 카드 모달이 열리고, 카드 클릭은 포인트와 무관하다고 알린다', async () => {
     await renderApp('#routine');
-    await act(async () => findButton('터치하고 포인트 받기').click());
+    await act(async () => findButton('터치하고 1~50P 받기').click());
     const dialog = container.querySelector('[role="dialog"]');
     expect(dialog).not.toBeNull();
     expect(dialog.textContent).toContain('오늘의 추천 카드');
@@ -281,14 +283,14 @@ describe('오늘의 터치 3번 — 터치 → 추천 카드 → 보상형 광�
     expect(text()).toContain('(0/3회)');
   });
 
-  it('광고(웹 5초 데모)를 끝까지 보면 +10P 적립되고 회차가 늘어난다', async () => {
+  it('광고(웹 5초 데모)를 끝까지 보면 1~50P가 랜덤 적립되고 회차가 늘어난다', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(new Date(2026, 11, 8, 14, 0, 0));
     try {
       await renderApp('#routine');
       const before = points();
-      await act(async () => findButton('터치하고 포인트 받기').click());
-      await act(async () => dialogButton('광고 보고 +10P 받기').click());
+      await act(async () => findButton('터치하고 1~50P 받기').click());
+      await act(async () => dialogButton('광고 보고 1~50P 받기').click());
       // 웹에서는 실제 광고 대신 5초 카운트다운 데모 모달이 열린다
       expect(container.querySelector('[role="dialog"]')).not.toBeNull();
       expect(container.textContent).toContain('테스트 · 시뮬레이션');
@@ -298,8 +300,14 @@ describe('오늘의 터치 3번 — 터치 → 추천 카드 → 보상형 광�
       await act(async () => dialogButton('보상 받기').click());
       await act(async () => {});
 
-      expect(points()).toBe(before + 10);
-      expect(container.textContent).toContain('+10P 적립 완료');
+      const gained = points() - before;
+      expect(gained).toBeGreaterThanOrEqual(1);
+      expect(gained).toBeLessThanOrEqual(50);
+      // 결과 모달은 실제 당첨 포인트를 그대로 보여 준다
+      expect(container.textContent).toContain(`+${gained}P 적립 완료`);
+      // 기록(원장)에도 같은 값이 남는다
+      const views = JSON.parse(localStorage.getItem('sp_ad_missions')).days['2026-12-08'].missionViews;
+      expect(views[views.length - 1].points).toBe(gained);
       await act(async () => dialogButton('확인').click());
       expect(text()).toContain('(1/3회)');
     } finally {
@@ -313,8 +321,8 @@ describe('오늘의 터치 3번 — 터치 → 추천 카드 → 보상형 광�
     try {
       await renderApp('#routine');
       const before = points();
-      await act(async () => findButton('터치하고 포인트 받기').click());
-      await act(async () => dialogButton('광고 보고 +10P 받기').click());
+      await act(async () => findButton('터치하고 1~50P 받기').click());
+      await act(async () => dialogButton('광고 보고 1~50P 받기').click());
       await act(async () => dialogButton('닫기 (보상 없음)').click());
       await act(async () => {});
       expect(points()).toBe(before);

@@ -1,15 +1,17 @@
 import React from 'react';
 import { Star, Tv, Clock, ShieldCheck } from 'lucide-react';
-import { MISSION_REWARD_POINTS, DENY_MESSAGES, formatCooldown } from '../lib/adMissions';
+import { MISSION_REWARD_MAX, MISSION_REWARD_MIN, DENY_MESSAGES, formatCooldown } from '../lib/adMissions';
 
 /**
  * ⭐ 오늘의 터치 3번 — 매일 3번 별을 터치해 추천 카드를 열고, 보상형 광고를 끝까지 본 경우에만
- * 회당 +10P 를 적립한다. (NH멤버스 애드팟 '터치팟' 형태를 참고한 UI)
+ * 회당 1~50P 를 가중치 랜덤으로 적립한다(1~10P 80% / 11~30P 10% / 31~40P 7% / 41~50P 3%).
+ * (NH멤버스 애드팟 '터치팟' 형태를 참고한 UI)
  *
  * ⛔ 정책상 지키는 선
  *  - 별 터치·추천 카드 클릭·랜딩 페이지 이동에는 포인트를 주지 않는다.
  *    (Google AdMob: 광고 클릭 유도·보상 금지 / 쿠팡 파트너스: 광고 시청·클릭 보상 제공 매체 등록 불가)
  *  - 포인트는 보상형 광고 시청 완료 + 서버 검증을 통과했을 때만 지급한다.
+ *  - 게재 전에 보상 범위(1~50P, 회당 최대 +50P)를 명확히 고지한다(AdMob 사전 고지 의무).
  */
 export default function TouchAdCard({ status, onTouch, busy, demoMode }) {
   const disabled = !status.canWatch || busy;
@@ -21,19 +23,23 @@ export default function TouchAdCard({ status, onTouch, busy, demoMode }) {
       aria-labelledby="touch-ad-title"
       style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px', borderColor: 'rgba(245, 158, 11, 0.35)' }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-        <h3 id="touch-ad-title" style={{ fontSize: '1rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+        <h3 id="touch-ad-title" style={{ fontSize: '1rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px', margin: 0, flexWrap: 'wrap' }}>
           <Star size={18} color="#F59E0B" aria-hidden="true" />
           오늘의 터치 {status.limit}번
           <span aria-hidden="true" style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--text-muted)' }}>
             ({status.used}/{status.limit}회)
           </span>
         </h3>
-        <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#F472B6' }}>회당 +{MISSION_REWARD_POINTS}P</span>
+        <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end', gap: '1px', lineHeight: 1.25 }}>
+          <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#F472B6' }}>회당 최대 +{MISSION_REWARD_MAX}P</span>
+          <span style={{ fontSize: '0.61rem', fontWeight: 700, color: 'var(--text-muted)' }}>({MISSION_REWARD_MIN}~{MISSION_REWARD_MAX}P 랜덤)</span>
+        </span>
       </div>
 
       <p style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.45 }}>
-        별을 터치하면 오늘의 추천 카드가 열려요. 카드에서 <strong style={{ color: '#E5E7EB' }}>보상형 광고를 끝까지 보면</strong> 포인트가 적립됩니다.
+        별을 터치하면 오늘의 추천 카드가 열려요. 카드에서 <strong style={{ color: '#E5E7EB' }}>보상형 광고를 끝까지 보면</strong>{' '}
+        <strong style={{ color: '#F472B6' }}>{MISSION_REWARD_MIN}~{MISSION_REWARD_MAX}P</strong>가 랜덤 적립됩니다.
       </p>
 
       <div
@@ -94,7 +100,7 @@ export default function TouchAdCard({ status, onTouch, busy, demoMode }) {
           opacity: disabled ? 0.6 : 1,
         }}
       >
-          <Tv size={15} aria-hidden="true" /> {status.canWatch ? '터치하고 포인트 받기' : status.reason === 'COOLDOWN' ? '잠시 후 다시 터치' : '오늘 터치 완료'}
+          <Tv size={15} aria-hidden="true" /> {status.canWatch ? `터치하고 ${MISSION_REWARD_MIN}~${MISSION_REWARD_MAX}P 받기` : status.reason === 'COOLDOWN' ? '잠시 후 다시 터치' : '오늘 터치 완료'}
       </button>
 
       {status.reason && <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', margin: 0 }}>{DENY_MESSAGES[status.reason]}</p>}

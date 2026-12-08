@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Star, Tv, X, ShieldCheck, ExternalLink, Sparkles } from 'lucide-react';
-import { MISSION_REWARD_POINTS } from '../lib/adMissions';
+import { MISSION_REWARD_BANDS, MISSION_REWARD_MAX, MISSION_REWARD_MIN } from '../lib/adMissions';
 
 /**
  * ⭐ 터치 → 추천 카드 모달
@@ -103,10 +103,16 @@ export default function TouchAdModal({ open, status, onWatch, onClose, onGoWeekl
           <span style={{ fontSize: '0.64rem', color: 'var(--text-muted)' }}>카드를 눌러 이동해도 포인트는 적립되지 않아요.</span>
         </article>
 
-        <p id="touch-ad-modal-desc" style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
-          보상형 광고를 끝까지 보면 <strong style={{ color: '#F472B6' }}>+{MISSION_REWARD_POINTS}P</strong> 가 적립됩니다.
-          오늘 남은 터치는 <strong>{remaining}회</strong> 입니다.
-        </p>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+          <p id="touch-ad-modal-desc" style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
+            보상형 광고를 끝까지 보면 <strong style={{ color: '#F472B6' }}>회당 최대 +{MISSION_REWARD_MAX}P</strong>
+            {' '}(<strong style={{ color: '#F472B6' }}>{MISSION_REWARD_MIN}~{MISSION_REWARD_MAX}P 랜덤</strong>)가 적립됩니다.
+            오늘 남은 터치는 <strong>{remaining}회</strong> 입니다.
+          </p>
+          <p style={{ fontSize: '0.66rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.45 }}>
+            적립 확률: {MISSION_REWARD_BANDS.map((b) => `${b.min}~${b.max}P ${b.weightPct}%`).join(' · ')}
+          </p>
+        </div>
 
         <button
           ref={primaryRef}
@@ -123,7 +129,7 @@ export default function TouchAdModal({ open, status, onWatch, onClose, onGoWeekl
             opacity: busy || !status.canWatch ? 0.6 : 1,
           }}
         >
-          <Tv size={15} aria-hidden="true" /> 광고 보고 +{MISSION_REWARD_POINTS}P 받기
+          <Tv size={15} aria-hidden="true" /> 광고 보고 {MISSION_REWARD_MIN}~{MISSION_REWARD_MAX}P 받기
         </button>
 
         <p style={{ fontSize: '0.66rem', color: 'var(--text-muted)', margin: 0, display: 'flex', alignItems: 'flex-start', gap: '5px', lineHeight: 1.45 }}>

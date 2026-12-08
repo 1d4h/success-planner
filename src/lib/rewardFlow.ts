@@ -67,7 +67,7 @@ export async function runRewardFlow(deps: RewardFlowDeps): Promise<RewardFlowRes
     ok: true,
     points: claim.points,
     state: claim.state,
-    message: deps.kind === 'mission' ? '광고 보고 포인트가 적립되었어요.' : '체크인 광고 보너스가 적립되었어요.',
+    message: deps.kind === 'mission' ? `이번 광고에서 +${claim.points}P가 적립되어 보유 포인트에 더해졌어요.` : '체크인 광고 보너스가 적립되었어요.',
     demoWarning: verification.mode === 'local-demo' ? LOCAL_DEMO_WARNING : undefined,
   };
 }
