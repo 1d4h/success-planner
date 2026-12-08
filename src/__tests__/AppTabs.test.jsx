@@ -38,25 +38,32 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-describe('기능별 탭 UX', () => {
-  it('5개 탭이 tablist 로 렌더링되고 기본은 루틴 탭(aria-selected)', async () => {
+describe('1차 출시 탭 구성 (실제 동작하는 핵심 기능만)', () => {
+  it('탭은 루틴·목표/기록 2개이고 기본은 루틴 탭(aria-selected)', async () => {
     await renderApp();
     expect(container.querySelector('[role="tablist"]')).not.toBeNull();
-    expect(tabs().map((t) => t.textContent)).toEqual(['☀️루틴', '👟만보기', '🎯목표·기록', '🎁리워드', '💎멤버십']);
+    expect(tabs().map((t) => t.textContent)).toEqual(['☀️루틴', '🎯목표·기록']);
     expect(tab('루틴').getAttribute('aria-selected')).toBe('true');
     expect(tabs().filter((t) => t.getAttribute('aria-selected') === 'true')).toHaveLength(1);
     expect(tab('루틴').tabIndex).toBe(0);
-    expect(tab('만보기').tabIndex).toBe(-1);
+    expect(tab('목표·기록').tabIndex).toBe(-1);
     expect(panel().getAttribute('aria-labelledby')).toBe('tab-routine');
+  });
+
+  it('만보기·리워드·멤버십 탭은 숨겨져 있다', async () => {
+    await renderApp();
+    for (const hidden of ['만보기', '리워드', '멤버십']) {
+      expect(tab(hidden)).toBeUndefined();
+    }
   });
 
   it('클릭으로 탭 전환 시 aria-selected·패널·URL 해시가 바뀐다', async () => {
     await renderApp();
-    await act(async () => tab('만보기').click());
-    expect(tab('만보기').getAttribute('aria-selected')).toBe('true');
+    await act(async () => tab('목표·기록').click());
+    expect(tab('목표·기록').getAttribute('aria-selected')).toBe('true');
     expect(tab('루틴').getAttribute('aria-selected')).toBe('false');
-    expect(panel().id).toBe('panel-steps');
-    expect(window.location.hash).toBe('#steps');
+    expect(panel().id).toBe('panel-goals');
+    expect(window.location.hash).toBe('#goals');
   });
 
   it('키보드 화살표·Home·End 로 탭 이동하며 포커스도 따라간다', async () => {
@@ -64,25 +71,28 @@ describe('기능별 탭 UX', () => {
     const list = container.querySelector('[role="tablist"]');
     tab('루틴').focus();
     await act(async () => list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })));
-    expect(tab('만보기').getAttribute('aria-selected')).toBe('true');
-    expect(document.activeElement).toBe(tab('만보기'));
+    expect(tab('목표·기록').getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(tab('목표·기록'));
     await act(async () => list.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })));
-    expect(tab('멤버십').getAttribute('aria-selected')).toBe('true');
+    expect(tab('목표·기록').getAttribute('aria-selected')).toBe('true');
     await act(async () => list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })));
     expect(tab('루틴').getAttribute('aria-selected')).toBe('true');
     expect(window.location.hash).toBe('#routine');
   });
 
-  it('URL 해시로 탭 복원 (#rewards, 예전 #pricing·#evening 호환)', async () => {
-    await renderApp('#rewards');
-    expect(tab('리워드').getAttribute('aria-selected')).toBe('true');
+  it('URL 해시로 탭 복원하고, 숨긴 탭 해시는 루틴으로 되돌린다', async () => {
+    await renderApp('#goals');
+    expect(tab('목표·기록').getAttribute('aria-selected')).toBe('true');
     await act(async () => root.unmount());
     container.remove();
 
-    await renderApp('#pricing');
-    expect(tab('멤버십').getAttribute('aria-selected')).toBe('true');
-    await act(async () => root.unmount());
-    container.remove();
+    // 2차 탭 해시(#rewards·#pricing·#steps·#store)는 1차 빌드에 화면이 없으므로 기본 탭으로
+    for (const hash of ['#rewards', '#pricing', '#steps', '#store']) {
+      await renderApp(hash);
+      expect(tab('루틴').getAttribute('aria-selected')).toBe('true');
+      await act(async () => root.unmount());
+      container.remove();
+    }
 
     await renderApp('#evening');
     expect(tab('루틴').getAttribute('aria-selected')).toBe('true');
@@ -109,35 +119,35 @@ describe('기능별 탭 UX', () => {
     expect(text()).not.toContain('이브닝');
     expect(text()).not.toContain('오늘의 만보기 미션');
 
-    await act(async () => tab('만보기').click());
-    expect(text()).toContain('오늘의 만보기 미션');
-    expect(text()).toContain('10,000걸음');
-    expect(text()).toContain('+100걸음');
-
     await act(async () => tab('목표·기록').click());
     expect(container.querySelector('#goal-tree-title')).not.toBeNull();
     expect(container.querySelector('#habit-calendar-title')).not.toBeNull();
     expect(text()).not.toContain('오늘의 광고 미션');
-
-    await act(async () => tab('리워드').click());
-    expect(text()).toContain('오늘의 광고 미션');
-    expect(text()).toContain('오늘의 행운 상자');
-    expect(text()).toContain('친구 초대');
-    expect(text()).toContain('기프티쇼');
-    expect(text()).not.toContain('오늘의 만보기 미션');
-
-    await act(async () => tab('멤버십').click());
-    expect(text()).toContain('내 멤버십');
-    expect(text()).toContain('서버 검증 대기중');
-    expect(text()).toMatch(/PRO|Pro/);
   });
 
-  it('헤더 포인트 배지는 버튼이며 리워드 탭으로 이동', async () => {
+  it('1차 화면에는 미구현 리워드·멤버십·만보기·광고 문구가 남아 있지 않다', async () => {
+    await renderApp('#routine');
+    const body = container.textContent;
+    for (const gone of [
+      '테스트 시뮬레이터', '오늘의 만보기 미션', '오늘의 광고 미션', '광고 보고', '보상형 광고',
+      '기프티쇼', '친구 초대', '행운 상자', '내 멤버십', 'Starter (무료)', 'Pro (프로)',
+      '서버 검증 대기중', '결제 승인 서버', '데모 모드', 'KT Giftishow',
+    ]) {
+      expect(body).not.toContain(gone);
+    }
+    await act(async () => tab('목표·기록').click());
+    expect(container.textContent).not.toContain('광고');
+    expect(container.textContent).not.toContain('멤버십');
+  });
+
+  it('헤더 포인트 배지는 리워드 탭이 없으므로 이동 버튼이 아니라 보유 포인트 표시다', async () => {
     await renderApp();
-    const badge = container.querySelector('header button[aria-label*="리워드 탭으로 이동"]');
+    const badge = container.querySelector('header .app-points');
     expect(badge).not.toBeNull();
-    await act(async () => badge.click());
-    expect(tab('리워드').getAttribute('aria-selected')).toBe('true');
+    expect(badge.tagName).not.toBe('BUTTON');
+    expect(badge.getAttribute('aria-label')).toContain('보유 포인트');
+    // 플랜 배지(PRO/MASTER)도 1차에는 없다
+    expect(container.querySelector('header .app-plan')).toBeNull();
   });
 });
 
@@ -237,107 +247,63 @@ describe('출석체크 · 미라클모닝 분리 적립', () => {
   });
 });
 
-describe('멤버십 요금제 문구', () => {
-  it('현재 구조(배너 광고 없음 · 보상형 광고 중심)에 맞는 문구만 보여준다', async () => {
-    await renderApp('#membership');
-    const body = panel().textContent;
-    expect(body).toContain('Starter (무료)');
-    expect(body).toContain('Pro (프로)');
-    expect(body).toContain('Master (마스터)');
-
-    // 배너 광고를 전제로 한 옛 문구는 남아 있지 않다.
-    expect(body).not.toContain('배너 광고 숨김');
-    expect(body).not.toContain('기본 광고 노출');
-    expect(body).not.toContain('하단 및 사이드바');
-    expect(body).not.toContain('광고 50%');
-    expect(body).not.toContain('Ad-Free');
-    expect(body).not.toMatch(/광고\s*100%/);
-
-    // 광고 모델은 '원할 때 시청하는 보상형 광고'로 안내한다.
-    expect(body).toContain('보상형 광고');
-  });
-});
-
-describe('스폰서 광고 배너 제거', () => {
-  it('어느 탭에서도 가짜 스폰서 광고 배너가 보이지 않는다', async () => {
-    await renderApp('#routine');
-    expect(container.textContent).not.toContain('스폰서 광고');
-    expect(container.textContent).not.toContain('SPONSORED AD');
-    expect(container.textContent).not.toContain('하루 10분 영어 습관');
-    expect(container.textContent).not.toContain('커피 무료 쿠폰');
-    expect(container.textContent).not.toContain('Remove all ads');
-
-    for (const label of ['만보기', '목표·기록', '리워드', '멤버십']) {
-      await act(async () => tab(label).click());
-      expect(container.textContent).not.toContain('스폰서');
-      expect(container.textContent).not.toContain('SPONSORED');
-    }
-  });
-
-  it('보상형 광고 시청(+P) 모듈은 그대로 남아 있다', async () => {
-    await renderApp('#rewards');
-    expect(text()).toContain('오늘의 광고 미션');
-    await act(async () => tab('만보기').click());
-    expect(text()).toContain('광고 보고 2배로 받기');
-  });
-});
-
-describe('초간단 미션 — 인증 + 광고 시청 후에만 리워드', () => {
+describe('초간단 미션 — 1차 출시는 광고·포인트 없이 완료 인증만', () => {
   const missionRow = (label) => [...panel().querySelectorAll('li')].find((li) => li.textContent.includes(label));
   const missionButton = (label) => [...(missionRow(label)?.querySelectorAll('button') ?? [])];
   const points = () => JSON.parse(localStorage.getItem('sp_user') || '{}').points;
-  const resultModal = () => container.querySelector('[role="dialog"]');
 
-  it('미션마다 버튼이 하나뿐이고 "인증·광고 보고 +15P" 로 안내한다', async () => {
+  it('미션마다 버튼이 하나뿐이고 "완료 인증"으로 안내한다(광고·포인트 문구 없음)', async () => {
     await renderApp('#routine');
     const water = missionButton('물 한 잔 마시기');
     expect(water).toHaveLength(1);
-    expect(water[0].textContent).toContain('인증·광고 보고 +15P');
-    expect(text()).not.toContain('했어요 +5P');
+    expect(water[0].textContent.trim()).toContain('완료 인증');
+    expect(text()).not.toContain('+15P');
+    expect(text()).not.toContain('광고');
     expect(missionButton('3분 스트레칭')).toHaveLength(1);
   });
 
-  it('광고를 끝까지 보고 보상을 받아야만 +15P 적립', async () => {
+  it('완료 인증을 누르면 포인트 없이 완료로 표시되고, 다시 누를 수 없다', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       await renderApp('#routine');
       const before = points();
       await act(async () => missionButton('물 한 잔 마시기')[0].click());
-
-      // 광고 모달이 열리고, 아직 적립 전
-      expect(container.textContent).toContain('보상형 광고 시청');
-      expect(points()).toBe(before);
-
-      await act(async () => { vi.advanceTimersByTime(5200); });
-      const claimBtn = [...container.querySelectorAll('button')].find((b) => b.textContent.includes('보상 받기'));
-      expect(claimBtn).toBeTruthy();
-      expect(claimBtn.disabled).toBe(false);
-      await act(async () => claimBtn.click());
       await act(async () => {});
 
-      expect(points()).toBe(before + 15);
-      expect(text()).toContain('완료 +15P');
+      expect(points()).toBe(before);
+      expect(missionRow('물 한 잔 마시기').textContent).toContain('완료');
+      // 광고 모달(시뮬레이터)은 열리지 않는다
+      expect(container.querySelector('[role="dialog"]')).toBeNull();
+      expect(missionButton('물 한 잔 마시기')).toHaveLength(0);
+      // 다른 미션은 그대로 남아 있다
+      expect(missionButton('3분 스트레칭')).toHaveLength(1);
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it('광고를 닫으면 포인트가 지급되지 않고 미션은 다시 도전할 수 있다', async () => {
-    await renderApp('#routine');
-    const before = points();
-    await act(async () => missionButton('3분 스트레칭')[0].click());
-    const cancel = [...resultModal().querySelectorAll('button')].find((b) => b.textContent.includes('닫기'));
-    await act(async () => cancel.click());
-    await act(async () => {});
+  it('완료 표시는 저장되어 다시 열어도 유지되고, 다음 날에는 다시 도전할 수 있다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date(2026, 11, 8, 14, 0, 0));
+    try {
+      await renderApp('#routine');
+      await act(async () => missionButton('3분 스트레칭')[0].click());
+      await act(async () => {});
+      const ledger = JSON.parse(localStorage.getItem('sp_reward_ledger'));
+      expect(ledger.claims['routine-2026-12-08-stretch']).toBeTruthy();
+      expect(ledger.claims['routine-2026-12-08-stretch'].points).toBe(0);
 
-    expect(points()).toBe(before);
-    expect(container.textContent).toContain('광고를 끝까지 시청하지 않아 보상이 지급되지 않았어요.');
-    await act(async () => {
-      [...container.querySelectorAll('button')].find((b) => b.textContent.trim() === '확인')?.click();
-    });
-    expect(missionButton('3분 스트레칭')[0].textContent).toContain('인증·광고 보고 +15P');
+      await act(async () => root.unmount());
+      container.remove();
+      vi.setSystemTime(new Date(2026, 11, 9, 9, 0, 0));
+      await renderApp('#routine');
+      expect(missionButton('3분 스트레칭')).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
+
 describe('출석체크는 루틴 탭 한 곳에만 (목표·기록 탭 중복 제거)', () => {
   const findButton = (label) => [...panel().querySelectorAll('button')].find((b) => b.textContent.includes(label));
   const routine = () => JSON.parse(localStorage.getItem('sp_routine_data') || '{}');
@@ -395,7 +361,6 @@ describe('출석체크는 루틴 탭 한 곳에만 (목표·기록 탭 중복 �
 describe('미라클 모닝 단일화 (이브닝 탭·전환 토글 제거)', () => {
   const findButton = (label) => [...panel().querySelectorAll('button')].find((b) => b.textContent.includes(label));
   const routine = () => JSON.parse(localStorage.getItem('sp_routine_data') || '{}');
-  const points = () => JSON.parse(localStorage.getItem('sp_user') || '{}').points;
 
   it('루틴 탭에 모닝/이브닝 전환 토글이 없고 미라클 모닝·출석체크만 남는다', async () => {
     await renderApp('#routine');
@@ -444,21 +409,65 @@ describe('미라클 모닝 단일화 (이브닝 탭·전환 토글 제거)', () 
     expect(routine().gratitudeEntries).toEqual(['첫 번째 감사', '두 번째 감사', '세 번째 감사']);
     expect(routine().lastEveningCheckIn).toBe('2026-12-01');
   });
+});
 
-  it('출석체크만 해도 행운 상자가 열린다(이브닝 체크인 조건 제거)', async () => {
+describe('내 데이터 초기화 (로컬 기록 초기화)', () => {
+  const footerButton = (label) => [...container.querySelectorAll('button')].find((b) => b.textContent.includes(label));
+  const resetSection = () => container.querySelector('[aria-labelledby="data-reset-title"]');
+
+  it('푸터의 내 기록 관리에 초기화 버튼이 있고, 확인 모달을 거쳐야만 실행된다', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    vi.setSystemTime(new Date(2026, 11, 1, 14, 0, 0));
+    vi.setSystemTime(new Date(2026, 11, 8, 14, 0, 0));
     try {
+      localStorage.setItem('sp_user', JSON.stringify({ name: '진웅', email: 'a@b.c', points: 120, plan: 'free', isLoggedIn: true }));
+      localStorage.setItem('sp_routine_data', JSON.stringify({ wakeTime: '06:30', checkInHistory: ['2026-12-07', '2026-12-08'], streak: 2, lastDailyCheckIn: '2026-12-08' }));
+      localStorage.setItem('sp_goals_tree', JSON.stringify([{ id: 'y1', title: '연간 목표', children: [] }]));
       await renderApp('#routine');
-      await act(async () => findButton('출석 +5P').click());
-      expect(points()).toBeGreaterThan(0);
-      await act(async () => tab('리워드').click());
-      expect(text()).toContain('오늘의 행운 상자');
-      // NOT_CHECKED_IN 안내가 아니라 무료 상자를 열 수 있는 상태
-      expect(text()).not.toContain('미라클 모닝 인증 또는 오늘의 출석체크를 완료하면');
-      expect(findButton('무료로 열기')?.disabled ?? false).toBe(false);
+
+      expect(resetSection()).not.toBeNull();
+      const openBtn = footerButton('로컬 기록 초기화');
+      expect(openBtn).toBeDefined();
+      await act(async () => openBtn.click());
+
+      // 확인 모달이 열리고, 취소하면 아무것도 지워지지 않는다
+      const dialog = container.querySelector('[role="dialog"]');
+      expect(dialog).not.toBeNull();
+      expect(dialog.getAttribute('aria-modal')).toBe('true');
+      expect(dialog.textContent).toContain('되돌릴 수 없습니다');
+      await act(async () => footerButton('취소').click());
+      expect(container.querySelector('[role="dialog"]')).toBeNull();
+      expect(JSON.parse(localStorage.getItem('sp_routine_data')).streak).toBe(2);
+
+      // 초기화를 확인하면 이 기기의 기록이 모두 지워지고 첫 실행 상태가 된다
+      await act(async () => footerButton('로컬 기록 초기화').click());
+      const confirmBtn = [...container.querySelector('[role="dialog"]').querySelectorAll('button')]
+        .find((b) => b.textContent.trim() === '초기화');
+      await act(async () => confirmBtn.click());
+      await act(async () => {});
+
+      const user = JSON.parse(localStorage.getItem('sp_user'));
+      const routine = JSON.parse(localStorage.getItem('sp_routine_data'));
+      const goals = JSON.parse(localStorage.getItem('sp_goals_tree'));
+      expect(user.points).toBe(0);
+      expect(user.name).toBe('성공 러너');
+      expect(routine.streak).toBe(0);
+      expect(routine.checkInHistory).toEqual([]);
+      expect(goals).toEqual([]);
+      // 화면도 첫 상태(포인트 0P)로 다시 그려진다
+      expect(panel().textContent).toContain('미라클모닝 인증');
+      expect(container.querySelector('header .app-points').textContent).toContain('0 P');
+      expect(container.querySelector('[role="dialog"]')).toBeNull();
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('목표·기록 탭에서도, 앱을 다시 열어도 초기화 버튼에 닿을 수 있다', async () => {
+    await renderApp('#goals');
+    expect(container.querySelector('[aria-labelledby="data-reset-title"]')).not.toBeNull();
+    await act(async () => root.unmount());
+    container.remove();
+    await renderApp('#routine');
+    expect(container.querySelector('[aria-labelledby="data-reset-title"]')).not.toBeNull();
   });
 });

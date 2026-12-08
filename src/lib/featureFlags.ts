@@ -1,0 +1,19 @@
+// 1차 출시(Google Play 심사) 범위 플래그.
+//
+// 1차 출시는 실제로 동작하는 핵심 기능(루틴 = 미라클 모닝 인증·출석체크·데일리 미션, 목표·기록)만 연다.
+// 아래 기능은 코드를 지우지 않고 이 플래그 하나로 함께 숨긴다. 2차 오픈 때 빌드 환경변수만 켜면 그대로 돌아온다.
+//   · 만보기  — TWA 에서 걸음 센서에 접근할 수 없어 +100/+500/+1,000 '테스트 시뮬레이터'만 노출된다
+//   · 리워드  — 보상형 광고(AdMob)가 TWA 에서 재생되지 않고, 기프티콘 발급 계약·보상 서버도 아직 없다
+//   · 멤버십  — 토스 결제는 Play 결제 정책상 단독 사용이 안 되고, 승인 서버가 없다
+//
+// 켜는 방법: 빌드/배포 환경변수 `VITE_ENABLE_PHASE2_COMMERCE=true`
+// (Vite 는 VITE_ 접두사 값만 클라이언트 번들에 넣는다. 값이 없거나 다른 문자열이면 1차 출시 범위로 동작한다.)
+export function isPhase2CommerceEnabled(): boolean {
+  try {
+    return import.meta.env?.VITE_ENABLE_PHASE2_COMMERCE === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export const ENABLE_PHASE2_COMMERCE: boolean = isPhase2CommerceEnabled();

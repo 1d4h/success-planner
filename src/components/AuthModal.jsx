@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { UserCheck, Sparkles, Mail, Lock, User, X } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { ENABLE_PHASE2_COMMERCE } from '../lib/featureFlags';
 
 export default function AuthModal({ isOpen, onClose, onLoginSuccess, t }) {
   const [isSignUp, setIsSignUp] = useState(false);
@@ -20,7 +21,8 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess, t }) {
     const userData = {
       name: name || (isSignUp ? 'New User' : email.split('@')[0]),
       email: email,
-      points: isSignUp ? 330 : 180, // Welcome +150P bonus for signup
+      // 로그인은 이 기기에만 저장되는 로컬 프로필이다(서버 계정·웰컴 포인트 지급 없음).
+      points: 0,
       plan: 'free',
       isLoggedIn: true
     };
@@ -78,7 +80,9 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess, t }) {
             {isSignUp ? t.authSignUpTitle : t.authLoginTitle}
           </h2>
           <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
-            {isSignUp ? t.authSubtitleSignUp : t.authSubtitleLogin}
+            {isSignUp
+              ? (ENABLE_PHASE2_COMMERCE ? t.authSubtitleSignUp : '이름은 이 기기에만 저장됩니다 · 서버 계정 없음')
+              : (ENABLE_PHASE2_COMMERCE ? t.authSubtitleLogin : '내 기록은 이 기기에만 저장됩니다')}
           </p>
         </div>
 

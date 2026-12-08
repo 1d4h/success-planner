@@ -23,10 +23,13 @@ import RoutineMissionCard from './components/RoutineMissionCard';
 import InviteCard from './components/InviteCard';
 import TabNav from './components/TabNav';
 import MembershipStatus from './components/MembershipStatus';
+import DataResetPanel from './components/DataResetPanel';
 import { parseTabHash, tabToHash, TABS } from './lib/tabs';
+// 1차 출시(Play 심사) 범위 플래그 — 만보기·리워드·멤버십(광고/결제) UI 는 이 값이 false 면 렌더하지 않는다.
+import { ENABLE_PHASE2_COMMERCE } from './lib/featureFlags';
 import { getStreakFreezeStatus, restoreStreak, STREAK_FREEZE_MESSAGES } from './lib/streakFreeze';
 import { getLuckyBoxStatus, openLuckyBox, LUCKY_DENY_MESSAGES } from './lib/luckyBox';
-import { getRoutineStatus, checkRoutineClaim, claimRoutineMission, ROUTINE_DENY_MESSAGES, ROUTINE_MISSIONS } from './lib/routineMissions';
+import { getRoutineStatus, checkRoutineClaim, claimRoutineMission, completeRoutineMission, ROUTINE_DENY_MESSAGES, ROUTINE_MISSIONS } from './lib/routineMissions';
 import { normalizeInviteState, registerFriendCode, INVITE_DENY_MESSAGES } from './lib/invite';
 import { readPaymentRedirect, verifyPaymentRedirect, PAYMENT_REASON_MESSAGES } from './lib/paymentServer';
 import { SUBSCRIPTION_PLANS, GIFTICONS, INITIAL_GOALS_TREE, INITIAL_ROUTINE_DATA } from './constants';
@@ -35,8 +38,27 @@ import confetti from 'canvas-confetti';
 import { toLocalDateKey, getCheckInHistory, addCheckIn, computeCurrentStreak } from './lib/habitHistory';
 import { getMorningWindow, claimDailyCheckIn, claimMorningCheckIn, isDailyCheckedIn, isMorningCheckedIn } from './lib/checkIn';
 
+// 이 기기에만 저장되는 앱 데이터 키. '내 데이터 초기화'는 이 목록을 지운다.
+const APP_STORAGE_KEYS = [
+  'sp_user',
+  'sp_routine_data',
+  'sp_daily_records',
+  'sp_goals_tree',
+  'sp_push_enabled',
+  'sp_lang',
+  'sp_ad_missions',
+  'sp_reward_ledger',
+  'sp_step_log',
+  'sp_invite',
+];
+
+// 초기화 후 되돌릴 신규 사용자 상태(첫 실행과 같다).
+const FRESH_USER = { name: '성공 러너', email: 'guest@success.com', points: 0, plan: 'free', isLoggedIn: true };
+
 export default function App() {
-  // 기능별 탭: routine | steps | goals | rewards | membership — URL 해시(#routine 등)로 복원
+  const phase2 = ENABLE_PHASE2_COMMERCE;
+
+  // 기능별 탭: routine | goals (1차) — URL 해시(#routine 등)로 복원
   const [activeTab, setActiveTabState] = useState(() => parseTabHash(window.location.hash).tab);
   const setActiveTab = (tab) => {
     setActiveTabState(tab);
@@ -473,6 +495,17 @@ export default function App() {
   // 데일리 초간단 루틴 미션: 완료 인증 → 광고 시청 → 검증 통과 시에만 +15P (버튼 하나)
   const handleClaimRoutine = (id) => {
     const day = toLocalDateKey();
+    // 1차 출시: 광고·리워드 경로가 없으므로 포인트 없이 '오늘 완료'만 기록한다.
+    if (!phase2) {
+      const done = completeRoutineMission(ledgerRef.current, { day, id, now: Date.now() });
+      if (!done.ok) {
+        showToast(ROUTINE_DENY_MESSAGES[done.reason] || '오늘은 이미 완료했어요.');
+        return;
+      }
+      commitLedger(done.ledger);
+      showToast('오늘의 미션을 완료했어요.');
+      return;
+    }
     const label = ROUTINE_MISSIONS.find(m => m.id === id)?.label || '루틴';
     startAdGatedClaim({
       kind: 'routine',
@@ -506,6 +539,28 @@ export default function App() {
 
   const handleLogout = () => {
     setUser({ name: 'Guest', email: '', points: 0, plan: 'free', isLoggedIn: false });
+  };
+
+  // 🗂️ 내 데이터 초기화 — 이 기기에 저장된 기록을 모두 지우고 첫 실행 상태로 되돌린다.
+  //    (서버에 사본이 없으므로 되돌리기/복구 경로도 없다. 확인 모달을 거쳐야 한다.)
+  const handleResetData = () => {
+    APP_STORAGE_KEYS.forEach((key) => {
+      try { localStorage.removeItem(key); } catch { /* 저장소를 막아 둔 브라우저는 무시 */ }
+    });
+    setUser({ ...FRESH_USER });
+    setRoutineData({ ...INITIAL_ROUTINE_DATA });
+    setGoalsTree([...INITIAL_GOALS_TREE]);
+    setAdState(normalizeAdState(null));
+    adStateRef.current = normalizeAdState(null);
+    setLedger(normalizeLedger(null));
+    ledgerRef.current = normalizeLedger(null);
+    setStepLog({});
+    setInvite(normalizeInviteState(null));
+    setPaymentNotice(null);
+    setPushEnabled(false);
+    setLang('ko');
+    setActiveTab('routine');
+    showToast('이 기기의 모든 기록을 초기화했어요.');
   };
 
   const todayStr = toLocalDateKey();
@@ -556,16 +611,18 @@ export default function App() {
               <h1 className="app-title" style={{ fontSize: '1.15rem', fontWeight: 800, background: 'linear-gradient(90deg, #FFFFFF, #9CA3AF)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', letterSpacing: '-0.5px' }}>
                 {t.appTitle}
               </h1>
-              <span className="app-plan" style={{
-                fontSize: '0.62rem',
-                fontWeight: 800,
-                padding: '2px 6px',
-                borderRadius: '6px',
-                background: user.plan === 'master' ? 'linear-gradient(135deg, #8B5CF6, #EC4899)' : user.plan === 'pro' ? '#3B82F6' : 'rgba(255,255,255,0.1)',
-                color: '#FFF'
-              }}>
-                {user.plan.toUpperCase()}
-              </span>
+              {phase2 && (
+                <span className="app-plan" style={{
+                  fontSize: '0.62rem',
+                  fontWeight: 800,
+                  padding: '2px 6px',
+                  borderRadius: '6px',
+                  background: user.plan === 'master' ? 'linear-gradient(135deg, #8B5CF6, #EC4899)' : user.plan === 'pro' ? '#3B82F6' : 'rgba(255,255,255,0.1)',
+                  color: '#FFF'
+                }}>
+                  {user.plan.toUpperCase()}
+                </span>
+              )}
             </div>
 
             {/* Right: Push Bell, Language Select, Points, Login Profile (Moved to Top Right) */}
@@ -617,30 +674,51 @@ export default function App() {
                 </select>
               </div>
 
-              {/* User Points Badge */}
-              <button
-                type="button"
-                className="app-points"
-                onClick={() => setActiveTab('rewards')}
-                aria-label={`보유 포인트 ${user.points.toLocaleString()}P, 리워드 탭으로 이동`}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  background: 'rgba(236, 72, 153, 0.15)',
-                  border: '1px solid rgba(236, 72, 153, 0.3)',
-                  padding: '3px 10px',
-                  borderRadius: '14px',
-                  cursor: 'pointer',
-                  color: 'inherit',
-                  font: 'inherit'
-                }}
-              >
-                <Award size={14} color="#EC4899" />
-                <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#F472B6' }}>
-                  {user.points.toLocaleString()} P
+              {/* User Points Badge — 1차 출시에는 포인트 상점이 없으므로 상태 표시만 한다 */}
+              {phase2 ? (
+                <button
+                  type="button"
+                  className="app-points"
+                  onClick={() => setActiveTab('rewards')}
+                  aria-label={`보유 포인트 ${user.points.toLocaleString()}P, 리워드 탭으로 이동`}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    background: 'rgba(236, 72, 153, 0.15)',
+                    border: '1px solid rgba(236, 72, 153, 0.3)',
+                    padding: '3px 10px',
+                    borderRadius: '14px',
+                    cursor: 'pointer',
+                    color: 'inherit',
+                    font: 'inherit'
+                  }}
+                >
+                  <Award size={14} color="#EC4899" />
+                  <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#F472B6' }}>
+                    {user.points.toLocaleString()} P
+                  </span>
+                </button>
+              ) : (
+                <span
+                  className="app-points"
+                  aria-label={`보유 포인트 ${user.points.toLocaleString()}P`}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    background: 'rgba(236, 72, 153, 0.12)',
+                    border: '1px solid rgba(236, 72, 153, 0.25)',
+                    padding: '3px 10px',
+                    borderRadius: '14px',
+                  }}
+                >
+                  <Award size={14} color="#EC4899" aria-hidden="true" />
+                  <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#F472B6' }}>
+                    {user.points.toLocaleString()} P
+                  </span>
                 </span>
-              </button>
+              )}
 
               {/* Login/Profile Logout Status */}
               {user.isLoggedIn ? (
@@ -679,8 +757,8 @@ export default function App() {
       <TabNav activeTab={activeTab} onChange={setActiveTab} />
       </div>
 
-      {/* 결제 서버 검증 상태 배너 */}
-      {paymentNotice && (
+      {/* 결제 서버 검증 상태 배너 (2차 오픈 전에는 결제 진입점이 없다) */}
+      {phase2 && paymentNotice && (
         <div
           role={paymentNotice.tone === 'warning' ? 'alert' : 'status'}
           style={{
@@ -713,7 +791,7 @@ export default function App() {
           >
             <h2 className="sr-only">{TABS.find(tb => tb.id === activeTab)?.label}</h2>
 
-            {/* ☀️ 루틴: 미라클 모닝 인증 + 오늘의 출석체크 + 스트릭 복구 + 데일리 미션 */}
+            {/* ☀️ 루틴: 미라클 모닝 인증 + 오늘의 출석체크 + 데일리 미션 (1차 출시 핵심) */}
             {activeTab === 'routine' && (
               <>
                 <MorningRoutine
@@ -721,7 +799,7 @@ export default function App() {
                   setRoutineData={setRoutineData}
                   onCheckInMorning={handleCheckInMorning}
                   onCheckInDaily={handleCheckInDaily}
-                  adBonus={<CheckInAdBonus status={getCheckInBonusStatus(adState, todayStr, 'morning', morningDone)} onWatch={() => startAdReward('morning', morningDone)} busy={adBusy} />}
+                  adBonus={phase2 ? <CheckInAdBonus status={getCheckInBonusStatus(adState, todayStr, 'morning', morningDone)} onWatch={() => startAdReward('morning', morningDone)} busy={adBusy} /> : null}
                   isMorningCheckedIn={morningDone}
                   isDailyCheckedIn={isDailyCheckedInToday}
                   morningPhase={morningWindow.phase}
@@ -730,15 +808,17 @@ export default function App() {
                   t={t}
                 />
 
-                {/* 연속 기록 복구는 오늘의 체크인 카드 아래에 (복구가 필요할 때만 표시) */}
-                <StreakRescue status={streakFreezeStatus} onRestore={handleRestoreStreak} busy={adBusy} />
+                {/* 연속 기록 복구는 광고 보상 경로라 2차 오픈에서만 보인다 */}
+                {phase2 && (
+                  <StreakRescue status={streakFreezeStatus} onRestore={handleRestoreStreak} busy={adBusy} />
+                )}
 
-                <RoutineMissionCard missions={routineStatus} onClaim={handleClaimRoutine} busy={adBusy} />
+                <RoutineMissionCard missions={routineStatus} onClaim={handleClaimRoutine} busy={adBusy} phase2={phase2} />
               </>
             )}
 
-            {/* 👟 만보기 */}
-            {activeTab === 'steps' && (
+            {/* 👟 만보기 (2차 — 걸음 센서 연동 후) */}
+            {phase2 && activeTab === 'steps' && (
               <StepMissionCard
                 status={stepStatus}
                 mode={pedometerMode}
@@ -763,8 +843,8 @@ export default function App() {
               />
             )}
 
-            {/* 🎁 리워드: 광고 미션 + 행운 상자 + 초대 + 포인트 상점 */}
-            {activeTab === 'rewards' && (
+            {/* 🎁 리워드: 광고 미션 + 행운 상자 + 초대 + 포인트 상점 (2차 — 광고·발급 연동 후) */}
+            {phase2 && activeTab === 'rewards' && (
               <RewardStore
                 userPoints={user.points}
                 setUserPoints={(updater) => setUser(prev => ({ ...prev, points: typeof updater === 'function' ? updater(prev.points) : updater }))}
@@ -780,8 +860,8 @@ export default function App() {
               />
             )}
 
-            {/* 💎 멤버십: 보유 포인트·서버 검증 상태 + 구독 요금제 */}
-            {activeTab === 'membership' && (
+            {/* 💎 멤버십: 보유 포인트·서버 검증 상태 + 구독 요금제 (2차 — Play 결제·승인 서버 후) */}
+            {phase2 && activeTab === 'membership' && (
               <>
                 <MembershipStatus
                   points={user.points}
@@ -803,8 +883,9 @@ export default function App() {
           </section>
         </main>
 
-        {/* Footer Info */}
+        {/* Footer Info — 1차 출시에도 모든 탭에서 닿는 '내 기록 관리(초기화)' */}
         <footer style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '12px' }}>
+          <DataResetPanel onReset={handleResetData} />
           <FooterMeta t={t} />
         </footer>
       </div>

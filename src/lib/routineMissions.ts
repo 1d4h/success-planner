@@ -60,3 +60,22 @@ export function claimRoutineMission(
     ad: input.ad,
   });
 }
+
+/**
+ * 1차 출시(광고·리워드 없음)의 '완료 인증'.
+ *  - 광고 시청도 포인트 지급도 없이, 오늘 그 미션을 했다는 표시만 원장에 남긴다(미션당 하루 1회).
+ *  - 원장을 그대로 쓰므로 2차 오픈(광고 보상)과 같은 멱등키를 공유한다.
+ */
+export function completeRoutineMission(
+  ledger: RewardLedger,
+  input: { day: string; id: string; now: number }
+): RoutineResult {
+  const pre = checkRoutineClaim(ledger, input.day, input.id);
+  if (pre) return { ok: false, ledger, points: 0, reason: pre };
+  return claimInLedger(ledger, {
+    key: routineKey(input.day, input.id),
+    day: input.day,
+    now: input.now,
+    points: 0,
+  });
+}

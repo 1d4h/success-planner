@@ -3,10 +3,12 @@ import { Check, Tv, Sparkles } from 'lucide-react';
 import { ROUTINE_AD_POINTS } from '../lib/routineMissions';
 
 /**
- * 데일리 초간단 루틴 미션 — 미션당 버튼 하나.
- *  완료 인증 → 보상형 광고 시청 → 검증 통과 시에만 포인트 지급(광고 없이 적립되는 경로 없음).
+ * 데일리 초간단 루틴 미션.
+ *  - 2차(phase2): 완료 인증 → 보상형 광고 시청 → 검증 통과 시에만 포인트 지급(광고 없이 적립되는 경로 없음).
+ *  - 1차 출시(phase2=false): 광고·포인트 없이 '완료 인증'만 기록한다(미션당 하루 1회).
+ *    TWA 에서는 AdMob 이 재생되지 않으므로 1차 빌드에는 광고를 전제로 한 문구를 남기지 않는다.
  */
-export default function RoutineMissionCard({ missions, onClaim, busy }) {
+export default function RoutineMissionCard({ missions, onClaim, busy, phase2 = false }) {
   return (
     <section className="glass-card mm-card" aria-labelledby="routine-mission-title" style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '8px', borderColor: 'rgba(59, 130, 246, 0.3)' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '8px' }}>
@@ -14,7 +16,7 @@ export default function RoutineMissionCard({ missions, onClaim, busy }) {
           <Sparkles size={17} color="#60A5FA" aria-hidden="true" /> 데일리 초간단 미션
         </h3>
         <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, whiteSpace: 'nowrap' }}>
-          미션당 +{ROUTINE_AD_POINTS}P
+          {phase2 ? `미션당 +${ROUTINE_AD_POINTS}P` : '하루 1회'}
         </span>
       </div>
 
@@ -26,7 +28,7 @@ export default function RoutineMissionCard({ missions, onClaim, busy }) {
             </span>
             {m.done ? (
               <span style={{ flexShrink: 0, fontSize: '0.74rem', color: '#10B981', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <Check size={13} aria-hidden="true" /> 완료 +{m.points}P
+                <Check size={13} aria-hidden="true" /> {phase2 ? `완료 +${m.points}P` : '완료'}
               </span>
             ) : (
               <button
@@ -34,7 +36,9 @@ export default function RoutineMissionCard({ missions, onClaim, busy }) {
                 className="glass-button"
                 onClick={() => onClaim(m.id)}
                 disabled={busy}
-                aria-label={`${m.label} 완료 인증하고 광고 보고 +${ROUTINE_AD_POINTS}P 받기`}
+                aria-label={phase2
+                  ? `${m.label} 완료 인증하고 광고 보고 +${ROUTINE_AD_POINTS}P 받기`
+                  : `${m.label} 완료 인증`}
                 style={{
                   flexShrink: 0,
                   minHeight: '36px',
@@ -48,14 +52,16 @@ export default function RoutineMissionCard({ missions, onClaim, busy }) {
                   whiteSpace: 'nowrap',
                 }}
               >
-                <Tv size={13} aria-hidden="true" /> 인증·광고 보고 +{ROUTINE_AD_POINTS}P
+                <Tv size={13} aria-hidden="true" /> {phase2 ? `인증·광고 보고 +${ROUTINE_AD_POINTS}P` : '완료 인증'}
               </button>
             )}
           </li>
         ))}
       </ul>
       <p style={{ fontSize: '0.68rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>
-        인증하고 보상형 광고를 끝까지 보면 포인트가 적립돼요. (미션마다 하루 1회)
+        {phase2
+          ? '인증하고 보상형 광고를 끝까지 보면 포인트가 적립돼요. (미션마다 하루 1회)'
+          : '오늘 미션을 마치면 완료로 표시돼요. (미션마다 하루 1회)'}
       </p>
     </section>
   );

@@ -1,0 +1,65 @@
+// @vitest-environment jsdom
+// 2차 오픈(광고·리워드·멤버십) 준비 상태 검증.
+// 1차 출시 빌드에서는 숨긴 화면이지만, 코드는 지우지 않고 플래그로만 꺼 두었다.
+// VITE_ENABLE_PHASE2_COMMERCE=true 로 빌드하면 5개 탭과 기존 흐름이 그대로 돌아와야 한다.
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+
+vi.mock('canvas-confetti', () => ({ default: vi.fn() }));
+vi.mock('@tosspayments/payment-sdk', () => ({ loadTossPayments: vi.fn() }));
+
+// App·tabs 를 불러오기 전에 플래그를 켠다(모듈 평가 시점에 탭 목록이 정해진다).
+vi.stubEnv('VITE_ENABLE_PHASE2_COMMERCE', 'true');
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+let container;
+let root;
+
+const tabs = () => [...container.querySelectorAll('[role="tab"]')];
+const tab = (label) => tabs().find((t) => t.textContent.includes(label));
+const panel = () => container.querySelector('[role="tabpanel"]');
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, json: async () => ({}) })));
+});
+
+afterEach(async () => {
+  await act(async () => root?.unmount());
+  container?.remove();
+  vi.unstubAllGlobals();
+});
+
+describe('2차 오픈 플래그 빌드', () => {
+  it('5개 탭과 숨겼던 화면이 다시 열린다', async () => {
+    window.history.replaceState(null, '', '/#routine');
+    const { default: App } = await import('../App.jsx');
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => { root.render(<App />); });
+
+    expect(tabs().map((t) => t.textContent)).toEqual(['☀️루틴', '👟만보기', '🎯목표·기록', '🎁리워드', '💎멤버십']);
+
+    // 루틴: 미션은 광고 시청 후 지급 흐름(2차 문구)으로 돌아온다
+    expect(panel().textContent).toContain('인증·광고 보고 +15P');
+
+    await act(async () => tab('만보기').click());
+    expect(panel().textContent).toContain('오늘의 만보기 미션');
+    expect(panel().textContent).toContain('테스트 시뮬레이터');
+
+    await act(async () => tab('리워드').click());
+    expect(panel().textContent).toContain('오늘의 광고 미션');
+    expect(panel().textContent).toContain('기프티쇼');
+
+    await act(async () => tab('멤버십').click());
+    expect(panel().textContent).toContain('내 멤버십');
+    expect(panel().textContent).toContain('Starter (무료)');
+
+    // 헤더 포인트 배지도 리워드 탭으로 이동하는 버튼으로 돌아온다
+    const badge = container.querySelector('header .app-points');
+    expect(badge.tagName).toBe('BUTTON');
+  });
+});
