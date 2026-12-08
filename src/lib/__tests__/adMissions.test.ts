@@ -3,7 +3,8 @@ import {
   AD_COOLDOWN_MS,
   CHECKIN_BONUS_POINTS,
   DAILY_AD_LIMIT,
-  MISSION_REWARD_POINTS,
+  MISSION_REWARD_MAX,
+  MISSION_REWARD_MIN,
   claimCheckInBonus,
   claimMissionReward,
   createEmptyAdState,
@@ -31,14 +32,18 @@ function watchMany(count: number, start = T0) {
 describe('오늘의 광고 미션', () => {
   it('성공 시 미션 보상을 적립하고 횟수를 기록한다', () => {
     const r = claimMissionReward(createEmptyAdState(), { dayKey: DAY, now: T0, transactionId: tx(1), verification: OK });
-    expect(r).toMatchObject({ ok: true, points: MISSION_REWARD_POINTS });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.points).toBeGreaterThanOrEqual(MISSION_REWARD_MIN);
+    expect(r.points).toBeLessThanOrEqual(MISSION_REWARD_MAX);
+    expect(r.state.days[DAY].missionViews[0].points).toBe(r.points);
     expect(getMissionStatus(r.state, DAY, T0).used).toBe(1);
   });
 
   it(`하루 ${DAILY_AD_LIMIT}회를 초과하면 차단한다`, () => {
     const state = watchMany(DAILY_AD_LIMIT);
     const later = T0 + 10 * AD_COOLDOWN_MS;
-    expect(getMissionStatus(state, DAY, later)).toMatchObject({ used: 5, remaining: 0, canWatch: false, reason: 'DAILY_LIMIT' });
+    expect(getMissionStatus(state, DAY, later)).toMatchObject({ used: DAILY_AD_LIMIT, remaining: 0, canWatch: false, reason: 'DAILY_LIMIT' });
     const r = claimMissionReward(state, { dayKey: DAY, now: later, transactionId: tx(99), verification: OK });
     expect(r).toMatchObject({ ok: false, points: 0, reason: 'DAILY_LIMIT' });
     expect(r.state).toBe(state);

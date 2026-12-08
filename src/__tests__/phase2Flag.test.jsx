@@ -53,7 +53,11 @@ describe('2차 오픈 플래그 빌드', () => {
 
     await act(async () => tab('리워드').click());
     expect(panel().textContent).toContain('광고 보고 포인트 적립');
-    expect(panel().textContent).toContain('기프티쇼');
+    // 포인트 사용처는 앱 내 비금전 혜택만 — 기프티콘 교환 UI/문구는 없다(2026-12-09 확정)
+    expect(panel().textContent).toContain('앱 내 전용 혜택');
+    expect(panel().textContent).toContain('금전적 항목으로는 교환할 수 없습니다');
+    expect(panel().textContent).not.toContain('기프티쇼');
+    expect(panel().textContent).not.toContain('교환하기');
 
     await act(async () => tab('멤버십').click());
     expect(panel().textContent).toContain('내 멤버십');

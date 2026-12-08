@@ -1,6 +1,6 @@
 import React from 'react';
 import { Tv, Clock } from 'lucide-react';
-import { MISSION_REWARD_POINTS, DENY_MESSAGES, formatCooldown } from '../lib/adMissions';
+import { MISSION_REWARD_MAX, MISSION_REWARD_MIN, DENY_MESSAGES, formatCooldown } from '../lib/adMissions';
 
 /** 광고 보고 포인트 적립 (하루 n/5회) — 루틴·리워드 탭 공용 카드 */
 export default function AdMissionCard({ status, onWatch, busy, demoMode }) {
@@ -20,8 +20,16 @@ export default function AdMissionCard({ status, onWatch, busy, demoMode }) {
           <Tv size={18} color="#F59E0B" aria-hidden="true" />
           광고 보고 포인트 적립 ({status.used}/{status.limit}회)
         </h3>
-        <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#F472B6' }}>회당 +{MISSION_REWARD_POINTS}P</span>
+        <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end', lineHeight: 1.25 }}>
+          <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#F472B6' }}>회당 최대 +{MISSION_REWARD_MAX}P</span>
+          <span style={{ fontSize: '0.61rem', fontWeight: 700, color: 'var(--text-muted)' }}>({MISSION_REWARD_MIN}~{MISSION_REWARD_MAX}P 랜덤)</span>
+        </span>
       </div>
+
+      <p style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.45 }}>
+        보상형 광고를 끝까지 보면 회당 <strong style={{ color: '#F472B6' }}>{MISSION_REWARD_MIN}~{MISSION_REWARD_MAX}P</strong>가 랜덤 적립됩니다.
+        {' '}(1~10P 80% · 11~30P 10% · 31~40P 7% · 41~50P 3%)
+      </p>
 
       <div
         role="progressbar"
@@ -63,7 +71,7 @@ export default function AdMissionCard({ status, onWatch, busy, demoMode }) {
           opacity: disabled ? 0.6 : 1,
         }}
       >
-        <Tv size={15} aria-hidden="true" /> 광고 보고 +{MISSION_REWARD_POINTS}P 받기
+        <Tv size={15} aria-hidden="true" /> 광고 보고 {MISSION_REWARD_MIN}~{MISSION_REWARD_MAX}P 받기
       </button>
       {status.reason && <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{DENY_MESSAGES[status.reason]}</p>}
       {demoMode && (

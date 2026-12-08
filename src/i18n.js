@@ -3,7 +3,7 @@ export const translations = {
     appTitle: "SUCCESS PLANNER",
     appSubtitle: "성공 습관 & 목표 달성 라이프 파트너",
     goalsTab: "📈 대시보드",
-    storeTab: "🎁 포인트상점",
+    storeTab: "🎁 포인트 혜택",
     pricingTab: "👑 구독 요금제",
     login: "로그인",
     logout: "로그아웃",
@@ -84,11 +84,11 @@ export const translations = {
     streakSubtitle: "연속 기록(Streak)이 높아질수록 성공 확률이 폭발적으로 상승합니다.",
 
     // Store
-    storeTitle: "🎁 KT 기프티쇼 비즈 포인트 상점",
-    storeSubtitle: "대한민국 대표 카테고리 브랜드 총망라! 교환 즉시 MMS 쿠폰 핀번호가 무료 실시간 발송됩니다.",
+    storeTitle: "🎁 포인트 혜택 (앱 내 전용)",
+    storeSubtitle: "포인트는 앱 안에서만 쓰는 비금전 리워드입니다. 테마·뱃지·목표 부스터로만 사용하며 현금·기프티콘으로는 교환되지 않습니다.",
     myPoints: "내 보유 포인트",
-    searchPlaceholder: "브랜드/상품명 검색...",
-    exchangeBtn: "기프티쇼 교환",
+    searchPlaceholder: "혜택 이름 검색...",
+    exchangeBtn: "혜택 사용",
     needPoints: "필요 포인트",
 
     // Pricing
@@ -110,7 +110,7 @@ export const translations = {
     appTitle: "SUCCESS PLANNER",
     appSubtitle: "Habit & Goal Achievement Life Partner",
     goalsTab: "📈 Dashboard",
-    storeTab: "🎁 Reward Store",
+    storeTab: "🎁 Benefits",
     pricingTab: "👑 Subscription",
     login: "Sign In",
     logout: "Sign Out",
@@ -191,11 +191,11 @@ export const translations = {
     streakSubtitle: "Higher streak dramatically increases your daily success rate.",
 
     // Store
-    storeTitle: "🎁 KT Giftishow Biz Reward Store",
-    storeSubtitle: "Exchange points for instant mobile coupons & gift vouchers!",
+    storeTitle: "🎁 In-App Benefits",
+    storeSubtitle: "Points are non-monetary rewards usable only inside the app — themes, badges and goal boosters. They cannot be exchanged for cash or gift cards.",
     myPoints: "My Total Points",
-    searchPlaceholder: "Search brand or product...",
-    exchangeBtn: "Exchange Coupon",
+    searchPlaceholder: "Search benefits...",
+    exchangeBtn: "Use Benefit",
     needPoints: "Required Points",
 
     // Pricing
@@ -217,7 +217,7 @@ export const translations = {
     appTitle: "SUCCESS PLANNER",
     appSubtitle: "成功習慣＆目標達成ライフパートナー",
     goalsTab: "📈 ダッシュボード",
-    storeTab: "🎁 ポイントショップ",
+    storeTab: "🎁 ポイント特典",
     pricingTab: "👑 料金プラン",
     login: "ログイン",
     logout: "ログアウト",
@@ -298,11 +298,11 @@ export const translations = {
     streakSubtitle: "連続記録(Streak)が伸びるほど、成功確率は爆発的に上昇します",
 
     // Store
-    storeTitle: "🎁 KT ギフティショウ Biz ポイントショップ",
-    storeSubtitle: "貯まったポイントで人気ブランドのモバイルクーポンと交換！",
+    storeTitle: "🎁 アプリ内特典",
+    storeSubtitle: "ポイントはアプリ内だけで使える非金銭リワードです。テーマ・バッジ・目標ブースターにのみ使用でき、現金・ギフト券には交換できません。",
     myPoints: "保有ポイント",
-    searchPlaceholder: "ブランド・商品名検索...",
-    exchangeBtn: "クーポン交換",
+    searchPlaceholder: "特典名を検索...",
+    exchangeBtn: "特典を使う",
     needPoints: "必要ポイント",
 
     // Pricing

@@ -5,9 +5,48 @@
 //    localStorage 는 사용자가 마음대로 수정할 수 있으므로 금전 가치가 있는 보상의
 //    최종 근거로 쓰면 안 된다.
 
-export const DAILY_AD_LIMIT = 5; // 광고 보고 포인트 적립 하루 최대 횟수
+// 하루 3번 터치 한도(NH멤버스 애드팟 '터치팟' 형태). 터치 1회 = 보상형 광고 1회 시청 완료.
+// ⛔ 광고/랜딩 클릭만으로 포인트를 주지 않는다(AdMob·쿠팡 파트너스 정책). 터치는 '광고를 볼 기회'일 뿐이다.
+export const DAILY_AD_LIMIT = 3; // 오늘의 터치 3번 = 광고 보고 포인트 적립 하루 최대 횟수
 export const AD_COOLDOWN_MS = 60_000; // 광고 보기 간 최소 간격(60초)
-export const MISSION_REWARD_POINTS = 10; // 광고 1회 보상 (가정값)
+
+// ───────────── 오늘의 터치 3번 보상: 1~50P 가중치 랜덤 ─────────────
+// 광고 1회(터치 1회) 보상은 고정값이 아니라 구간별 확률로 뽑는다.
+// 화면 고지 문구(`회당 최대 +50P (1~50P 랜덤)`)와 반드시 같은 값을 써야 한다(AdMob 사전 고지 의무).
+export const MISSION_REWARD_MIN = 1;
+export const MISSION_REWARD_MAX = 50;
+
+/** 구간별 확률(%). 각 구간 안에서는 균등 분포. 합은 정확히 100 이어야 한다. */
+export const MISSION_REWARD_BANDS = [
+  { min: 1, max: 10, weightPct: 80 },
+  { min: 11, max: 30, weightPct: 10 },
+  { min: 31, max: 40, weightPct: 7 },
+  { min: 41, max: 50, weightPct: 3 },
+] as const;
+
+export type RandomSource = () => number;
+
+/**
+ * 가중치 랜덤 1회 뽑기 — 항상 MISSION_REWARD_MIN~MISSION_REWARD_MAX 사이의 정수.
+ * rng() 한 번으로 구간 선택과 구간 내 위치를 함께 정한다(주입 가능 → 단위 테스트 결정적).
+ */
+export function rollMissionReward(rng: RandomSource = Math.random): number {
+  const raw = typeof rng === 'function' ? rng() : 0;
+  const pct = Number.isFinite(raw) ? Math.min(99.999999999, Math.max(0, raw * 100)) : 0;
+  let acc = 0;
+  for (const band of MISSION_REWARD_BANDS) {
+    const start = acc;
+    acc += band.weightPct;
+    if (pct < acc) {
+      const span = band.max - band.min + 1;
+      const within = band.weightPct > 0 ? (pct - start) / band.weightPct : 0;
+      const offset = Math.min(span - 1, Math.max(0, Math.floor(within * span)));
+      return band.min + offset;
+    }
+  }
+  return MISSION_REWARD_MAX;
+}
+
 export const CHECKIN_BONUS_POINTS = 20; // 체크인 직후 광고 보너스
 export const CHECKIN_BONUS_DAILY_LIMIT = 2; // 체크인 보너스 하루 최대 횟수
 export const MAX_STORED_TRANSACTIONS = 500;
@@ -49,7 +88,7 @@ export type DenyReason =
   | 'BONUS_DAILY_LIMIT';
 
 export const DENY_MESSAGES: Record<DenyReason, string> = {
-  DAILY_LIMIT: `오늘의 광고 보고 포인트 적립 ${DAILY_AD_LIMIT}회를 모두 마쳤어요. 내일 다시 도전하세요!`,
+  DAILY_LIMIT: `오늘의 터치 ${DAILY_AD_LIMIT}번을 모두 마쳤어요. 내일 다시 도전하세요!`,
   COOLDOWN: '다음 광고까지 잠시 기다려 주세요. (60초 쿨다운)',
   DUPLICATE_TRANSACTION: '이미 처리된 광고 보상입니다. 중복 적립은 되지 않아요.',
   INVALID_TRANSACTION: '광고 거래 정보가 올바르지 않아 적립하지 않았어요.',
@@ -158,21 +197,25 @@ interface ClaimBase {
   now: number;
   transactionId: string;
   verification: RewardVerification;
+  /** 보상 뽑기 난수원(기본 Math.random). 테스트에서 고정값을 넣는다. */
+  rng?: RandomSource;
 }
 
 /** 광고 보고 포인트 적립 — 검증 실패·한도·쿨다운·중복이면 미적립. */
-export function claimMissionReward(state: AdMissionState, { dayKey, now, transactionId, verification }: ClaimBase): ClaimResult {
+export function claimMissionReward(state: AdMissionState, { dayKey, now, transactionId, verification, rng }: ClaimBase): ClaimResult {
   const txErr = checkTransaction(state, transactionId);
   if (txErr) return deny(state, txErr);
   const status = getMissionStatus(state, dayKey, now);
   if (status.reason) return deny(state, status.reason);
   if (!verification?.ok) return deny(state, 'NOT_VERIFIED');
+  // 적립이 확정된 뒤에만 뽑는다(거절 시 난수 미소모·기록 없음).
+  const points = rollMissionReward(rng);
   const day = getDayState(state, dayKey);
   const nextDay: DayAdState = {
     ...day,
-    missionViews: [...day.missionViews, { transactionId, at: now, points: MISSION_REWARD_POINTS }],
+    missionViews: [...day.missionViews, { transactionId, at: now, points }],
   };
-  return { ok: true, state: commit(state, dayKey, nextDay, transactionId), points: MISSION_REWARD_POINTS };
+  return { ok: true, state: commit(state, dayKey, nextDay, transactionId), points };
 }
 
 /** 체크인 직후 광고 보너스(+20P). 체크인당 1회, 하루 최대 2회. */

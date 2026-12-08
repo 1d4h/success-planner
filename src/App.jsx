@@ -9,7 +9,16 @@ import FooterMeta from './components/FooterMeta';
 import RewardedAdModal from './components/RewardedAdModal';
 import CheckInAdBonus from './components/CheckInAdBonus';
 import AdMissionCard from './components/AdMissionCard';
+import TouchAdCard from './components/TouchAdCard';
+import TouchAdModal from './components/TouchAdModal';
+import WeeklyAttendanceCard from './components/WeeklyAttendanceCard';
 import { normalizeAdState, getMissionStatus, getCheckInBonusStatus } from './lib/adMissions';
+import {
+  normalizeWeeklyState,
+  getWeekBoard,
+  claimWeeklyBonus,
+  WEEKLY_DENY_MESSAGES,
+} from './lib/weeklyAttendance';
 import { showRewardedAd, isNativePlatform, getAdConfig } from './lib/admob';
 import { requestRewardGrant } from './lib/rewardServer';
 import { runRewardFlow, runAdGatedClaim } from './lib/rewardFlow';
@@ -30,7 +39,7 @@ import { getStreakFreezeStatus, restoreStreak, STREAK_FREEZE_MESSAGES } from './
 import { getLuckyBoxStatus, openLuckyBox, LUCKY_DENY_MESSAGES } from './lib/luckyBox';
 import { normalizeInviteState, registerFriendCode, INVITE_DENY_MESSAGES } from './lib/invite';
 import { readPaymentRedirect, verifyPaymentRedirect, PAYMENT_REASON_MESSAGES } from './lib/paymentServer';
-import { SUBSCRIPTION_PLANS, GIFTICONS, INITIAL_GOALS_TREE, INITIAL_ROUTINE_DATA } from './constants';
+import { SUBSCRIPTION_PLANS, IN_APP_BENEFITS, INITIAL_GOALS_TREE, INITIAL_ROUTINE_DATA } from './constants';
 import { translations } from './i18n';
 import confetti from 'canvas-confetti';
 import { toLocalDateKey, getCheckInHistory, addCheckIn, computeCurrentStreak } from './lib/habitHistory';
@@ -45,6 +54,7 @@ const APP_STORAGE_KEYS = [
   'sp_push_enabled',
   'sp_lang',
   'sp_ad_missions',
+  'sp_weekly_bonus',
   'sp_reward_ledger',
   'sp_step_log',
   'sp_invite',
@@ -162,7 +172,22 @@ export default function App() {
     localStorage.setItem('sp_ad_missions', JSON.stringify(adState));
   }, [adState]);
   const [adModal, setAdModal] = useState(null); // { id, phase: 'watching'|'verifying'|'result', result }
+  const [touchModalOpen, setTouchModalOpen] = useState(false);
   const webSimResolverRef = useRef(null);
+
+  // ───────── 주간 출석 7일 완주 보너스 (주 1회, 보상형 광고 시청 완료 시) ─────────
+  const [weeklyState, setWeeklyState] = useState(() => {
+    try {
+      return normalizeWeeklyState(JSON.parse(localStorage.getItem('sp_weekly_bonus') || 'null'));
+    } catch {
+      return normalizeWeeklyState(null);
+    }
+  });
+  const weeklyStateRef = useRef(weeklyState);
+  useEffect(() => {
+    weeklyStateRef.current = weeklyState;
+    localStorage.setItem('sp_weekly_bonus', JSON.stringify(weeklyState));
+  }, [weeklyState]);
 
   // ───────── 범용 보상 원장(멱등키) — 만보기·행운 상자·루틴·스트릭 부활 공용 ─────────
   const [ledger, setLedger] = useState(() => {
@@ -372,7 +397,7 @@ export default function App() {
     showToast(`${t.dailyCheckInDoneToast} +${claim.points}P`);
   };
 
-  // 광고 시청 → 검증 → 적립. 보상은 플랜 배수와 무관한 고정 포인트.
+  // 광고 시청 → 검증 → 적립. 보상은 플랜 배수와 무관하다(터치 3번은 1~50P 가중치 랜덤).
   const startAdReward = async (kind, checkedIn = false) => {
     if (adModal) return;
     const result = await runRewardFlow({
@@ -490,6 +515,39 @@ export default function App() {
     claim: (ad) => openBox('ad', ad),
   });
 
+  // 7일 완주 보너스 — 완주한 주에만, 보상형 광고 시청 완료 + 검증 통과 시 +100P
+  const handleClaimWeeklyBonus = () => {
+    const today = toLocalDateKey();
+    startAdGatedClaim({
+      kind: 'weekly-bonus',
+      precheck: () => {
+        const board = getWeekBoard(getCheckInHistory(routineData), today, weeklyStateRef.current);
+        if (board.claimableWeek) return null;
+        return board.bonusClaimed ? WEEKLY_DENY_MESSAGES.ALREADY_CLAIMED : WEEKLY_DENY_MESSAGES.NOT_COMPLETE;
+      },
+      claim: (ad) => {
+        const board = getWeekBoard(getCheckInHistory(routineData), today, weeklyStateRef.current);
+        const r = claimWeeklyBonus(weeklyStateRef.current, {
+          weekStart: board.claimableWeek || board.weekStart,
+          complete: board.complete,
+          now: Date.now(),
+          transactionId: ad.transactionId,
+          verification: ad.verification,
+        });
+        if (!r.ok) return { ok: false, points: 0, message: WEEKLY_DENY_MESSAGES[r.reason] };
+        weeklyStateRef.current = r.state;
+        setWeeklyState(r.state);
+        addRewardPoints(r.points);
+        return {
+          ok: true,
+          points: r.points,
+          title: `7일 완주 보너스 +${r.points}P!`,
+          message: '월~일 7일을 모두 채웠어요. 다음 주에도 이어가 보세요.',
+        };
+      },
+    });
+  };
+
   const finishWebSimulation = (watched) => {
     const resolve = webSimResolverRef.current;
     webSimResolverRef.current = null;
@@ -519,6 +577,9 @@ export default function App() {
     setGoalsTree([...INITIAL_GOALS_TREE]);
     setAdState(normalizeAdState(null));
     adStateRef.current = normalizeAdState(null);
+    setWeeklyState(normalizeWeeklyState(null));
+    weeklyStateRef.current = normalizeWeeklyState(null);
+    setTouchModalOpen(false);
     setLedger(normalizeLedger(null));
     ledgerRef.current = normalizeLedger(null);
     setStepLog({});
@@ -537,6 +598,7 @@ export default function App() {
   const isDailyCheckedInToday = isDailyCheckedIn(routineData, todayStr);
   const morningDone = isMorningCheckedInToday;
   const missionStatus = getMissionStatus(adState, todayStr, now.getTime() - timeOffset);
+  const weeklyBoard = getWeekBoard(checkInHistory, todayStr, weeklyState);
   const adBusy = !!adModal;
   const isDemoAdMode = !isNativePlatform() && !import.meta.env.VITE_REWARD_SERVER_URL;
   const stepStatus = getStepMissionStatus(getStepsForDay(stepLog, todayStr), ledger, todayStr);
@@ -774,12 +836,21 @@ export default function App() {
                   t={t}
                 />
 
-                {/* 광고 보고 포인트 적립 — 1차 출시에도 노출(웹은 5초 데모, 앱은 AdMob 보상형).
-                    2차(5탭)에서는 같은 카드를 리워드 탭에서 보여 주므로 여기서는 띄우지 않는다. */}
+                {/* 🗓️ 주간 출석(월~일 + 8번째 보너스 칸) — 스탬프는 위 출석체크 기록을 그대로 비춘다 */}
+                <WeeklyAttendanceCard
+                  board={weeklyBoard}
+                  onClaimBonus={handleClaimWeeklyBonus}
+                  busy={adBusy}
+                  demoMode={isDemoAdMode}
+                />
+
+                {/* ⭐ 오늘의 터치 3번 — 추천 카드 → 보상형 광고 시청 완료 시에만 1~50P 랜덤 적립
+                    (클릭·랜딩 이동 보상 없음: AdMob·쿠팡 파트너스 정책 준수)
+                    2차(5탭)에서는 같은 오늘 횟수를 리워드 탭 카드로 보여 주므로 여기서는 띄우지 않는다. */}
                 {!phase2 && (
-                  <AdMissionCard
+                  <TouchAdCard
                     status={missionStatus}
-                    onWatch={() => startAdReward('mission')}
+                    onTouch={() => setTouchModalOpen(true)}
                     busy={adBusy}
                     demoMode={isDemoAdMode}
                   />
@@ -818,12 +889,12 @@ export default function App() {
               />
             )}
 
-            {/* 🎁 리워드: 광고 미션 + 행운 상자 + 초대 + 포인트 상점 (2차 — 광고·발급 연동 후) */}
+            {/* 🎁 리워드: 광고 미션 + 행운 상자 + 초대 + 앱 내 전용 혜택 (2차 — 포인트 사용처는 비금전 리워드만) */}
             {phase2 && activeTab === 'rewards' && (
               <RewardStore
                 userPoints={user.points}
                 setUserPoints={(updater) => setUser(prev => ({ ...prev, points: typeof updater === 'function' ? updater(prev.points) : updater }))}
-                gifticons={GIFTICONS}
+                benefits={IN_APP_BENEFITS}
                 missions={
                   <>
                     <AdMissionCard status={missionStatus} onWatch={() => startAdReward('mission')} busy={adBusy} demoMode={isDemoAdMode} />
@@ -864,6 +935,22 @@ export default function App() {
           <FooterMeta t={t} />
         </footer>
       </div>
+
+      {/* ⭐ 터치 → 추천 카드 모달 (카드 클릭은 포인트와 무관, 보상은 보상형 광고 시청 완료 시) */}
+      <TouchAdModal
+        open={touchModalOpen}
+        status={missionStatus}
+        onWatch={() => {
+          setTouchModalOpen(false);
+          startAdReward('mission');
+        }}
+        onClose={() => setTouchModalOpen(false)}
+        onGoWeekly={() => {
+          setTouchModalOpen(false);
+          setTimeout(() => document.getElementById('weekly-attendance-title')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 0);
+        }}
+        busy={adBusy}
+      />
 
       {/* 보상형 광고 모달 (AdMob 웹 폴백 시뮬레이션 + 적립 결과) */}
       <RewardedAdModal
