@@ -268,6 +268,73 @@ describe('오늘의 터치 3번 — 터치 → 추천 카드 → 보상형 광�
     expect(findButton('터치하고 1~50P 받기')).toBeDefined();
   });
 
+  it('미완료 별(☆) 슬롯을 직접 터치해도 추천 카드 모달이 열린다', async () => {
+    await renderApp('#routine');
+    const starSlots = [...panel().querySelectorAll('button.touch-star-slot')];
+    expect(starSlots).toHaveLength(3);
+    for (const slot of starSlots) expect(slot.disabled).toBe(false);
+
+    await act(async () => starSlots[0].click());
+    const dialog = container.querySelector('[role="dialog"]');
+    expect(dialog).not.toBeNull();
+    expect(dialog.textContent).toContain('오늘의 추천 카드');
+
+    await act(async () => dialogButton('닫기').click());
+    expect(points()).toBe(0);
+    expect(text()).toContain('(0/3회)');
+  });
+
+  it('완료된 별(★)은 눌러도 모달이 열리지 않는다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date(2026, 11, 8, 14, 0, 0));
+    try {
+      localStorage.setItem('sp_ad_missions', JSON.stringify({
+        days: {
+          '2026-12-08': {
+            missionViews: [{ transactionId: 'tx_one_0001', at: new Date(2026, 11, 8, 10, 0, 0).getTime(), points: 10 }],
+            bonusClaims: {},
+          },
+        },
+        usedTransactionIds: ['tx_one_0001'],
+      }));
+      await renderApp('#routine');
+      const starSlots = [...panel().querySelectorAll('button.touch-star-slot')];
+      expect(starSlots[0].disabled).toBe(true);
+      await act(async () => starSlots[0].click());
+      expect(container.querySelector('[role="dialog"]')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('3/3 완료 상태에서는 별 슬롯 3개 모두 비활성화된다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date(2026, 11, 8, 14, 0, 0));
+    try {
+      localStorage.setItem('sp_ad_missions', JSON.stringify({
+        days: {
+          '2026-12-08': {
+            missionViews: [
+              { transactionId: 'tx_full_0001', at: new Date(2026, 11, 8, 10, 0, 0).getTime(), points: 10 },
+              { transactionId: 'tx_full_0002', at: new Date(2026, 11, 8, 11, 0, 0).getTime(), points: 10 },
+              { transactionId: 'tx_full_0003', at: new Date(2026, 11, 8, 12, 0, 0).getTime(), points: 10 },
+            ],
+            bonusClaims: {},
+          },
+        },
+        usedTransactionIds: ['tx_full_0001', 'tx_full_0002', 'tx_full_0003'],
+      }));
+      await renderApp('#routine');
+      const starSlots = [...panel().querySelectorAll('button.touch-star-slot')];
+      expect(starSlots).toHaveLength(3);
+      for (const slot of starSlots) expect(slot.disabled).toBe(true);
+      await act(async () => starSlots[1].click());
+      expect(container.querySelector('[role="dialog"]')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('터치하면 추천 카드 모달이 열리고, 카드 클릭은 포인트와 무관하다고 알린다', async () => {
     await renderApp('#routine');
     await act(async () => findButton('터치하고 1~50P 받기').click());

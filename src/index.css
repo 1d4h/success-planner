@@ -353,3 +353,19 @@ body {
   white-space: nowrap;
   border: 0;
 }
+
+/* ⭐ 오늘의 터치 3번 — 별 슬롯(미완료 별은 버튼: 터치하면 추천 카드 모달) */
+.touch-star-slot {
+  transition: background 0.12s ease, border-color 0.12s ease, transform 0.12s ease;
+}
+.touch-star-slot:not(:disabled):hover {
+  background: rgba(245, 158, 11, 0.1) !important;
+  border-color: rgba(245, 158, 11, 0.6) !important;
+}
+.touch-star-slot:not(:disabled):active {
+  transform: scale(0.96);
+}
+.touch-star-slot:focus-visible {
+  outline: 2px solid #FBBF24;
+  outline-offset: 2px;
+}

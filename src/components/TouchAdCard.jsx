@@ -16,6 +16,8 @@ import { MISSION_REWARD_MAX, MISSION_REWARD_MIN, DENY_MESSAGES, formatCooldown }
 export default function TouchAdCard({ status, onTouch, busy, demoMode }) {
   const disabled = !status.canWatch || busy;
   const slots = Array.from({ length: status.limit }, (_, i) => i < status.used);
+  // 별 슬롯이 잠긴 이유 — 하단 버튼·「다음 터치」 안내와 같은 상태를 말한다.
+  const blockedLabel = status.reason === 'DAILY_LIMIT' ? '오늘 터치 완료' : status.reason === 'COOLDOWN' ? '쿨다운 중' : null;
 
   return (
     <section
@@ -43,32 +45,46 @@ export default function TouchAdCard({ status, onTouch, busy, demoMode }) {
       </p>
 
       <div
-        role="progressbar"
-        aria-label={`오늘의 터치 ${status.limit}번 중 ${status.used}회 적립`}
-        aria-valuemin={0}
-        aria-valuemax={status.limit}
-        aria-valuenow={status.used}
+        role="group"
+        aria-label={`오늘의 터치 ${status.limit}번 별 슬롯 · ${status.used}회 적립, ${status.remaining}회 남음`}
         style={{ display: 'flex', gap: '8px' }}
       >
-        {slots.map((filled, i) => (
-          <span
-            key={i}
-            aria-hidden="true"
-            style={{
-              flex: 1,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '7px 0',
-              borderRadius: '10px',
-              background: filled ? 'rgba(245, 158, 11, 0.18)' : 'rgba(255,255,255,0.05)',
-              border: `1px solid ${filled ? 'rgba(245, 158, 11, 0.55)' : 'var(--border-color)'}`,
-              opacity: filled ? 1 : 0.65,
-            }}
-          >
-            <Star size={18} color={filled ? '#FBBF24' : 'var(--text-muted)'} fill={filled ? '#FBBF24' : 'none'} />
-          </span>
-        ))}
+        {slots.map((filled, i) => {
+          const slotDisabled = filled || disabled;
+          const label = filled
+            ? `오늘의 터치 ${i + 1}번째 별 · 적립 완료 (${status.used}/${status.limit}회)`
+            : blockedLabel
+              ? `오늘의 터치 ${i + 1}번째 별 · ${blockedLabel}`
+              : `오늘의 터치 ${i + 1}번째 별 · 터치해서 오늘의 추천 카드 열기`;
+          return (
+            <button
+              key={i}
+              type="button"
+              className="touch-star-slot"
+              aria-label={label}
+              title={label}
+              onClick={filled ? undefined : onTouch}
+              disabled={slotDisabled}
+              style={{
+                flex: 1,
+                minHeight: '44px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '8px 0',
+                borderRadius: '10px',
+                background: filled ? 'rgba(245, 158, 11, 0.18)' : 'rgba(255,255,255,0.05)',
+                border: `1px solid ${filled ? 'rgba(245, 158, 11, 0.55)' : 'var(--border-color)'}`,
+                opacity: filled ? 1 : disabled ? 0.5 : 0.85,
+                cursor: slotDisabled ? 'not-allowed' : 'pointer',
+                touchAction: 'manipulation',
+                WebkitTapHighlightColor: 'transparent',
+              }}
+            >
+              <Star size={20} color={filled ? '#FBBF24' : 'var(--text-muted)'} fill={filled ? '#FBBF24' : 'none'} aria-hidden="true" />
+            </button>
+          );
+        })}
       </div>
 
       <dl style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 10px', fontSize: '0.73rem', color: 'var(--text-secondary)', margin: 0 }}>
