@@ -10,7 +10,6 @@ import {
   LUCKY_MAX_POINTS,
   LUCKY_MIN_POINTS,
 } from '../luckyBox';
-import { claimRoutineMission, getRoutineStatus, ROUTINE_AD_POINTS } from '../routineMissions';
 import {
   generateInviteCode,
   normalizeInviteCode,
@@ -115,34 +114,9 @@ describe('오늘의 행운 상자', () => {
     const free = openLuckyBox(createEmptyLedger(), { day, now: NOW, checkedIn: true, mode: 'free' }).ledger;
     expect(openLuckyBox(free, { day, now: NOW, checkedIn: true, mode: 'ad', ad: ad(1, { ok: false } as never) })).toMatchObject({ ok: false, reason: 'NOT_VERIFIED' });
     expect(openLuckyBox(free, { day, now: NOW, checkedIn: true, mode: 'ad' })).toMatchObject({ ok: false, reason: 'NOT_VERIFIED' });
-    const routine = claimRoutineMission(free, { day, id: 'water', now: NOW, ad: ad(9) }).ledger;
-    expect(openLuckyBox(routine, { day, now: NOW, checkedIn: true, mode: 'ad', ad: ad(9) })).toMatchObject({ ok: false, reason: 'DUPLICATE_TRANSACTION' });
+    const used = { ...free, usedTransactionIds: ['tx_apptech_0009'] };
+    expect(openLuckyBox(used, { day, now: NOW, checkedIn: true, mode: 'ad', ad: ad(9) })).toMatchObject({ ok: false, reason: 'DUPLICATE_TRANSACTION' });
     expect(getLuckyBoxStatus(free, '2026-11-29', true).canOpenFree).toBe(true);
-  });
-});
-
-describe('데일리 초간단 루틴 미션', () => {
-  const day = '2026-11-28';
-
-  it('인증만으로는 적립되지 않고(광고 필수), 같은 날 같은 미션 중복 차단', () => {
-    // 무광고 적립 경로 제거: 광고 시청·검증이 없으면 지급하지 않는다.
-    const noAd = claimRoutineMission(createEmptyLedger(), { day, id: 'water', now: NOW });
-    expect(noAd).toMatchObject({ ok: false, points: 0, reason: 'AD_REQUIRED' });
-    expect(getRoutineStatus(noAd.ledger, day).find((m) => m.id === 'water')?.done).toBe(false);
-
-    const r = claimRoutineMission(createEmptyLedger(), { day, id: 'water', now: NOW, ad: ad(1) });
-    expect(r).toMatchObject({ ok: true, points: ROUTINE_AD_POINTS });
-    expect(claimRoutineMission(r.ledger, { day, id: 'water', now: NOW, ad: ad(2) })).toMatchObject({ ok: false, reason: 'DUPLICATE_CLAIM' });
-    expect(claimRoutineMission(r.ledger, { day, id: 'water', now: NOW })).toMatchObject({ ok: false, reason: 'DUPLICATE_CLAIM' });
-    expect(claimRoutineMission(r.ledger, { day: '2026-11-29', id: 'water', now: NOW, ad: ad(3) }).ok).toBe(true);
-  });
-
-  it('광고 보고 받기 +15P, 검증 실패면 미지급', () => {
-    const r = claimRoutineMission(createEmptyLedger(), { day, id: 'stretch', now: NOW, ad: ad(1) });
-    expect(r).toMatchObject({ ok: true, points: ROUTINE_AD_POINTS });
-    expect(getRoutineStatus(r.ledger, day).find((m) => m.id === 'stretch')).toMatchObject({ done: true, points: 15, source: 'ad' });
-    expect(claimRoutineMission(createEmptyLedger(), { day, id: 'stretch', now: NOW, ad: ad(2, { ok: false } as never) })).toMatchObject({ ok: false, reason: 'NOT_VERIFIED' });
-    expect(claimRoutineMission(createEmptyLedger(), { day, id: 'pushup', now: NOW, ad: ad(3) })).toMatchObject({ ok: false, reason: 'UNKNOWN_MISSION' });
   });
 });
 

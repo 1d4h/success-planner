@@ -30,7 +30,7 @@ export const SUBSCRIPTION_PLANS = [
     badge: "기본",
     features: [
       "미라클 모닝 인증 & 오늘의 출석체크",
-      "데일리 초간단 미션 (광고 시청 리워드)",
+      "광고 보고 포인트 적립 (하루 5회 · 회당 +10P)",
       "포인트 1x 기본 적립 (체크인 +5P ~ +10P)"
     ],
     highlight: false,
@@ -42,7 +42,7 @@ export const SUBSCRIPTION_PLANS = [
     price: "₩29,000 / 월",
     badge: "인기 선택",
     features: [
-      "미라클 모닝 · 출석체크 · 데일리 미션 전체 이용",
+      "미라클 모닝 · 출석체크 · 광고 포인트 적립 전체 이용",
       "포인트 1.2x 부스터 적립 (체크인 +6P)",
       "성장 대시보드 트리 구조 연간 5개 지원"
     ],

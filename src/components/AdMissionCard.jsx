@@ -2,7 +2,7 @@ import React from 'react';
 import { Tv, Clock } from 'lucide-react';
 import { MISSION_REWARD_POINTS, DENY_MESSAGES, formatCooldown } from '../lib/adMissions';
 
-/** 포인트 상점: 오늘의 광고 미션 (n/5회) */
+/** 광고 보고 포인트 적립 (하루 n/5회) — 루틴·리워드 탭 공용 카드 */
 export default function AdMissionCard({ status, onWatch, busy, demoMode }) {
   const disabled = !status.canWatch || busy;
   const lastViewed = status.lastViewedAt
@@ -12,20 +12,20 @@ export default function AdMissionCard({ status, onWatch, busy, demoMode }) {
   return (
     <section
       className="glass-card"
-      aria-labelledby="ad-mission-title"
+      aria-labelledby="ad-reward-title"
       style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px', borderColor: 'rgba(245, 158, 11, 0.35)' }}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-        <h3 id="ad-mission-title" style={{ fontSize: '1rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <h3 id="ad-reward-title" style={{ fontSize: '1rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
           <Tv size={18} color="#F59E0B" aria-hidden="true" />
-          오늘의 광고 미션 ({status.used}/{status.limit}회)
+          광고 보고 포인트 적립 ({status.used}/{status.limit}회)
         </h3>
         <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#F472B6' }}>회당 +{MISSION_REWARD_POINTS}P</span>
       </div>
 
       <div
         role="progressbar"
-        aria-label="오늘의 광고 미션 진행도"
+        aria-label="오늘의 광고 보고 포인트 적립 진행도"
         aria-valuemin={0}
         aria-valuemax={status.limit}
         aria-valuenow={status.used}

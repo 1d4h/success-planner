@@ -43,15 +43,16 @@ describe('2차 오픈 플래그 빌드', () => {
 
     expect(tabs().map((t) => t.textContent)).toEqual(['☀️루틴', '👟만보기', '🎯목표·기록', '🎁리워드', '💎멤버십']);
 
-    // 루틴: 미션은 광고 시청 후 지급 흐름(2차 문구)으로 돌아온다
-    expect(panel().textContent).toContain('인증·광고 보고 +15P');
+    // 루틴: 「데일리 초간단 미션」 카드는 삭제됐고, 광고 보고 포인트 적립은 리워드 탭에 있다
+    expect(panel().textContent).not.toContain('데일리 초간단 미션');
+    expect(panel().textContent).not.toContain('광고 보고 포인트 적립');
 
     await act(async () => tab('만보기').click());
     expect(panel().textContent).toContain('오늘의 만보기 미션');
     expect(panel().textContent).toContain('테스트 시뮬레이터');
 
     await act(async () => tab('리워드').click());
-    expect(panel().textContent).toContain('오늘의 광고 미션');
+    expect(panel().textContent).toContain('광고 보고 포인트 적립');
     expect(panel().textContent).toContain('기프티쇼');
 
     await act(async () => tab('멤버십').click());

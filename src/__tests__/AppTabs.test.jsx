@@ -111,27 +111,29 @@ describe('1차 출시 탭 구성 (실제 동작하는 핵심 기능만)', () => 
 
   it('각 탭에 해당 기능이 렌더링된다', async () => {
     await renderApp('#routine');
-    // 루틴: 미라클 모닝(기상 인증) + 출석체크 + 초간단 미션 — 모닝/이브닝 전환 토글은 없다
+    // 루틴: 미라클 모닝(기상 인증) + 출석체크 + 광고 보고 포인트 적립 — 모닝/이브닝 전환 토글은 없다
     expect(container.querySelector('.app-subtabs')).toBeNull();
     expect(text()).toContain('미라클모닝 인증');
-    expect(text()).toContain('데일리 초간단 미션');
+    expect(text()).toContain('오늘의 출석체크');
+    expect(text()).toContain('광고 보고 포인트 적립');
     expect(text()).toMatch(/출석/);
+    expect(text()).not.toContain('데일리 초간단 미션');
     expect(text()).not.toContain('이브닝');
     expect(text()).not.toContain('오늘의 만보기 미션');
 
     await act(async () => tab('목표·기록').click());
     expect(container.querySelector('#goal-tree-title')).not.toBeNull();
     expect(container.querySelector('#habit-calendar-title')).not.toBeNull();
-    expect(text()).not.toContain('오늘의 광고 미션');
+    expect(text()).not.toContain('광고 보고 포인트 적립');
   });
 
-  it('1차 화면에는 미구현 리워드·멤버십·만보기·광고 문구가 남아 있지 않다', async () => {
+  it('1차 화면에는 미구현 리워드·멤버십·만보기 화면이 남아 있지 않다', async () => {
     await renderApp('#routine');
     const body = container.textContent;
     for (const gone of [
-      '테스트 시뮬레이터', '오늘의 만보기 미션', '오늘의 광고 미션', '광고 보고', '보상형 광고',
+      '테스트 시뮬레이터', '오늘의 만보기 미션', '오늘의 광고 미션', '데일리 초간단 미션',
       '기프티쇼', '친구 초대', '행운 상자', '내 멤버십', 'Starter (무료)', 'Pro (프로)',
-      '서버 검증 대기중', '결제 승인 서버', '데모 모드', 'KT Giftishow',
+      '서버 검증 대기중', '결제 승인 서버', 'KT Giftishow',
     ]) {
       expect(body).not.toContain(gone);
     }
@@ -156,11 +158,14 @@ describe('출석체크 · 미라클모닝 분리 적립', () => {
   const routine = () => JSON.parse(localStorage.getItem('sp_routine_data') || '{}');
   const points = () => JSON.parse(localStorage.getItem('sp_user') || '{}').points;
 
-  it('루틴 탭은 미라클 모닝·출석체크·초간단 미션만 남기고 모닝루틴 카드는 뺐다', async () => {
+  it('루틴 탭은 미라클 모닝·출석체크·광고 보고 포인트 적립만 남기고 모닝루틴 카드는 뺐다', async () => {
     await renderApp('#routine');
     expect(text()).toContain('미라클모닝 인증');
     expect(text()).toContain('오늘의 출석체크');
-    expect(text()).toContain('데일리 초간단 미션');
+    expect(text()).toContain('광고 보고 포인트 적립');
+    expect(text()).not.toContain('데일리 초간단 미션');
+    expect(text()).not.toContain('물 한 잔 마시기');
+    expect(text()).not.toContain('3분 스트레칭');
     // 모닝루틴(확언·To-Do·명언/개인 다짐) 카드는 모바일 복잡도 때문에 제거
     expect(text()).not.toContain('아침 확언');
     expect(text()).not.toContain('오늘의 핵심 목표');
@@ -247,57 +252,55 @@ describe('출석체크 · 미라클모닝 분리 적립', () => {
   });
 });
 
-describe('초간단 미션 — 1차 출시는 광고·포인트 없이 완료 인증만', () => {
-  const missionRow = (label) => [...panel().querySelectorAll('li')].find((li) => li.textContent.includes(label));
-  const missionButton = (label) => [...(missionRow(label)?.querySelectorAll('button') ?? [])];
+describe('광고 보고 포인트 적립 — 1차 출시에도 노출(웹은 5초 데모)', () => {
+  const findButton = (label) => [...panel().querySelectorAll('button')].find((b) => b.textContent.includes(label));
   const points = () => JSON.parse(localStorage.getItem('sp_user') || '{}').points;
 
-  it('미션마다 버튼이 하나뿐이고 "완료 인증"으로 안내한다(광고·포인트 문구 없음)', async () => {
+  it('루틴 탭 카드에 \"광고 보고 +10P 받기\" 버튼과 오늘 회차가 보인다', async () => {
     await renderApp('#routine');
-    const water = missionButton('물 한 잔 마시기');
-    expect(water).toHaveLength(1);
-    expect(water[0].textContent.trim()).toContain('완료 인증');
-    expect(text()).not.toContain('+15P');
-    expect(text()).not.toContain('광고');
-    expect(missionButton('3분 스트레칭')).toHaveLength(1);
+    expect(text()).toContain('광고 보고 포인트 적립 (0/5회)');
+    expect(findButton('광고 보고 +10P 받기')).toBeDefined();
   });
 
-  it('완료 인증을 누르면 포인트 없이 완료로 표시되고, 다시 누를 수 없다', async () => {
+  it('광고(웹 5초 데모)를 끝까지 보면 +10P 적립되고 회차가 늘어난다', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date(2026, 11, 8, 14, 0, 0));
     try {
       await renderApp('#routine');
       const before = points();
-      await act(async () => missionButton('물 한 잔 마시기')[0].click());
+      await act(async () => findButton('광고 보고 +10P 받기').click());
+      // 웹에서는 실제 광고 대신 5초 카운트다운 데모 모달이 열린다
+      expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+      expect(container.textContent).toContain('테스트 · 시뮬레이션');
+
+      await act(async () => { vi.advanceTimersByTime(5200); });
+      const dialogRewardBtn = () => [...container.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent.includes('보상 받기'));
+      expect(dialogRewardBtn().disabled).toBe(false);
+      await act(async () => dialogRewardBtn().click());
       await act(async () => {});
 
-      expect(points()).toBe(before);
-      expect(missionRow('물 한 잔 마시기').textContent).toContain('완료');
-      // 광고 모달(시뮬레이터)은 열리지 않는다
-      expect(container.querySelector('[role="dialog"]')).toBeNull();
-      expect(missionButton('물 한 잔 마시기')).toHaveLength(0);
-      // 다른 미션은 그대로 남아 있다
-      expect(missionButton('3분 스트레칭')).toHaveLength(1);
+      expect(points()).toBe(before + 10);
+      expect(container.textContent).toContain('+10P 적립 완료');
+      const confirm = [...container.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent.includes('확인'));
+      await act(async () => confirm.click());
+      expect(text()).toContain('광고 보고 포인트 적립 (1/5회)');
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it('완료 표시는 저장되어 다시 열어도 유지되고, 다음 날에는 다시 도전할 수 있다', async () => {
+  it('광고를 닫으면 포인트가 적립되지 않는다', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(new Date(2026, 11, 8, 14, 0, 0));
     try {
       await renderApp('#routine');
-      await act(async () => missionButton('3분 스트레칭')[0].click());
+      const before = points();
+      await act(async () => findButton('광고 보고 +10P 받기').click());
+      const close = [...container.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent.includes('닫기'));
+      await act(async () => close.click());
       await act(async () => {});
-      const ledger = JSON.parse(localStorage.getItem('sp_reward_ledger'));
-      expect(ledger.claims['routine-2026-12-08-stretch']).toBeTruthy();
-      expect(ledger.claims['routine-2026-12-08-stretch'].points).toBe(0);
-
-      await act(async () => root.unmount());
-      container.remove();
-      vi.setSystemTime(new Date(2026, 11, 9, 9, 0, 0));
-      await renderApp('#routine');
-      expect(missionButton('3분 스트레칭')).toHaveLength(1);
+      expect(points()).toBe(before);
+      expect(text()).toContain('광고 보고 포인트 적립 (0/5회)');
     } finally {
       vi.useRealTimers();
     }
