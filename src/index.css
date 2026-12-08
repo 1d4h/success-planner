@@ -210,7 +210,11 @@ body {
   max-width: 976px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  /* 노출되는 탭 수와 상관없이 항상 전체 폭을 똑같이 나눈다.
+     1차 출시(2개)든 2차 오픈(5개)이든 각 탭은 1/n 폭.
+     (예전 repeat(5, 1fr) 은 2개 탭일 때 5칸 중 2칸만 채워져 왼쪽으로 쏠렸다) */
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 4px;
   background: rgba(17, 24, 39, 0.92);
   backdrop-filter: blur(12px);
