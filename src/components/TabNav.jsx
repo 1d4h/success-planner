@@ -19,7 +19,14 @@ export default function TabNav({ activeTab, onChange }) {
 
   return (
     <nav className="app-tabbar" aria-label="주요 메뉴">
-      <div role="tablist" aria-label="기능 탭" aria-orientation="horizontal" className="app-tabbar-list" onKeyDown={handleKeyDown}>
+      <div
+        role="tablist"
+        aria-label="기능 탭"
+        aria-orientation="horizontal"
+        className="app-tabbar-list"
+        style={{ '--tab-count': TABS.length }}
+        onKeyDown={handleKeyDown}
+      >
         {TABS.map((tab) => {
           const selected = tab.id === activeTab;
           return (

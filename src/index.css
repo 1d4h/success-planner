@@ -207,7 +207,9 @@ body {
   border-bottom: 1px solid var(--border-color);
 }
 .app-tabbar-list {
-  max-width: 976px;
+  /* 탭 폭 상한: 넓은 화면에서 탭이 화면 절반씩 차지하지 않도록
+     탭 하나 200px 기준으로 목록 폭을 잡고 가운데 정렬한다. (2개·5개 모두) */
+  max-width: min(976px, calc(var(--tab-count, 5) * 200px));
   margin: 0 auto;
   display: grid;
   /* 노출되는 탭 수와 상관없이 항상 전체 폭을 똑같이 나눈다.

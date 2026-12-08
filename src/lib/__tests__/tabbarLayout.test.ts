@@ -28,6 +28,10 @@ describe('하단 탭바 균등 배치 (index.css)', () => {
     expect(block).toContain('grid-auto-columns: 1fr');
   });
 
+  it('넓은 화면에서 탭 하나가 너무 넓어지지 않게 한다 (탭 수 × 200px 상한)', () => {
+    expect(block).toContain('var(--tab-count');
+  });
+
   it('탭 수를 5로 고정하지 않는다 (repeat(5, 1fr) 금지)', () => {
     expect(block).not.toMatch(/grid-template-columns\s*:\s*repeat\(\s*5/);
   });
