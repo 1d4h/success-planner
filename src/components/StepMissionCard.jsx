@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Footprints, Check, Tv, RefreshCw, Link2 } from 'lucide-react';
 import { STEP_MILESTONES, STEP_REWARD_POINTS, STEP_REWARD_AD_MULTIPLIER } from '../lib/stepMissions';
 import { SIMULATOR_INCREMENTS } from '../lib/pedometer';
+import { isDevSimulatorEnabled } from '../lib/featureFlags';
 
 /** 포인트 상점: 오늘의 만보기 미션 (12단계) */
 export default function StepMissionCard({ status, mode, nativeStatus, onAddSteps, onClaim, onConnect, onRefresh, busy }) {
@@ -45,16 +46,22 @@ export default function StepMissionCard({ status, mode, nativeStatus, onAddSteps
         ))}
       </div>
 
-      {/* 데이터 소스 */}
+      {/* 데이터 소스 — 테스트 시뮬레이터는 개발·검증용이라 기본 숨김(VITE_SHOW_DEV_SIMULATOR=true 일 때만) */}
       {mode === 'web' ? (
-        <div role="group" aria-label="걸음수 시뮬레이터" style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-          <span style={{ fontSize: '0.7rem', color: '#F59E0B', fontWeight: 700 }}>테스트 시뮬레이터</span>
-          {SIMULATOR_INCREMENTS.map((n) => (
-            <button key={n} type="button" className="glass-button" onClick={() => onAddSteps(n)} style={{ padding: '4px 10px', fontSize: '0.75rem' }}>
-              +{n.toLocaleString()}걸음
-            </button>
-          ))}
-        </div>
+        isDevSimulatorEnabled() ? (
+          <div role="group" aria-label="걸음수 시뮬레이터" style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '0.7rem', color: '#F59E0B', fontWeight: 700 }}>테스트 시뮬레이터</span>
+            {SIMULATOR_INCREMENTS.map((n) => (
+              <button key={n} type="button" className="glass-button" onClick={() => onAddSteps(n)} style={{ padding: '4px 10px', fontSize: '0.75rem' }}>
+                +{n.toLocaleString()}걸음
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+            웹에서는 걸음 센서를 읽을 수 없어 걸음 수가 자동으로 올라가지 않아요. Android 앱에서 건강 앱을 연결하면 걸음 수를 읽어요.
+          </p>
+        )
       ) : (
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
           <span>건강 앱: {nativeStatus === 'connected' ? '연결됨' : nativeStatus === 'denied' ? '권한 거부됨' : '미연결'}</span>

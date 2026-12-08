@@ -1,13 +1,17 @@
 import React, { useState } from 'react';
-import { Check, Sparkles, Zap, Crown, CreditCard, ShieldCheck } from 'lucide-react';
+import { Check, Sparkles, Zap, Crown, CreditCard, ShieldCheck, ShieldAlert } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { loadTossPayments } from '@tosspayments/payment-sdk';
+import { getPaymentLinkStatus } from '../lib/paymentStatus';
 
 // Toss Payments Official Client Key (사용자 연동 테스트 클라이언트 키)
 const TOSS_CLIENT_KEY = 'test_ck_vZnjEJeQVxKZmJJZ75RY3PmOoBN0';
 
-export default function SubscriptionPricing({ plans, currentPlan, onSelectPlan, t }) {
+export default function SubscriptionPricing({ plans, currentPlan, onSelectPlan, t, paymentServerConfigured = false }) {
   const [loadingPlanId, setLoadingPlanId] = useState(null);
+  // 배지·버튼 문구는 멤버십 상태 카드와 같은 출처(paymentStatus.ts)를 쓴다.
+  // 승인 서버가 연결되면(VITE_PAYMENT_SERVER_URL) 자동으로 'ready' 상태 문구로 바뀐다.
+  const payment = getPaymentLinkStatus(paymentServerConfigured);
 
   const handlePlanClick = async (plan) => {
     if (plan.id === 'free' || currentPlan === plan.id) {
@@ -90,20 +94,25 @@ export default function SubscriptionPricing({ plans, currentPlan, onSelectPlan, 
           {t.pricingSubtitle}
         </p>
 
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '6px',
-          marginTop: '4px',
-          padding: '4px 10px',
-          borderRadius: '20px',
-          background: 'rgba(0, 106, 255, 0.12)',
-          border: '1px solid rgba(0, 106, 255, 0.3)',
-          color: '#3B82F6',
-          fontSize: '0.75rem',
-          fontWeight: 700
-        }}>
-          <ShieldCheck size={14} /> 토스페이먼츠(Toss Payments) 안전결제 연동 완료
+        <div
+          role="status"
+          data-payment-tone={payment.tone}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            marginTop: '4px',
+            padding: '4px 10px',
+            borderRadius: '20px',
+            background: payment.serverConfigured ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.12)',
+            border: `1px solid ${payment.serverConfigured ? 'rgba(16, 185, 129, 0.35)' : 'rgba(245, 158, 11, 0.35)'}`,
+            color: payment.serverConfigured ? '#10B981' : '#FBBF24',
+            fontSize: '0.75rem',
+            fontWeight: 700,
+            textAlign: 'center'
+          }}
+        >
+          {payment.serverConfigured ? <ShieldCheck size={14} /> : <ShieldAlert size={14} />} {payment.badgeLabel}
         </div>
       </div>
 
@@ -238,7 +247,7 @@ export default function SubscriptionPricing({ plans, currentPlan, onSelectPlan, 
                   t.currentPlan
                 ) : (
                   <>
-                    <CreditCard size={15} /> 토스 결제하기
+                    <CreditCard size={15} /> {payment.payButtonLabel}
                   </>
                 )}
               </button>

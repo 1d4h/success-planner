@@ -1,17 +1,20 @@
 import React from 'react';
 import { Award, ShieldCheck, ShieldAlert, Crown } from 'lucide-react';
+import { getPaymentLinkStatus } from '../lib/paymentStatus';
 
 /** 광고단위 ID 끝자리만 표시(전체 ID는 공개 식별자지만 화면에는 짧게). */
 const shortAdUnit = (id) => (typeof id === 'string' && id ? `…${id.slice(-10)}` : '—');
 
 /** 멤버십 탭: 보유 포인트·현재 플랜·서버 검증 상태 안내 */
 export default function MembershipStatus({ points, plan, paymentServerConfigured, rewardServerConfigured, paymentNotice, onGoRewards, adConfig }) {
+  // 결제 상태 문구는 paymentStatus.ts 한 곳에서 가져온다 — 요금제 배지와 같은 문구를 쓰기 위해
+  const payment = getPaymentLinkStatus(paymentServerConfigured);
   const rows = [
     {
-      ok: paymentServerConfigured,
-      label: '결제 승인 서버',
-      okText: '연결됨 · 결제는 서버 승인 후 플랜에 반영돼요.',
-      noText: '미연결 · 결제해도 서버 검증 전까지 유료 플랜이 열리지 않아요. (서버 검증 대기중)',
+      ok: payment.serverConfigured,
+      label: payment.statusLabel,
+      okText: payment.statusText,
+      noText: payment.statusText,
     },
     {
       ok: rewardServerConfigured,

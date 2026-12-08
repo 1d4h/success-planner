@@ -48,8 +48,8 @@ export type PaymentVerifyResult =
   | { verified: false; reason: 'NOT_A_PAYMENT_REDIRECT' | 'PAYMENT_FAILED' | 'INVALID_PLAN' | 'MISSING_PAYMENT_INFO' | 'SERVER_NOT_CONFIGURED' | 'SERVER_REJECTED' | 'NETWORK_ERROR' };
 
 export const PAYMENT_REASON_MESSAGES: Record<string, string> = {
-  SERVER_NOT_CONFIGURED: '결제 서버 검증이 아직 연결되지 않아 플랜이 적용되지 않았습니다. (서버 검증 대기중)',
-  MISSING_PAYMENT_INFO: '결제 정보(paymentKey·orderId·amount)가 없어 승인할 수 없습니다. 유료 플랜은 서버 검증 후에만 적용됩니다. (서버 검증 대기중)',
+  SERVER_NOT_CONFIGURED: '결제 승인 서버가 아직 연결되지 않아 플랜이 적용되지 않았습니다. (승인 서버 연동 준비 중)',
+  MISSING_PAYMENT_INFO: '결제 정보(paymentKey·orderId·amount)가 없어 승인할 수 없습니다. 유료 플랜은 서버 승인 후에만 적용됩니다. (승인 서버 연동 준비 중)',
   SERVER_REJECTED: '서버에서 결제 승인을 확인하지 못했습니다. 플랜이 적용되지 않았습니다.',
   NETWORK_ERROR: '결제 확인 중 네트워크 오류가 발생했습니다. 잠시 후 다시 확인해 주세요.',
   INVALID_PLAN: '알 수 없는 플랜입니다.',

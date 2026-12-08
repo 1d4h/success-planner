@@ -144,7 +144,7 @@ export default function App() {
       return undefined;
     }
     let cancelled = false;
-    setPaymentNotice({ tone: 'pending', message: '결제 확인 중입니다… 서버 검증이 끝나야 플랜이 적용됩니다. (서버 검증 대기중)' });
+    setPaymentNotice({ tone: 'pending', message: '결제 확인 중입니다… 승인 서버 확인이 끝나야 플랜이 적용됩니다. (승인 서버 연동 준비 중)' });
     verifyPaymentRedirect(redirect, { serverUrl: import.meta.env.VITE_PAYMENT_SERVER_URL }).then((result) => {
       if (cancelled) return;
       if (result.verified) {
@@ -923,6 +923,7 @@ export default function App() {
                   currentPlan={user.plan}
                   onSelectPlan={handleSelectPlan}
                   t={t}
+                  paymentServerConfigured={!!import.meta.env.VITE_PAYMENT_SERVER_URL}
                 />
               </>
             )}
