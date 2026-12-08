@@ -39,7 +39,7 @@ import { getStreakFreezeStatus, restoreStreak, STREAK_FREEZE_MESSAGES } from './
 import { getLuckyBoxStatus, openLuckyBox, LUCKY_DENY_MESSAGES } from './lib/luckyBox';
 import { normalizeInviteState, registerFriendCode, INVITE_DENY_MESSAGES } from './lib/invite';
 import { readPaymentRedirect, verifyPaymentRedirect, PAYMENT_REASON_MESSAGES } from './lib/paymentServer';
-import { SUBSCRIPTION_PLANS, GIFTICONS, INITIAL_GOALS_TREE, INITIAL_ROUTINE_DATA } from './constants';
+import { SUBSCRIPTION_PLANS, IN_APP_BENEFITS, INITIAL_GOALS_TREE, INITIAL_ROUTINE_DATA } from './constants';
 import { translations } from './i18n';
 import confetti from 'canvas-confetti';
 import { toLocalDateKey, getCheckInHistory, addCheckIn, computeCurrentStreak } from './lib/habitHistory';
@@ -889,12 +889,12 @@ export default function App() {
               />
             )}
 
-            {/* 🎁 리워드: 광고 미션 + 행운 상자 + 초대 + 포인트 상점 (2차 — 광고·발급 연동 후) */}
+            {/* 🎁 리워드: 광고 미션 + 행운 상자 + 초대 + 앱 내 전용 혜택 (2차 — 포인트 사용처는 비금전 리워드만) */}
             {phase2 && activeTab === 'rewards' && (
               <RewardStore
                 userPoints={user.points}
                 setUserPoints={(updater) => setUser(prev => ({ ...prev, points: typeof updater === 'function' ? updater(prev.points) : updater }))}
-                gifticons={GIFTICONS}
+                benefits={IN_APP_BENEFITS}
                 missions={
                   <>
                     <AdMissionCard status={missionStatus} onWatch={() => startAdReward('mission')} busy={adBusy} demoMode={isDemoAdMode} />

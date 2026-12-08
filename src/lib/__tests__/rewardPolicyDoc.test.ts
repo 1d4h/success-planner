@@ -46,10 +46,16 @@ describe('광고·포인트 정책 페이지 — 확률표 고지', () => {
     expect(policyHtml).toContain('AdMob 서버 측 확인(SSV)');
   });
 
-  it('문서 버전이 v1.1 이상이다', () => {
+  it('문서 버전이 v1.2 이상이고, 포인트의 현금·기프티콘 교환 제외 원칙을 담고 있다', () => {
     const m = policyHtml.match(/버전 (\d+)\.(\d+)/);
     expect(m).not.toBeNull();
     const [major, minor] = [Number(m![1]), Number(m![2])];
-    expect(major * 100 + minor).toBeGreaterThanOrEqual(101);
+    expect(major * 100 + minor).toBeGreaterThanOrEqual(102);
+
+    // 리워드 범위에서 기프티콘·현금 교환을 공식 제외한다 — 문구가 빠지면 이 테스트가 막는다.
+    expect(policyHtml).toContain('포인트는 현금·기프티콘 등 금전적 항목으로 교환하지 않습니다');
+    expect(policyHtml).toContain('금전적 항목으로 교환하는 기능은 제공하지 않습니다');
+    expect(policyHtml).toContain('테마·뱃지·목표 부스터·기록 도구');
+    expect(policyHtml).toContain('비금전적 보상');
   });
 });

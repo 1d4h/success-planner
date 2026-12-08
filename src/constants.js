@@ -57,46 +57,29 @@ export const SUBSCRIPTION_PLANS = [
     features: [
       "모든 루틴 · 만보기 · 목표 트리 전체 이용",
       "포인트 1.5x 부스터 적립 (체크인 +8P)",
-      "기프티콘 교환 전용 할인관 혜택 제공"
+      "앱 내 전용 혜택(테마·뱃지·목표 부스터) 전체 이용 — 현금·기프티콘 교환 없음"
     ],
     highlight: true,
     cta: "Master 시작하기"
   }
 ];
 
-export const STORE_CATEGORIES = [
-  { id: 'all', name: '전체 상품', icon: '🛍️' },
-  { id: 'cafe', name: '카페 & 디저트', icon: '☕' },
-  { id: 'fastfood', name: '치킨 & 피자 & 버거', icon: '🍔' },
-  { id: 'convenience', name: '편의점 & 상품권', icon: '🏪' },
-  { id: 'culture', name: '영화 & 문화', icon: '🎬' }
-];
-
-export const GIFTICONS = [
-  // 카페 & 디저트
-  { id: 'kt_c1', categoryId: 'cafe', brand: '스타벅스', name: '아이스 아메리카노 T', cost: 4500, imgBg: '#00704A', icon: '☕', goodsCode: 'GIFT_SB_01' },
-  { id: 'kt_c2', categoryId: 'cafe', brand: '스타벅스', name: '부드러운 생크림 카스테라 세트', cost: 10800, imgBg: '#00704A', icon: '🍰', goodsCode: 'GIFT_SB_02' },
-  { id: 'kt_c3', categoryId: 'cafe', brand: '투썸플레이스', name: '스트로베리 초콜릿 생크림 피스', cost: 6700, imgBg: '#D32F2F', icon: '🎂', goodsCode: 'GIFT_TW_01' },
-  { id: 'kt_c4', categoryId: 'cafe', brand: '메가MGC커피', name: '아이스 아메리카노 1잔', cost: 2000, imgBg: '#FFC107', icon: '🥤', goodsCode: 'GIFT_MG_01' },
-  { id: 'kt_c5', categoryId: 'cafe', brand: '공차', name: '블랙밀크티 + 타피오카펄 L', cost: 4700, imgBg: '#8D6E63', icon: '🧋', goodsCode: 'GIFT_GC_01' },
-
-  // 치킨 & 피자 & 버거
-  { id: 'kt_f1', categoryId: 'fastfood', brand: 'BHC', name: '뿌링클 + 콜라 1.25L 세트', cost: 21000, imgBg: '#F39C12', icon: '🍗', goodsCode: 'GIFT_BHC_01' },
-  { id: 'kt_f2', categoryId: 'fastfood', brand: 'BBQ', name: '황금올리브치킨 + 콜라 세트', cost: 23000, imgBg: '#E67E22', icon: '🍗', goodsCode: 'GIFT_BBQ_01' },
-  { id: 'kt_f3', categoryId: 'fastfood', brand: '도미노피자', name: '블랙타이거 슈림프 M + 콜라', cost: 31000, imgBg: '#C0392B', icon: '🍕', goodsCode: 'GIFT_DOM_01' },
-  { id: 'kt_f4', categoryId: 'fastfood', brand: '버거킹', name: '와퍼 세트', cost: 9100, imgBg: '#D35400', icon: '🍔', goodsCode: 'GIFT_BK_01' },
-  { id: 'kt_f5', categoryId: 'fastfood', brand: '맥도날드', name: '빅맥 세트', cost: 7200, imgBg: '#E74C3C', icon: '🍟', goodsCode: 'GIFT_MCD_01' },
-
-  // 편의점 & 상품권
-  { id: 'kt_cv1', categoryId: 'convenience', brand: 'GS25', name: '모바일 금전권 5,000원권', cost: 5000, imgBg: '#00A3E0', icon: '🏪', goodsCode: 'GIFT_GS_05' },
-  { id: 'kt_cv2', categoryId: 'convenience', brand: 'CU', name: '모바일 금전권 10,000원권', cost: 10000, imgBg: '#6F2C91', icon: '🏪', goodsCode: 'GIFT_CU_10' },
-  { id: 'kt_cv3', categoryId: 'convenience', brand: '배달의민족', name: '모바일 상품권 10,000원권', cost: 10000, imgBg: '#2AC1BC', icon: '🛵', goodsCode: 'GIFT_BM_10' },
-  { id: 'kt_cv4', categoryId: 'convenience', brand: '네이버페이', name: '포인트 쿠폰 5,000원권', cost: 5000, imgBg: '#03CF5D', icon: '💚', goodsCode: 'GIFT_NP_05' },
-
-  // 영화 & 문화
-  { id: 'kt_m1', categoryId: 'culture', brand: 'CGV', name: '2D 2인 2인 관람권 (주말/평일)', cost: 28000, imgBg: '#E74C3C', icon: '🎬', goodsCode: 'GIFT_CGV_02' },
-  { id: 'kt_m2', categoryId: 'culture', brand: '롯데시네마', name: '영화 1인 관람권', cost: 14000, imgBg: '#8E44AD', icon: '🍿', goodsCode: 'GIFT_LOTTE_01' },
-  { id: 'kt_m3', categoryId: 'culture', brand: '교보문고', name: '도서문화상품권 10,000원권', cost: 10000, imgBg: '#2980B9', icon: '📚', goodsCode: 'GIFT_KYOBO_10' }
+// 2차 리워드 탭의 포인트 사용처 — 앱 내 비금전 혜택 전용.
+// 2026-12-09 결정: 포인트를 현금·상품권·기프티콘 등 금전적 항목으로 교환하는 기능은 제공하지 않는다.
+// (AdMob 보상형 광고의 직접 금전 항목 보상 금지 + 선불전자지급수단 규제 회피)
+export const IN_APP_BENEFITS = [
+  // 테마
+  { id: 'theme-dawn', category: 'theme', name: '새벽 미라클 테마', desc: '루틴 화면 배경을 새벽 그라데이션으로 바꿉니다.', cost: 5000, imgBg: 'linear-gradient(135deg, #312E81, #8B5CF6)' },
+  { id: 'theme-forest', category: 'theme', name: '숲의 아침 테마', desc: '기록 화면을 차분한 초록 톤으로 바꿉니다.', cost: 5000, imgBg: 'linear-gradient(135deg, #065F46, #10B981)' },
+  { id: 'theme-neon', category: 'theme', name: '네온 플래너 테마', desc: '달력·스트릭 카드를 네온 색으로 강조합니다.', cost: 6000, imgBg: 'linear-gradient(135deg, #7C3AED, #EC4899)' },
+  // 뱃지
+  { id: 'badge-morning-30', category: 'badge', name: '30일 미라클 모닝 뱃지', desc: '미라클 모닝 인증 30일을 채우면 프로필에 표시됩니다.', cost: 3000, imgBg: 'linear-gradient(135deg, #F59E0B, #F97316)' },
+  { id: 'badge-streak-100', category: 'badge', name: '100일 연속 뱃지', desc: '연속 달성 100일 기록을 프로필에 표시합니다.', cost: 7000, imgBg: 'linear-gradient(135deg, #DC2626, #F59E0B)' },
+  { id: 'badge-earlybird', category: 'badge', name: '얼리버드 뱃지', desc: '05~06시 인증을 10번 채우면 받을 수 있는 뱃지입니다.', cost: 2500, imgBg: 'linear-gradient(135deg, #0EA5E9, #6366F1)' },
+  // 목표 부스터
+  { id: 'booster-goal', category: 'booster', name: '목표 부스터', desc: '목표 카드의 달성률을 별도로 강조해 보여줍니다.', cost: 2000, imgBg: 'linear-gradient(135deg, #6366F1, #A78BFA)' },
+  // 기록 도구
+  { id: 'tool-record-note', category: 'tool', name: '기록 노트 확장', desc: '하루 기록에 사진 메모 칸을 더합니다.', cost: 4000, imgBg: 'linear-gradient(135deg, #0F766E, #14B8A6)' }
 ];
 
 // 신규 사용자의 목표 트리는 비어 있다. (데모 목표·진행률 없음)
