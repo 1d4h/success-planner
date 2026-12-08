@@ -141,8 +141,34 @@
 
 ---
 
-## 7. 검증
+## 7. 검증 결과 (2026-12-09)
 
-- `npm test` (vitest) — 주간 출석 규칙·광고 한도·중복 거래·UI 흐름 테스트
-- `npm run build` — 프로덕션 빌드(단일 파일 + PWA)
-- 실서버 https://success-planner-sand.vercel.app 375×812 모바일 확인, 스크린샷 `downloads/success_planner_ad_attendance/`
+| 항목 | 결과 |
+|---|---|
+| `npm test` | **205/205 통과** (17 파일, 신규 `weeklyAttendance.test.ts` 15개 + AppTabs UI 흐름 6개 추가) |
+| `npm run lint` | 0 error (기존 경고 14) |
+| `npm run build` | 통과 (Vite 8 + 단일 파일 + PWA, dist 371KB → gzip 114KB) |
+| 배포 커밋 | `4390d1a` 기능 구현 → `9f33e96` UI 정리(아이콘·문구), `main` 푸시 → Vercel Production Ready |
+| 실서버 확인 | https://success-planner-sand.vercel.app 375×812 (Playwright / Chromium, KST) |
+| 정책 페이지 | https://success-planner-sand.vercel.app/reward-policy.html HTTP 200 |
+
+### 실서버에서 확인한 동작
+1. 루틴 탭: `0/7일` 주간 판(보너스 잠김) + `오늘의 터치 3번 (0/3회)` 카드가 함께 표시.
+2. 터치 → 추천 카드 모달(무보상 클릭 고지 + 정책 링크) → "광고 보고 +10P 받기" → 5초 데모 시청 완료 → **+10P 적립, 카드 (1/3회)**, 60초 쿨다운 표시.
+3. 광고를 닫으면 적립·횟수 소모 없음(테스트로 확인).
+4. 지난주 7일 완주 상태: `7/7일 · 지난주 · 완주 보너스 대기 중`, 8번째 칸 열림 → 보상형 광고 시청 완료 → **+100P**(보유 10P → 110P), `sp_weekly_bonus.claims['2026-11-30']` 저장, 판은 이번 주로 복귀.
+5. 새로고침 후에도 터치 1/3·포인트 110P·보너스 수령 기록 유지.
+
+### 스크린샷
+`downloads/success_planner_ad_attendance/`
+- `01_routine_mobile_375x812.png` — 루틴 탭 (주간 판 + 터치 카드)
+- `02_touch_recommend_card_modal.png` — 추천 카드 모달(정책 고지)
+- `03_rewarded_ad_simulation.png` — 보상형 광고 데모 시청
+- `04_touch_reward_result_+10P.png` — 터치 +10P 결과
+- `05_touch_card_after_reward_1of3.png` — 적립 후 1/3·쿨다운
+- `06_weekly_attendance_lastweek_bonus_open.png` — 7/7·8번째 칸 열림
+- `07_weekly_bonus_reward_result_+100P.png` — 완주 +100P 결과
+- `08_weekly_board_after_bonus_claim.png` — 수령 후 이번 주 판 복귀
+- `09_reward_policy_page.png` — 광고·포인트 정책 페이지
+- `10_routine_after_all_375x812.png` — 전체 화면(세로)
+
