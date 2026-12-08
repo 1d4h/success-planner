@@ -9,7 +9,7 @@ export default function FooterMeta({ t }) {
             SUCCESS PLANNER
           </h4>
           <p style={{ color: 'var(--text-muted)' }}>
-            성공 습관 형성을 돕는 미라클 모닝 루틴 플래너 & KT 기프티쇼 보상 플랫폼입니다.
+            성공 습관 형성을 돕는 미라클 모닝 루틴 플래너입니다.
           </p>
         </div>
         <div>
@@ -17,7 +17,8 @@ export default function FooterMeta({ t }) {
             서비스 정책 및 안내
           </h4>
           <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <li><a href="#privacy" onClick={(e) => { e.preventDefault(); alert("개인정보 처리방침: 본 앱은 사용자의 루틴 기록 및 이메일 정보를 암호화하여 안전하게 관리합니다."); }} style={{ color: 'var(--accent-blue)', textDecoration: 'none' }}>개인정보 처리방침 (Privacy Policy)</a></li>
+            <li><a href="/privacy.html" target="_blank" rel="noopener" style={{ color: 'var(--accent-blue)', textDecoration: 'none' }}>개인정보 처리방침 (Privacy Policy)</a></li>
+            <li><a href="/account-deletion.html" target="_blank" rel="noopener" style={{ color: 'var(--accent-blue)', textDecoration: 'none' }}>계정 및 데이터 삭제 안내</a></li>
             <li><a href="#terms" onClick={(e) => { e.preventDefault(); alert("이용약관: 본 서비스를 이용함에 있어 규칙과 리워드 획득 조건 준수를 원칙으로 합니다."); }} style={{ color: 'var(--accent-blue)', textDecoration: 'none' }}>서비스 이용약관 (Terms of Service)</a></li>
             <li><a href="#adpolicy" onClick={(e) => { e.preventDefault(); alert("광고 정책 안내: 본 앱의 광고는 사용자가 직접 시청하는 보상형 광고(AdMob)뿐이며, 광고 시청에 대한 보상은 서버 검증을 거쳐 지급됩니다."); }} style={{ color: 'var(--accent-blue)', textDecoration: 'none' }}>광고 정책 안내</a></li>
           </ul>
@@ -39,8 +40,6 @@ export default function FooterMeta({ t }) {
           <span>PWA Ready</span>
           <span>•</span>
           <span>SEO Optimized</span>
-          <span>•</span>
-          <span>KT Giftishow Partner</span>
         </div>
       </div>
     </footer>
