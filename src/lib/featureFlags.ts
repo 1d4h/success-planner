@@ -18,3 +18,19 @@ export function isPhase2CommerceEnabled(): boolean {
 }
 
 export const ENABLE_PHASE2_COMMERCE: boolean = isPhase2CommerceEnabled();
+
+// 만보기 '테스트 시뮬레이터' 노출 플래그.
+//
+// 웹 빌드에는 걸음 센서가 없어서 +100/+500/+1,000 버튼으로 걸음수를 흉내 내는데,
+// 이 버튼은 개발·검증용이므로 일반 사용자에게는 보이지 않아야 한다.
+// 기본값은 꺼짐(false) — 켜는 방법: 빌드/배포 환경변수 `VITE_SHOW_DEV_SIMULATOR=true`.
+// 2차 5탭 미리보기(.env.production 은 VITE_ENABLE_PHASE2_COMMERCE 만 켠다)에서도 숨겨진다.
+export function isDevSimulatorEnabled(): boolean {
+  try {
+    return import.meta.env?.VITE_SHOW_DEV_SIMULATOR === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export const SHOW_DEV_SIMULATOR: boolean = isDevSimulatorEnabled();

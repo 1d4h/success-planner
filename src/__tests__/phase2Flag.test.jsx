@@ -49,7 +49,9 @@ describe('2차 오픈 플래그 빌드', () => {
 
     await act(async () => tab('만보기').click());
     expect(panel().textContent).toContain('오늘의 만보기 미션');
-    expect(panel().textContent).toContain('테스트 시뮬레이터');
+    // 테스트 시뮬레이터는 개발·검증용 — 기본(VITE_SHOW_DEV_SIMULATOR 미설정)에는 노출하지 않는다
+    expect(panel().textContent).not.toContain('테스트 시뮬레이터');
+    expect(panel().textContent).not.toContain('+1,000걸음');
 
     await act(async () => tab('리워드').click());
     expect(panel().textContent).toContain('광고 보고 포인트 적립');
@@ -62,9 +64,34 @@ describe('2차 오픈 플래그 빌드', () => {
     await act(async () => tab('멤버십').click());
     expect(panel().textContent).toContain('내 멤버십');
     expect(panel().textContent).toContain('Starter (무료)');
+    // 결제 배지와 상태 안내가 서로 모순되지 않는다: 승인 서버가 없으므로 "연동 완료"는 어디에도 없다
+    expect(panel().textContent).toContain('토스페이먼츠 테스트 결제 연동 · 승인 서버 준비 중');
+    expect(panel().textContent).toContain('결제 승인 서버');
+    expect(panel().textContent).not.toContain('안전결제 연동 완료');
+    expect(panel().textContent).toContain('테스트 결제창 열기');
 
     // 헤더 포인트 배지도 리워드 탭으로 이동하는 버튼으로 돌아온다
     const badge = container.querySelector('header .app-points');
     expect(badge.tagName).toBe('BUTTON');
+  });
+});
+
+describe('개발용 만보기 시뮬레이터 플래그 (VITE_SHOW_DEV_SIMULATOR)', () => {
+  it('true 로 켠 빌드에서만 만보기 탭에 테스트 시뮬레이터가 보인다', async () => {
+    vi.stubEnv('VITE_SHOW_DEV_SIMULATOR', 'true');
+    window.history.replaceState(null, '', '/#steps');
+    const { default: App } = await import('../App.jsx');
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => { root.render(<App />); });
+
+    expect(panel().textContent).toContain('오늘의 만보기 미션');
+    expect(panel().textContent).toContain('테스트 시뮬레이터');
+    expect(panel().textContent).toContain('+1,000걸음');
+
+    await act(async () => root.unmount());
+    container.remove();
+    vi.unstubAllEnvs();
   });
 });
