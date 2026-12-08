@@ -97,7 +97,7 @@
 | `src/components/RewardedAdModal.jsx`(기존) | 웹 5초 시뮬레이션 / 앱 AdMob 보상형. 끝까지 봐야 보상 버튼 활성 |
 | `src/lib/weeklyAttendance.ts` | 월요일 시작 주 계산, 7일 완주 판정, 지난주 미수령 보너스 유예, 멱등 적립 |
 | `src/components/WeeklyAttendanceCard.jsx` | 월~일 스탬프 7칸 + **8번째 보너스 칸**(잠김/열림/수령) |
-| `public/reward-policy.html` | 앱에서 링크되는 광고·포인트 정책 안내 |
+| `public/reward-policy.html` | 앱에서 링크되는 광고·포인트 정책 안내. **v1.1**에 「오늘의 터치 3번」 1~50P 가중치 확률표(80/10/7/3%)·미당첨(0P) 없음·확률 변동/적립 불가 가능성·AdMob 보상형 광고 시청 완료 기준·개정 이력 수록 |
 | `src/lib/rewardServer.ts`(기존) | AdMob SSV 검증 스텁·클라이언트 지급 확인 (fail-closed) |
 
 ### 상태 저장 키
@@ -107,6 +107,7 @@
 
 ### 한도·규칙
 - 터치: 하루 3회 × **1~50P 가중치 랜덤**(1~10P 80% · 11~30P 10% · 31~40P 7% · 41~50P 3%). 광고를 닫거나 실패하면 횟수 소모 없음(적립 성공 시에만 카운트).
+- 확률 고지 일치: 코드 상수(`MISSION_REWARD_BANDS`)와 `public/reward-policy.html` 확률표가 어긋나면 `src/lib/__tests__/rewardPolicyDoc.test.ts`가 실패한다(확률을 바꿀 때 두 곳을 함께 고치도록 강제).
 - 7일 완주: 월~일 7/7 → 8번째 칸 열림 → 보상형 광고 1회 → +100P. **주 1회**, 다음 주까지 미수령이면 유지.
 - 요일 스탬프는 추가 적립이 아니라 기존 출석체크(+5P) 기록의 시각화.
 
