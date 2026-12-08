@@ -174,3 +174,18 @@
 - `09_reward_policy_page.png` — 광고·포인트 정책 페이지(1~50P 랜덤 반영)
 - `10_routine_after_all_full.png` — 전체 화면(세로)
 
+### 정책 페이지 확률표·고지 보완 (2026-12-09 05:56 KST · 커밋 `f5c8e44`)
+
+`public/reward-policy.html`을 **v1.0 → v1.1**로 올려, 모달에 있던 확률만 문서에 없던 상태를 맞췄습니다.
+
+| 항목 | 결과 |
+|---|---|
+| `npm test` | **221/221 통과** (19 파일, 신규 `src/lib/__tests__/rewardPolicyDoc.test.ts` 6개) |
+| `npm run lint` | 0 error (기존 경고 14) |
+| `npm run build` | 통과 (dist `reward-policy.html` 10,805B) |
+| 프로덕션 | https://success-planner-sand.vercel.app/reward-policy.html **HTTP 200**, `last-modified 2026-12-08 20:56:34 GMT(=12-09 05:56 KST)`, `버전 1.1` |
+| 실서버 문구 확인 | 확률표 4구간(1P~10P 80% · 11P~30P 10% · 31P~40P 7% · 41P~50P 3%)+합계 100%·평균 10.3P, 미당첨(0P) 없음·최소 1P, 확률·보상 변동 가능성·일시 적립 불가, AdMob 보상형 광고 시청 완료 기준 모두 렌더됨 |
+| 링크 | §1 표의 「확률표·고지 보기」 → `/reward-policy.html#odds` 정상 이동(실서버 클릭 확인) |
+
+바뀐 문서 구조: 1 적립되는 경우 / 2 적립되지 않는 경우 / **3 확률형 보상 안내(확률표·미당첨·변동 고지)** / **4 보상형 광고 시청 완료 기준과 지급 검증** / 5 사용 범위 / 6 오퍼월 / 7 문의 / **8 개정 이력**.
+
