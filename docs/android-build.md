@@ -70,6 +70,26 @@ base64 -w0 upload-key.jks   # → ANDROID_KEYSTORE_BASE64
 
 Secrets가 없으면 unsigned AAB가 나오며, 이는 검증용일 뿐 Play에 업로드할 수 없다.
 
+## 검증 기록 (2026-12-09)
+
+워크플로를 설치하기 전에, 워크플로와 같은 순서로 로컬에서 직접 빌드해 **명령이 실제로 동작하는지** 확인했다.
+(JDK 21 Temurin · Android SDK platform-tools/platforms;android-36/build-tools;36.0.0 · Gradle 8.14.3 · Ubuntu x64)
+
+| 단계 | 결과 |
+|---|---|
+| `npm ci` · `npm run build` | 통과 (dist 에 `terms.html`·`reward-policy.html`·`.well-known/assetlinks.json` 포함) |
+| `npx cap sync android` | 통과 (Capacitor 8.5.0) |
+| `./gradlew assembleDebug` | **BUILD SUCCESSFUL** (2m 34s) → `app-debug.apk` 4.1MB |
+| `./gradlew bundleRelease` (서명 없음) | **BUILD SUCCESSFUL** (2m 50s) → `app-release.aab` 3.0MB (unsigned) |
+| 서명 주입 후 `bundleRelease` | **BUILD SUCCESSFUL** — `jarsigner -verify` 로 서명 검증됨(테스트 keystore, 빌드 후 삭제) |
+
+APK 메타데이터(`aapt2 dump badging`): `package=com.d4h.successplanner`, `versionCode 1`, `versionName 1.0`,
+`compileSdk 36`, `targetSdk 36`, `minSdk 24`, 권한은 `INTERNET` 하나.
+
+디버그 APK 는 `downloads/success_planner_android/성공플래너-debug-1.0-2026-12-09.apk` 에 보관했다(실기기 설치 확인용, 디버그 서명).
+
+> GitHub Actions 러너에서의 실제 실행은 워크플로 설치 후 `Run workflow`로 확인해야 한다.
+
 ## 아직 연결하지 않은 것 (출시 전 결정 필요)
 
 1. **AdMob 네이티브 광고** — 앱 코드의 `src/lib/admob.ts`는 `@capacitor-community/admob`을 동적 import하지만,
