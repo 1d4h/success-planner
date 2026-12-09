@@ -36,6 +36,10 @@
 | `transaction_id` | 원장에 1행만. 재전송이면 `200 DUPLICATE`(AdMob 재시도 중단)로 응답하고 추가 지급 없음. |
 | 인프라 오류 | 공개키 조회·원장 저장 실패는 `500` → AdMob 이 재시도. |
 
+> 운영 진단 헤더: `x-ssv-keys: live|fallback` — Google 공개키 원본을 읽었는지, 비상 사본(`api/_lib/verifier-keys-fallback.js`)을 썼는지 보여준다.
+> 사본을 쓰는 경우 `x-ssv-keys-error` 에 원인(`KEYS_EMPTY` 등)이 함께 온다. 원본 조회는 매 콜드 스타트마다 재시도하므로 회복되면 자동으로 live 로 돌아간다.
+> 2026-12-09 실서버 확인: `live` (원본 조회 성공) · 위조 서명 → `400 BAD_SIGNATURE`.
+
 ### 응답 코드
 - `200 OK` 검증 통과 / `200 DUPLICATE` 이미 처리된 거래
 - `400` 검증 실패(사유 문자열: `BAD_SIGNATURE`, `EXPIRED`, `AD_UNIT_MISMATCH`, `INVALID_CUSTOM_DATA` …)
