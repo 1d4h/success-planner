@@ -37,7 +37,7 @@ export default function MorningRoutine({
   const morningStatusLabel = isMorningCheckedIn
     ? t.checkInStatusDone
     : morningOpen ? t.checkInStatusOpen : t.checkInStatusClosed;
-  const morningStatusColor = isMorningCheckedIn ? '#10B981' : morningOpen ? '#F59E0B' : 'var(--text-muted)';
+  const morningStatusColor = isMorningCheckedIn ? 'var(--accent-green-text)' : morningOpen ? 'var(--accent-amber-text)' : 'var(--text-muted)';
 
   const morningButtonLabel = isMorningCheckedIn
     ? t.morningMiracleDoneBtn
@@ -79,7 +79,7 @@ export default function MorningRoutine({
               <Sun size={19} color="#FFFFFF" aria-hidden="true" />
             </div>
             <div style={{ minWidth: 0 }}>
-              <h2 id="miracle-morning-title" style={{ fontSize: '1.02rem', fontWeight: 800, lineHeight: 1.25, background: 'linear-gradient(90deg, #FFD700, #FFA500)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+              <h2 id="miracle-morning-title" style={{ fontSize: '1.02rem', fontWeight: 800, lineHeight: 1.25, background: 'linear-gradient(90deg, #B45309, #EA580C)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
                 {t.morningMiracleTitle}
               </h2>
               <p style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '1px' }}>
@@ -93,7 +93,7 @@ export default function MorningRoutine({
             fontWeight: 800,
             padding: '3px 8px',
             borderRadius: '10px',
-            background: isMorningCheckedIn ? 'rgba(16, 185, 129, 0.18)' : morningOpen ? 'rgba(245, 158, 11, 0.18)' : 'rgba(255, 255, 255, 0.06)',
+            background: isMorningCheckedIn ? 'rgba(16, 185, 129, 0.14)' : morningOpen ? 'rgba(245, 158, 11, 0.16)' : 'var(--bg-subtle)',
             color: morningStatusColor,
           }}>
             {morningStatusLabel}
@@ -108,12 +108,12 @@ export default function MorningRoutine({
             gap: '6px',
             padding: '5px 10px',
             borderRadius: '10px',
-            background: isMorningCheckedIn ? 'rgba(16, 185, 129, 0.14)' : 'rgba(0, 0, 0, 0.35)',
-            border: `1px solid ${isMorningCheckedIn ? 'rgba(16, 185, 129, 0.55)' : 'rgba(255, 215, 0, 0.35)'}`,
+            background: isMorningCheckedIn ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.12)',
+            border: `1px solid ${isMorningCheckedIn ? 'rgba(16, 185, 129, 0.5)' : 'rgba(217, 119, 6, 0.38)'}`,
           }}>
-            <Clock size={13} color={isMorningCheckedIn ? '#10B981' : '#FFD700'} aria-hidden="true" />
+            <Clock size={13} color={isMorningCheckedIn ? '#059669' : '#B45309'} aria-hidden="true" />
             <span style={{
-              color: isMorningCheckedIn ? '#10B981' : '#FFD700',
+              color: isMorningCheckedIn ? 'var(--accent-green-text)' : 'var(--accent-amber-text)',
               fontWeight: 800,
               fontSize: '0.92rem',
               letterSpacing: '0.5px',
@@ -121,7 +121,7 @@ export default function MorningRoutine({
             }}>
               {displayClockString}
             </span>
-            <span style={{ fontSize: '0.62rem', fontWeight: 800, color: isMorningCheckedIn ? '#10B981' : 'var(--text-muted)' }}>
+            <span style={{ fontSize: '0.62rem', fontWeight: 800, color: isMorningCheckedIn ? 'var(--accent-green-text)' : 'var(--text-muted)' }}>
               {isMorningCheckedIn ? '🔒' : 'LIVE'}
             </span>
           </span>
@@ -132,13 +132,13 @@ export default function MorningRoutine({
             gap: '5px',
             padding: '4px 8px',
             borderRadius: '10px',
-            background: 'rgba(0,0,0,0.28)',
-            border: '1px solid rgba(255, 255, 255, 0.16)',
+            background: '#FFFFFF',
+            border: '1px solid #F3D9A4',
             fontSize: '0.72rem',
-            color: '#E2E8F0',
+            color: 'var(--text-secondary)',
             whiteSpace: 'nowrap',
           }}>
-            <Clock size={12} color="#E2E8F0" aria-hidden="true" />
+            <Clock size={12} color="#B45309" aria-hidden="true" />
             {t.targetWakeTime || '목표 기상'}
             <input
               type="text"
@@ -149,10 +149,10 @@ export default function MorningRoutine({
               maxLength={10}
               aria-label={t.targetWakeTime || '목표 기상 시간'}
               style={{
-                background: 'rgba(255, 255, 255, 0.08)',
-                border: '1px solid rgba(255, 215, 0, 0.4)',
+                background: '#FFFDF7',
+                border: '1px solid #F3D9A4',
                 borderRadius: '6px',
-                color: '#FFD700',
+                color: 'var(--accent-amber-text)',
                 fontWeight: 800,
                 fontSize: '0.82rem',
                 padding: '2px 6px',
@@ -173,15 +173,15 @@ export default function MorningRoutine({
             width: '100%',
             minHeight: '46px',
             background: isMorningCheckedIn
-              ? 'rgba(16, 185, 129, 0.2)'
+              ? 'rgba(16, 185, 129, 0.14)'
               : morningPhase === 'earlyBird'
-                ? 'linear-gradient(135deg, #FF416C, #FFD700)'
+                ? 'linear-gradient(135deg, #FF416C, #F59E0B)'
                 : morningPhase === 'standard'
                   ? 'var(--grad-morning)'
-                  : 'rgba(255, 255, 255, 0.05)',
+                  : 'var(--bg-subtle)',
             border: isMorningCheckedIn ? '1.5px solid #10B981' : 'none',
-            boxShadow: isMorningCheckedIn || !morningOpen ? 'none' : '0 4px 16px rgba(245, 158, 11, 0.35)',
-            color: isMorningCheckedIn ? '#10B981' : morningOpen ? '#FFFFFF' : 'var(--text-muted)',
+            boxShadow: isMorningCheckedIn || !morningOpen ? 'none' : '0 6px 16px -8px rgba(245, 158, 11, 0.75)',
+            color: isMorningCheckedIn ? 'var(--accent-green-text)' : morningOpen ? '#FFFFFF' : 'var(--text-muted)',
             fontWeight: 800,
             fontSize: '0.86rem',
             padding: '10px 12px',
@@ -211,8 +211,8 @@ export default function MorningRoutine({
         aria-labelledby="daily-check-title"
         style={{
           padding: '12px 14px',
-          borderColor: isDailyCheckedIn ? 'rgba(16, 185, 129, 0.45)' : 'rgba(99, 102, 241, 0.35)',
-          background: isDailyCheckedIn ? 'rgba(16, 185, 129, 0.08)' : 'rgba(99, 102, 241, 0.07)',
+          borderColor: isDailyCheckedIn ? 'rgba(16, 185, 129, 0.45)' : 'rgba(99, 102, 241, 0.3)',
+          background: isDailyCheckedIn ? 'rgba(16, 185, 129, 0.06)' : 'rgba(99, 102, 241, 0.05)',
           display: 'flex',
           flexDirection: 'column',
           gap: '8px',
@@ -221,7 +221,7 @@ export default function MorningRoutine({
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
           <div style={{ minWidth: 0 }}>
             <h3 id="daily-check-title" style={{ fontSize: '0.95rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <CheckCircle2 size={16} color="#818CF8" aria-hidden="true" />
+              <CheckCircle2 size={16} color="#4F46E5" aria-hidden="true" />
               {t.dailyCheckTitle}
             </h3>
             <p style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
@@ -236,10 +236,10 @@ export default function MorningRoutine({
             style={{
               flexShrink: 0,
               minHeight: '40px',
-              background: isDailyCheckedIn ? 'rgba(16, 185, 129, 0.2)' : 'linear-gradient(135deg, #6366F1, #8B5CF6)',
+              background: isDailyCheckedIn ? 'rgba(16, 185, 129, 0.14)' : 'linear-gradient(135deg, #6366F1, #8B5CF6)',
               border: isDailyCheckedIn ? '1.5px solid #10B981' : 'none',
-              boxShadow: isDailyCheckedIn ? 'none' : '0 4px 14px rgba(99, 102, 241, 0.35)',
-              color: isDailyCheckedIn ? '#10B981' : '#FFFFFF',
+              boxShadow: isDailyCheckedIn ? 'none' : '0 6px 16px -8px rgba(99, 102, 241, 0.75)',
+              color: isDailyCheckedIn ? 'var(--accent-green-text)' : '#FFFFFF',
               fontWeight: 800,
               fontSize: '0.8rem',
               padding: '8px 12px',

@@ -10,10 +10,10 @@ export default function StepMissionCard({ status, mode, nativeStatus, onAddSteps
   const rewardLabel = withAd ? STEP_REWARD_POINTS * STEP_REWARD_AD_MULTIPLIER : STEP_REWARD_POINTS;
 
   return (
-    <section className="glass-card" aria-labelledby="step-mission-title" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px', borderColor: 'rgba(16, 185, 129, 0.35)' }}>
+    <section className="glass-card" aria-labelledby="step-mission-title" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px', borderColor: 'rgba(5, 150, 105, 0.3)' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
         <h3 id="step-mission-title" style={{ fontSize: '1rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Footprints size={18} color="#10B981" aria-hidden="true" /> 오늘의 만보기 미션
+          <Footprints size={18} color="#059669" aria-hidden="true" /> 오늘의 만보기 미션
         </h3>
         <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
           {status.claimedCount}/{STEP_MILESTONES.length}단계 수령
@@ -21,7 +21,7 @@ export default function StepMissionCard({ status, mode, nativeStatus, onAddSteps
       </div>
 
       <div aria-live="polite">
-        <p style={{ fontSize: '1.6rem', fontWeight: 800, color: '#10B981' }}>
+        <p style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--accent-green-text)' }}>
           {status.steps.toLocaleString()}<span style={{ fontSize: '0.85rem', marginLeft: '4px', color: 'var(--text-secondary)' }}>걸음</span>
         </p>
         <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
@@ -42,7 +42,7 @@ export default function StepMissionCard({ status, mode, nativeStatus, onAddSteps
         style={{ display: 'grid', gridTemplateColumns: `repeat(${STEP_MILESTONES.length}, 1fr)`, gap: '3px' }}
       >
         {status.milestones.map((m) => (
-          <div key={m.milestone} style={{ height: '8px', borderRadius: '3px', background: m.claimed ? '#10B981' : m.reached ? '#F59E0B' : 'rgba(255,255,255,0.08)' }} />
+          <div key={m.milestone} style={{ height: '8px', borderRadius: '3px', background: m.claimed ? '#10B981' : m.reached ? '#F59E0B' : 'var(--bg-subtle-2)' }} />
         ))}
       </div>
 
@@ -50,7 +50,7 @@ export default function StepMissionCard({ status, mode, nativeStatus, onAddSteps
       {mode === 'web' ? (
         isDevSimulatorEnabled() ? (
           <div role="group" aria-label="걸음수 시뮬레이터" style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: '0.7rem', color: '#F59E0B', fontWeight: 700 }}>테스트 시뮬레이터</span>
+            <span style={{ fontSize: '0.7rem', color: 'var(--accent-amber-text)', fontWeight: 700 }}>테스트 시뮬레이터</span>
             {SIMULATOR_INCREMENTS.map((n) => (
               <button key={n} type="button" className="glass-button" onClick={() => onAddSteps(n)} style={{ padding: '4px 10px', fontSize: '0.75rem' }}>
                 +{n.toLocaleString()}걸음
@@ -79,7 +79,7 @@ export default function StepMissionCard({ status, mode, nativeStatus, onAddSteps
 
       <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.78rem', cursor: 'pointer' }}>
         <input type="checkbox" checked={withAd} onChange={(e) => setWithAd(e.target.checked)} />
-        <Tv size={14} color="#F59E0B" aria-hidden="true" /> 광고 보고 2배로 받기 (+{STEP_REWARD_POINTS * STEP_REWARD_AD_MULTIPLIER}P)
+        <Tv size={14} color="#D97706" aria-hidden="true" /> 광고 보고 2배로 받기 (+{STEP_REWARD_POINTS * STEP_REWARD_AD_MULTIPLIER}P)
       </label>
 
       <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: '6px' }}>
@@ -102,8 +102,8 @@ export default function StepMissionCard({ status, mode, nativeStatus, onAddSteps
                 gap: '2px',
                 cursor: m.canClaim && !busy ? 'pointer' : 'not-allowed',
                 border: m.claimed ? '1px solid rgba(16,185,129,0.5)' : m.reached ? '1px solid #F59E0B' : '1px solid var(--border-color)',
-                background: m.claimed ? 'rgba(16,185,129,0.15)' : m.reached ? 'rgba(245,158,11,0.18)' : 'rgba(255,255,255,0.03)',
-                color: m.claimed ? '#10B981' : m.reached ? '#FBBF24' : 'var(--text-muted)',
+                background: m.claimed ? 'rgba(16,185,129,0.12)' : m.reached ? 'rgba(245,158,11,0.14)' : 'var(--bg-subtle)',
+                color: m.claimed ? 'var(--accent-green-text)' : m.reached ? 'var(--accent-amber-text)' : 'var(--text-muted)',
               }}
             >
               <span>{m.milestone.toLocaleString()}걸음</span>

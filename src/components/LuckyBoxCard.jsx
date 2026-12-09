@@ -5,17 +5,18 @@ import { LUCKY_DENY_MESSAGES, LUCKY_MIN_POINTS, LUCKY_MAX_POINTS, LUCKY_DAILY_LI
 /** 오늘의 행운 상자 */
 export default function LuckyBoxCard({ status, onOpenFree, onOpenWithAd, busy }) {
   const btn = (enabled, grad) => ({
-    flex: 1, padding: '9px 10px', fontSize: '0.8rem', fontWeight: 800, border: 'none', color: '#FFFFFF',
-    background: enabled ? grad : 'rgba(255,255,255,0.05)', cursor: enabled ? 'pointer' : 'not-allowed', opacity: enabled ? 1 : 0.6,
+    flex: 1, padding: '9px 10px', fontSize: '0.8rem', fontWeight: 800, border: 'none',
+    background: enabled ? grad : 'var(--bg-subtle)', cursor: enabled ? 'pointer' : 'not-allowed', opacity: enabled ? 1 : 0.6,
+    color: enabled ? '#FFFFFF' : 'var(--text-muted)',
   });
   const reason = !status.canOpenFree && !status.canOpenWithAd ? (status.freeOpened ? status.adReason : status.freeReason) : null;
   return (
-    <section className="glass-card" aria-labelledby="lucky-box-title" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px', borderColor: 'rgba(236, 72, 153, 0.35)' }}>
+    <section className="glass-card" aria-labelledby="lucky-box-title" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px', borderColor: 'rgba(219, 39, 119, 0.28)' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
         <h3 id="lucky-box-title" style={{ fontSize: '1rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Gift size={18} color="#EC4899" aria-hidden="true" /> 오늘의 행운 상자 ({status.openedCount}/{LUCKY_DAILY_LIMIT})
+          <Gift size={18} color="#DB2777" aria-hidden="true" /> 오늘의 행운 상자 ({status.openedCount}/{LUCKY_DAILY_LIMIT})
         </h3>
-        <span style={{ fontSize: '0.72rem', color: '#F472B6', fontWeight: 700 }}>랜덤 {LUCKY_MIN_POINTS}~{LUCKY_MAX_POINTS}P</span>
+        <span style={{ fontSize: '0.72rem', color: 'var(--accent-pink-text)', fontWeight: 700 }}>랜덤 {LUCKY_MIN_POINTS}~{LUCKY_MAX_POINTS}P</span>
       </div>
       {(status.freePoints !== null || status.adPoints !== null) && (
         <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>

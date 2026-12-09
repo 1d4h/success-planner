@@ -112,15 +112,26 @@ export function parseVerifierKeys(json) {
  * 공개키 목록 조회 + 캐시.
  * - 기본 12시간 캐시, 조회 실패 시 마지막으로 성공한 목록을 계속 사용(콜백이 끊기지 않게).
  * - 캐시가 비어 있고 조회도 실패하면 검증 불가 → fail-closed.
+ *
+ * 콜드 스타트 보완 (2026-12-10)
+ *  - 서버리스 함수가 새로 뜬 직후의 첫 조회는 DNS·TLS 준비가 덜 돼 한 번 실패할 수 있다.
+ *    그때 곧바로 오프라인 사본으로 내려가면 첫 콜백만 `x-ssv-keys: fallback`이 되고,
+ *    1초 뒤 재요청에서 `live`가 되는 현상이 실서버 교차 확인에서 관측됐다.
+ *  - 그래서 (1) 한 요청 안에서 짧은 간격으로 재시도하고, (2) 함수 초기화 시점에 warm() 으로
+ *    미리 받아 두고, (3) 그래도 실패하면 기존처럼 오프라인 사본으로 안전하게 폴백한다.
+ *    (Google 서버 장애 시 폴백 동작은 그대로 유지 — 검증이 끊기지 않는 쪽을 우선한다)
  */
 export function createVerifierKeyCache(options = {}) {
   const {
     url = VERIFIER_KEYS_URL,
     fetchImpl = globalThis.fetch,
     ttlMs = 12 * 60 * 60 * 1000,
-    timeoutMs = 5000,
+    // 콜드 스타트에서 한 번 실패해도 재시도로 회복할 수 있게 시도 간 시간을 짧게 잡는다.
+    timeoutMs = 2500,
+    attempts = 2,
+    retryDelayMs = 200,
     now = () => Date.now(),
-    // 원본 조회가 한 번도 성공하지 못한 환경(프록시·egress 제한)에서도 검증이 가능하도록
+    // 원본 조회가 한 번도 성공하지 못한 환경(프록시·egress 제한·Google 장애)에서도 검증이 가능하도록
     // 마지막 수단으로 쓰는 오프라인 사본. 운영에서는 원본이 항상 우선이다.
     fallback = FALLBACK_VERIFIER_KEYS,
     onError = (err) => console.warn('[ssv] verifier-keys fetch failed:', err?.message ?? err),
@@ -129,8 +140,11 @@ export function createVerifierKeyCache(options = {}) {
   let cached = null; // { keys, fetchedAt }
   let lastError = null;
   let inflight = null;
+  let lastAttempts = 0;
 
-  async function refresh() {
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  async function fetchOnce() {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
     try {
@@ -138,11 +152,26 @@ export function createVerifierKeyCache(options = {}) {
       if (!res?.ok) throw new Error(`KEYS_HTTP_${res?.status}`);
       const keys = parseVerifierKeys(await res.json());
       if (!keys.length) throw new Error('KEYS_EMPTY');
-      cached = { keys, fetchedAt: now() };
-      return cached.keys;
+      return keys;
     } finally {
       if (timer) clearTimeout(timer);
     }
+  }
+
+  /** 재시도를 포함한 조회. 모든 시도가 실패하면 마지막 오류를 던진다. */
+  async function refresh() {
+    const tries = Math.max(1, attempts);
+    let lastErr = null;
+    for (let i = 0; i < tries; i += 1) {
+      lastAttempts = i + 1;
+      try {
+        return await fetchOnce();
+      } catch (err) {
+        lastErr = err;
+        if (i < tries - 1) await sleep(retryDelayMs);
+      }
+    }
+    throw lastErr;
   }
 
   let fallbackParsed = null;
@@ -152,13 +181,19 @@ export function createVerifierKeyCache(options = {}) {
     return fallbackParsed;
   };
 
-  return {
+  const api = {
     async get() {
       if (cached && now() - cached.fetchedAt < ttlMs) return cached.keys;
       if (!inflight) {
-        inflight = refresh().finally(() => {
-          inflight = null;
-        });
+        inflight = refresh()
+          .then((keys) => {
+            cached = { keys, fetchedAt: now() };
+            lastError = null;
+            return keys;
+          })
+          .finally(() => {
+            inflight = null;
+          });
       }
       try {
         return await inflight;
@@ -173,16 +208,33 @@ export function createVerifierKeyCache(options = {}) {
     lastError() {
       return lastError;
     },
-    /** 사본 사용 여부(헬스체크·로그용) */
+    /** 이 인스턴스가 원본 대신 사본 키로 검증 중인지(헬스체크·로그용) */
     usingFallback() {
       return !cached && fallbackKeys().length > 0;
+    },
+    /** 마지막 조회에서 실제로 시도한 횟수(진단용) */
+    lastAttempts() {
+      return lastAttempts;
+    },
+    /**
+     * 콜드 스타트 대비 예열: 응답을 기다리지 않고 조회를 시작해 둔다.
+     * 함수 초기화 시 호출하면 첫 콜백이 도착하기 전에 캐시가 채워질 확률이 높아진다.
+     * 실패는 조용히 무시한다(실제 검증 경로의 get() 이 재시도·폴백을 담당).
+     */
+    warm() {
+      if (cached || inflight) return false;
+      api.get().catch(() => {});
+      return true;
     },
     /** 테스트용: 캐시 비우기 */
     clear() {
       cached = null;
       inflight = null;
+      lastAttempts = 0;
     },
   };
+
+  return api;
 }
 
 /**

@@ -23,8 +23,8 @@ export default defineConfig({
         name: 'Success Planner',
         short_name: 'SuccessPlanner',
         description: 'Habit & Goal Achievement Life Partner',
-        theme_color: '#0B0E14',
-        background_color: '#0B0E14',
+        theme_color: '#F6F8FC',
+        background_color: '#F6F8FC',
         display: 'standalone',
         orientation: 'portrait',
         icons: [

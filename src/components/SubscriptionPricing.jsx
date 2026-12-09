@@ -68,7 +68,7 @@ export default function SubscriptionPricing({ plans, currentPlan, onSelectPlan, 
       <div className="glass-card" style={{
         padding: '20px 16px',
         background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(99, 102, 241, 0.1) 100%)',
-        borderColor: 'rgba(245, 158, 11, 0.3)',
+        borderColor: 'rgba(217, 119, 6, 0.28)',
         textAlign: 'center',
         display: 'flex',
         flexDirection: 'column',
@@ -87,7 +87,7 @@ export default function SubscriptionPricing({ plans, currentPlan, onSelectPlan, 
         }}>
           <Crown size={28} color="#FFFFFF" />
         </div>
-        <h2 style={{ fontSize: '1.4rem', fontWeight: 800, background: 'linear-gradient(90deg, #FFD700, #F472B6)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+        <h2 style={{ fontSize: '1.4rem', fontWeight: 800, background: 'linear-gradient(90deg, #B45309, #BE185D)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
           {t.pricingTitle}
         </h2>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', maxWidth: '600px', lineHeight: '1.4' }}>
@@ -106,7 +106,7 @@ export default function SubscriptionPricing({ plans, currentPlan, onSelectPlan, 
             borderRadius: '20px',
             background: payment.serverConfigured ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.12)',
             border: `1px solid ${payment.serverConfigured ? 'rgba(16, 185, 129, 0.35)' : 'rgba(245, 158, 11, 0.35)'}`,
-            color: payment.serverConfigured ? '#10B981' : '#FBBF24',
+            color: payment.serverConfigured ? 'var(--accent-green-text)' : 'var(--accent-amber-text)',
             fontSize: '0.75rem',
             fontWeight: 700,
             textAlign: 'center'
@@ -141,7 +141,7 @@ export default function SubscriptionPricing({ plans, currentPlan, onSelectPlan, 
                 justifyContent: 'space-between',
                 position: 'relative',
                 border: isPopular 
-                  ? '2px solid #8B5CF6' 
+                  ? '2px solid #7C3AED' 
                   : isCurrent 
                     ? '2px solid #10B981' 
                     : '1px solid var(--border-color)',
@@ -191,7 +191,7 @@ export default function SubscriptionPricing({ plans, currentPlan, onSelectPlan, 
               <div>
                 <h3 style={{ fontSize: '1.2rem', fontWeight: 800, marginBottom: '6px' }}>{plan.name}</h3>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px', marginBottom: '14px' }}>
-                  <span style={{ fontSize: '1.6rem', fontWeight: 800, color: '#FFD700' }}>
+                  <span style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--accent-amber-text)' }}>
                     ₩{numericPrice.toLocaleString()}
                   </span>
                   <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>/ 월</span>
@@ -211,7 +211,7 @@ export default function SubscriptionPricing({ plans, currentPlan, onSelectPlan, 
                         flexShrink: 0,
                         marginTop: '2px'
                       }}>
-                        <Check size={11} color="#10B981" />
+                        <Check size={11} color="#059669" />
                       </div>
                       <span style={{ fontSize: '0.82rem', color: 'var(--text-primary)', lineHeight: '1.4' }}>
                         {feat}
@@ -229,12 +229,12 @@ export default function SubscriptionPricing({ plans, currentPlan, onSelectPlan, 
                   marginTop: '18px',
                   width: '100%',
                   background: isCurrent 
-                    ? 'rgba(16, 185, 129, 0.2)' 
+                    ? 'rgba(16, 185, 129, 0.14)' 
                     : isPopular 
                       ? 'linear-gradient(135deg, #006AFF, #8B5CF6)' 
                       : 'linear-gradient(135deg, #6366F1, #4F46E5)',
                   border: isCurrent ? '1px solid #10B981' : 'none',
-                  color: isCurrent ? '#10B981' : '#FFFFFF',
+                  color: isCurrent ? 'var(--accent-green-text)' : '#FFFFFF',
                   fontWeight: 800,
                   fontSize: '0.85rem',
                   padding: '10px',

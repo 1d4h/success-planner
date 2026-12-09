@@ -180,7 +180,7 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
       <section className="glass-card" aria-label="연속 달성 기록" style={{
         padding: '16px 18px',
         background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(245, 158, 11, 0.1) 100%)',
-        borderColor: 'rgba(239, 68, 68, 0.3)',
+        borderColor: 'rgba(239, 68, 68, 0.28)',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'stretch',
@@ -200,7 +200,7 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
             <Flame size={26} color="#FFFFFF" />
           </div>
           <div>
-            <h2 style={{ fontSize: '1.3rem', fontWeight: 800, whiteSpace: 'nowrap', background: 'linear-gradient(90deg, #FF416C, #FF4B2B)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+            <h2 style={{ fontSize: '1.3rem', fontWeight: 800, whiteSpace: 'nowrap', background: 'linear-gradient(90deg, #E11D48, #EA580C)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
               {streak}{t.streakUnitGap ?? ' '}{t.streakTitle}
             </h2>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.78rem', marginTop: '2px' }}>
@@ -245,7 +245,7 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
               오늘
             </button>
           </div>
-          <p style={{ fontSize: '0.75rem', color: '#10B981', background: 'rgba(16, 185, 129, 0.15)', padding: '4px 10px', borderRadius: '12px', fontWeight: 700 }}>
+          <p style={{ fontSize: '0.75rem', color: 'var(--accent-green-text)', background: 'rgba(16, 185, 129, 0.12)', padding: '4px 10px', borderRadius: '12px', fontWeight: 700 }}>
             이번 달 달성 {monthStats.completedDays}/{monthStats.elapsedDays}일 ({monthStats.rate}%)
           </p>
         </div>
@@ -259,13 +259,13 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
             gridTemplateColumns: 'repeat(7, 1fr)',
             gap: '6px',
             padding: '10px',
-            background: 'rgba(0,0,0,0.2)',
+            background: '#FCFDFF',
             borderRadius: 'var(--radius-md)',
             border: '1px solid var(--border-color)'
           }}
         >
           {WEEKDAYS.map((w, i) => (
-            <div key={w} aria-hidden="true" style={{ textAlign: 'center', fontSize: '0.7rem', fontWeight: 700, color: i === 0 ? '#F87171' : i === 6 ? '#60A5FA' : 'var(--text-muted)' }}>
+            <div key={w} aria-hidden="true" style={{ textAlign: 'center', fontSize: '0.7rem', fontWeight: 700, color: i === 0 ? '#DC2626' : i === 6 ? '#2563EB' : 'var(--text-muted)' }}>
               {w}
             </div>
           ))}
@@ -299,20 +299,20 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
                   position: 'relative',
                   cursor: 'pointer',
                   background: isSelected
-                    ? 'linear-gradient(135deg, rgba(99, 102, 241, 0.5), rgba(139, 92, 246, 0.5))'
+                    ? 'linear-gradient(135deg, #6366F1, #8B5CF6)'
                     : isCompleted
                       ? 'linear-gradient(135deg, #10B981, #059669)'
                       : isToday
-                        ? 'rgba(245, 158, 11, 0.3)'
-                        : 'rgba(255,255,255,0.04)',
-                  color: isSelected || isCompleted ? '#FFFFFF' : isToday ? '#FFD700' : 'var(--text-muted)',
-                  opacity: isFuture && !isSelected ? 0.55 : 1,
+                        ? 'rgba(245, 158, 11, 0.18)'
+                        : 'var(--bg-subtle)',
+                  color: isSelected || isCompleted ? '#FFFFFF' : isToday ? 'var(--accent-amber-text)' : 'var(--text-muted)',
+                  opacity: isFuture && !isSelected ? 0.75 : 1,
                   border: isSelected
-                    ? '2px solid #A78BFA'
+                    ? '2px solid #7C3AED'
                     : isToday
                       ? '2px solid #F59E0B'
                       : '1px solid transparent',
-                  boxShadow: isSelected ? '0 0 10px rgba(167, 139, 250, 0.5)' : 'none',
+                  boxShadow: isSelected ? '0 4px 12px -4px rgba(99, 102, 241, 0.5)' : 'none',
                   transition: 'all 0.15s ease'
                 }}
               >
@@ -325,8 +325,8 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
                     width: '6px',
                     height: '6px',
                     borderRadius: '50%',
-                    background: '#FFD700',
-                    boxShadow: '0 0 4px #FFD700'
+                    background: '#D97706',
+                    boxShadow: '0 0 0 2px #FEF3C7'
                   }} />
                 )}
               </button>
@@ -338,8 +338,8 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
         {selectedKey && (
           <div style={{
             marginTop: '8px',
-            background: 'rgba(15, 23, 42, 0.6)',
-            border: '1px solid rgba(139, 92, 246, 0.3)',
+            background: '#FCFDFF',
+            border: '1px solid rgba(109, 40, 217, 0.22)',
             borderRadius: 'var(--radius-md)',
             padding: '14px',
             display: 'flex',
@@ -348,11 +348,11 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <FileText size={18} color="#A78BFA" aria-hidden="true" />
-                <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: '#A78BFA' }}>
+                <FileText size={18} color="#6D28D9" aria-hidden="true" />
+                <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--accent-violet-text)' }}>
                   <label htmlFor="daily-record-input">{selectedLabel} 일기 & 습관 회고</label>
                 </h4>
-                <span style={{ fontSize: '0.7rem', fontWeight: 700, color: historySet.has(selectedKey) ? '#10B981' : 'var(--text-muted)' }}>
+                <span style={{ fontSize: '0.7rem', fontWeight: 700, color: historySet.has(selectedKey) ? 'var(--accent-green-text)' : 'var(--text-muted)' }}>
                   {historySet.has(selectedKey) ? '✔ 체크인함' : '체크인 없음'}
                 </span>
               </div>
@@ -363,7 +363,7 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
                   </span>
                 )}
                 {savedNotice && (
-                  <span style={{ fontSize: '0.75rem', color: '#10B981', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '3px' }}>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--accent-green-text)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '3px' }}>
                     <Check size={14} aria-hidden="true" /> 저장 완료!
                   </span>
                 )}
@@ -393,7 +393,7 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
                   style={{
                     background: 'rgba(239, 68, 68, 0.15)',
                     border: '1px solid rgba(239, 68, 68, 0.3)',
-                    color: '#EF4444',
+                    color: 'var(--accent-red-text)',
                     padding: '6px 12px',
                     borderRadius: 'var(--radius-sm)',
                     fontSize: '0.78rem',
@@ -473,7 +473,7 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
               <li
                 key={year.id}
                 style={{
-                  background: 'rgba(255,255,255,0.02)',
+                  background: '#FCFDFF',
                   border: '1px solid var(--border-color)',
                   borderRadius: 'var(--radius-md)',
                   overflow: 'hidden'
@@ -508,7 +508,7 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
                     </span>
                     <span style={{ fontSize: '0.92rem', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{year.title}</span>
                   </button>
-                  <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#8B5CF6' }} aria-label={`진행률 ${year.progress}%`}>{year.progress}%</span>
+                  <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--accent-violet-text)' }} aria-label={`진행률 ${year.progress}%`}>{year.progress}%</span>
                   <button type="button" onClick={() => handleRemoveYear(year)} aria-label={`연간 목표 "${year.title}" 삭제`} title="삭제" style={iconButtonStyle}>
                     <Trash2 size={14} aria-hidden="true" />
                   </button>
@@ -541,8 +541,8 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
                           <li
                             key={month.id}
                             style={{
-                              background: 'rgba(0,0,0,0.2)',
-                              border: '1px solid rgba(255,255,255,0.05)',
+                              background: 'var(--bg-subtle)',
+                              border: '1px solid #E4EAF2',
                               borderRadius: 'var(--radius-sm)',
                               padding: '10px'
                             }}
@@ -558,8 +558,8 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
                                 {isMonthExpanded ? <ChevronDown size={15} color="#F59E0B" aria-hidden="true" /> : <ChevronRight size={15} color="#F59E0B" aria-hidden="true" />}
                                 <span style={{
                                   background: 'rgba(245, 158, 11, 0.2)',
-                                  color: '#F59E0B',
-                                  border: '1px solid rgba(245, 158, 11, 0.3)',
+                                  color: 'var(--accent-amber-text)',
+                                  border: '1px solid rgba(245, 158, 11, 0.35)',
                                   padding: '1px 5px',
                                   borderRadius: '4px',
                                   fontSize: '0.65rem',
@@ -570,7 +570,7 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
                                 </span>
                                 <span style={{ fontSize: '0.85rem', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{month.title}</span>
                               </button>
-                              <span style={{ fontSize: '0.75rem', color: '#F59E0B', fontWeight: 600, whiteSpace: 'nowrap' }} aria-label={`진행률 ${month.progress}%`}>{month.progress}%</span>
+                              <span style={{ fontSize: '0.75rem', color: 'var(--accent-amber-text)', fontWeight: 600, whiteSpace: 'nowrap' }} aria-label={`진행률 ${month.progress}%`}>{month.progress}%</span>
                               <button type="button" onClick={() => handleRemoveMonth(year.id, month)} aria-label={`월간 목표 "${month.title}" 삭제`} title="삭제" style={iconButtonStyle}>
                                 <Trash2 size={13} aria-hidden="true" />
                               </button>
@@ -608,7 +608,7 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
                                         alignItems: 'center',
                                         gap: '4px',
                                         padding: '4px 6px 4px 10px',
-                                        background: day.completed ? 'rgba(16, 185, 129, 0.1)' : 'rgba(255,255,255,0.02)',
+                                        background: day.completed ? 'rgba(16, 185, 129, 0.08)' : 'var(--bg-subtle)',
                                         borderRadius: '6px',
                                         border: day.completed ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid transparent'
                                       }}

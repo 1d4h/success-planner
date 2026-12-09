@@ -16,6 +16,11 @@ export const DEFAULT_REWARDED_AD_UNIT_ID = 'ca-app-pub-7511857276293910/80427609
 
 let keyCache = createVerifierKeyCache({ url: process.env.ADMOB_SSV_KEYS_URL || VERIFIER_KEYS_URL });
 
+// 콜드 스타트 예열: 함수 인스턴스가 뜨는 즉시 Google 공개키 조회를 시작해 둔다.
+// (첫 콜백이 fallback 키로 처리되던 문제 — 첫 요청에서도 live 조회가 되도록)
+// 실패해도 조용히 넘어가고, 실제 검증은 get() 이 재시도·오프라인 사본 폴백으로 처리한다.
+keyCache.warm?.();
+
 /** 테스트용: Google 공개키 조회 없이 검증 흐름을 확인할 때 */
 export function __setKeyCacheForTest(cache) {
   keyCache = cache;
@@ -62,7 +67,12 @@ export default async function handler(req, res) {
 
   if (result.ok) {
     if (typeof keyCache.usingFallback === 'function' && keyCache.usingFallback()) {
-      console.warn(JSON.stringify({ evt: 'ssv_keys_fallback', note: 'Google 공개키 원본 조회 실패 — 오프라인 사본으로 검증' }));
+      console.warn(JSON.stringify({
+        evt: 'ssv_keys_fallback',
+        note: 'Google 공개키 원본 조회 실패 — 오프라인 사본으로 검증',
+        attempts: typeof keyCache.lastAttempts === 'function' ? keyCache.lastAttempts() : undefined,
+        error: typeof keyCache.lastError === 'function' ? keyCache.lastError() : undefined,
+      }));
     }
     console.log(
       JSON.stringify({

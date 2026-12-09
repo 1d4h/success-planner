@@ -142,6 +142,7 @@ describe('createVerifierKeyCache', () => {
       },
       ttlMs: 1000,
       now: () => clock,
+      attempts: 1, // 이 테스트는 재시도 횟수가 아니라 TTL·마지막 성공 목록 유지를 본다
     });
     expect((await cache.get()).length).toBe(1);
     expect(calls).toBe(1);
@@ -156,6 +157,39 @@ describe('createVerifierKeyCache', () => {
     const keys = await cache.get();
     expect(keys.length).toBeGreaterThan(0);
     expect(cache.usingFallback()).toBe(true);
+  });
+
+  it('콜드 스타트 첫 조회 실패는 같은 요청 안에서 재시도해 live 키로 회복한다', async () => {
+    let calls = 0;
+    const cache = createVerifierKeyCache({
+      fetchImpl: async () => {
+        calls += 1;
+        if (calls === 1) throw new Error('fetch failed (cold start)');
+        return { ok: true, json: async () => ({ keys: [{ keyId: TEST_KEY_ID, base64: PUBLIC_DER_BASE64 }] }) };
+      },
+      retryDelayMs: 0,
+      onError: () => {},
+    });
+    expect((await cache.get()).length).toBe(1);
+    expect(calls).toBe(2);
+    expect(cache.lastAttempts()).toBe(2);
+    expect(cache.usingFallback()).toBe(false);
+    expect(cache.lastError()).toBe(null);
+  });
+
+  it('warm() 은 기다리지 않고 조회를 시작해 두고, 이후 get() 이 그 결과를 쓴다', async () => {
+    let calls = 0;
+    const cache = createVerifierKeyCache({
+      fetchImpl: async () => {
+        calls += 1;
+        return { ok: true, json: async () => ({ keys: [{ keyId: TEST_KEY_ID, base64: PUBLIC_DER_BASE64 }] }) };
+      },
+      onError: () => {},
+    });
+    expect(cache.warm()).toBe(true);
+    expect((await cache.get()).length).toBe(1);
+    expect(calls).toBe(1); // warm 이 시작한 조회(inflight)에 합류 — 중복 조회 없음
+    expect(cache.usingFallback()).toBe(false);
   });
 
   it('사본도 없으면 빈 배열(검증 불가 → fail-closed)', async () => {

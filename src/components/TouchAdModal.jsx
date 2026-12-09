@@ -50,7 +50,7 @@ export default function TouchAdModal({ open, status, onWatch, onClose, onGoWeekl
   };
 
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.45)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
       <div
         ref={dialogRef}
         role="dialog"
@@ -60,13 +60,13 @@ export default function TouchAdModal({ open, status, onWatch, onClose, onGoWeekl
         tabIndex={-1}
         onKeyDown={handleKeyDown}
         className="glass-card"
-        style={{ width: '100%', maxWidth: '380px', maxHeight: 'calc(100vh - 32px)', overflowY: 'auto', padding: '18px', display: 'flex', flexDirection: 'column', gap: '12px', background: 'rgba(17, 24, 39, 0.98)', outline: 'none' }}
+        style={{ width: '100%', maxWidth: '380px', maxHeight: 'calc(100vh - 32px)', overflowY: 'auto', padding: '18px', display: 'flex', flexDirection: 'column', gap: '12px', background: '#FFFFFF', outline: 'none' }}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
           <h2 id="touch-ad-modal-title" style={{ fontSize: '1.02rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '7px' }}>
-            <Star size={17} color="#F59E0B" aria-hidden="true" /> 오늘의 추천 카드
+            <Star size={17} color="#D97706" aria-hidden="true" /> 오늘의 추천 카드
           </h2>
-          <span style={{ fontSize: '0.62rem', fontWeight: 800, padding: '2px 6px', borderRadius: '6px', background: 'rgba(245, 158, 11, 0.18)', color: '#F59E0B' }}>
+          <span style={{ fontSize: '0.62rem', fontWeight: 800, padding: '2px 6px', borderRadius: '6px', background: 'rgba(245, 158, 11, 0.14)', color: 'var(--accent-amber-text)' }}>
             광고 · 추천
           </span>
         </div>
@@ -76,27 +76,27 @@ export default function TouchAdModal({ open, status, onWatch, onClose, onGoWeekl
           aria-label="추천 카드"
           style={{
             borderRadius: 'var(--radius-md)',
-            border: '1px solid rgba(99, 102, 241, 0.35)',
-            background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.16), rgba(236, 72, 153, 0.09))',
+            border: '1px solid rgba(99, 102, 241, 0.28)',
+            background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(236, 72, 153, 0.06))',
             padding: '14px',
             display: 'flex',
             flexDirection: 'column',
             gap: '8px',
           }}
         >
-          <span style={{ fontSize: '0.62rem', fontWeight: 800, color: '#A5B4FC' }}>성공플래너 추천</span>
+          <span style={{ fontSize: '0.62rem', fontWeight: 800, color: '#4338CA' }}>성공플래너 추천</span>
           <h3 style={{ fontSize: '0.98rem', fontWeight: 800, lineHeight: 1.3 }}>
-            <Sparkles size={15} color="#FBBF24" aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: '4px' }} />
+            <Sparkles size={15} color="#D97706" aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: '4px' }} />
             7일 완주 챌린지
           </h3>
           <p style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
-            월~일 매일 출석 스탬프를 채우면 8번째 보너스 칸이 열려요. 완주하면 보상형 광고 1회로 <strong style={{ color: '#F472B6' }}>+100P</strong>.
+            월~일 매일 출석 스탬프를 채우면 8번째 보너스 칸이 열려요. 완주하면 보상형 광고 1회로 <strong style={{ color: 'var(--accent-pink-text)' }}>+100P</strong>.
           </p>
           <button
             type="button"
             onClick={onGoWeekly}
             className="glass-button"
-            style={{ alignSelf: 'flex-start', padding: '6px 10px', fontSize: '0.74rem', background: 'rgba(255,255,255,0.07)' }}
+            style={{ alignSelf: 'flex-start', padding: '6px 10px', fontSize: '0.74rem', background: 'var(--bg-subtle)', color: 'var(--text-primary)' }}
           >
             주간 출석 보기 <ExternalLink size={12} aria-hidden="true" />
           </button>
@@ -105,8 +105,8 @@ export default function TouchAdModal({ open, status, onWatch, onClose, onGoWeekl
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
           <p id="touch-ad-modal-desc" style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
-            보상형 광고를 끝까지 보면 <strong style={{ color: '#F472B6' }}>회당 최대 +{MISSION_REWARD_MAX}P</strong>
-            {' '}(<strong style={{ color: '#F472B6' }}>{MISSION_REWARD_MIN}~{MISSION_REWARD_MAX}P 랜덤</strong>)가 적립됩니다.
+            보상형 광고를 끝까지 보면 <strong style={{ color: 'var(--accent-pink-text)' }}>회당 최대 +{MISSION_REWARD_MAX}P</strong>
+            {' '}(<strong style={{ color: 'var(--accent-pink-text)' }}>{MISSION_REWARD_MIN}~{MISSION_REWARD_MAX}P 랜덤</strong>)가 적립됩니다.
             오늘 남은 터치는 <strong>{remaining}회</strong> 입니다.
           </p>
           <p style={{ fontSize: '0.66rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.45 }}>
@@ -124,7 +124,7 @@ export default function TouchAdModal({ open, status, onWatch, onClose, onGoWeekl
             padding: '11px 12px',
             fontSize: '0.86rem',
             fontWeight: 800,
-            background: busy || !status.canWatch ? 'rgba(255,255,255,0.05)' : 'linear-gradient(135deg, #10B981, #059669)',
+            background: busy || !status.canWatch ? 'var(--bg-subtle)' : 'linear-gradient(135deg, #10B981, #059669)',
             cursor: busy || !status.canWatch ? 'not-allowed' : 'pointer',
             opacity: busy || !status.canWatch ? 0.6 : 1,
           }}
@@ -133,15 +133,15 @@ export default function TouchAdModal({ open, status, onWatch, onClose, onGoWeekl
         </button>
 
         <p style={{ fontSize: '0.66rem', color: 'var(--text-muted)', margin: 0, display: 'flex', alignItems: 'flex-start', gap: '5px', lineHeight: 1.45 }}>
-          <ShieldCheck size={12} color="#10B981" aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
+          <ShieldCheck size={12} color="#059669" aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
           광고 클릭·랜딩 이동에는 포인트를 지급하지 않습니다(Google AdMob·쿠팡 파트너스 정책). 포인트는 시청 완료 후 서버 검증을 거쳐 지급됩니다.
         </p>
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', borderTop: '1px solid var(--border-color)', paddingTop: '10px' }}>
-          <a href="/reward-policy.html" target="_blank" rel="noreferrer" style={{ fontSize: '0.7rem', color: '#93C5FD', textDecoration: 'underline' }}>
+          <a href="/reward-policy.html" target="_blank" rel="noreferrer" style={{ fontSize: '0.7rem', color: 'var(--accent-blue-text)', textDecoration: 'underline' }}>
             광고·포인트 정책 보기
           </a>
-          <button type="button" onClick={onClose} className="glass-button" style={{ padding: '6px 10px', fontSize: '0.74rem', background: 'rgba(255,255,255,0.06)' }}>
+          <button type="button" onClick={onClose} className="glass-button" style={{ padding: '6px 10px', fontSize: '0.74rem', background: 'var(--bg-subtle)', color: 'var(--text-primary)' }}>
             <X size={13} aria-hidden="true" /> 닫기
           </button>
         </div>

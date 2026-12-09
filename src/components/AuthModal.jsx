@@ -40,7 +40,7 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess, t }) {
     <div style={{
       position: 'fixed',
       top: 0, left: 0, right: 0, bottom: 0,
-      background: 'rgba(0, 0, 0, 0.75)',
+      background: 'rgba(15, 23, 42, 0.45)',
       backdropFilter: 'blur(8px)',
       display: 'flex',
       alignItems: 'center',
@@ -53,7 +53,7 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess, t }) {
         width: '100%',
         padding: '32px',
         position: 'relative',
-        background: 'rgba(15, 20, 30, 0.95)',
+        background: '#FFFFFF',
         border: '1px solid var(--border-glow)'
       }}>
         <button
