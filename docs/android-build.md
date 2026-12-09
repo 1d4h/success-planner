@@ -102,6 +102,20 @@ APK 메타데이터(`aapt2 dump badging`): `package=com.d4h.successplanner`, `ve
 > 로컬 컨테이너에서 `npx cap sync` 는 `os.userInfo()` ENOENT 로 실패할 수 있다(패스워드 엔트리 없는 환경).
 > CI(GitHub Actions)에서는 정상이며, 로컬에서는 `NODE_OPTIONS=--require <os.userInfo 패치>` 로 우회했다(저장소에 커밋하지 않음).
 
+### 라이트 테마 전환 후 재빌드 (2026-12-10, `580fbf9`)
+
+| 단계 | 결과 |
+|---|---|
+| `npm test` | 285/285 통과 (api/ssv 37건 포함) |
+| `npm run build` | 통과 — 라이트 테마 번들(배경 `#F6F8FC`, `theme-color` 메타 교체) |
+| 웹 자산 동기화 | `npx cap sync` 는 이 컨테이너에서 `os.userInfo()` ENOENT 로 실패 → `dist/` 를 `android/app/src/main/assets/public/` 에 직접 복사(플러그인 구성은 12-09 동기화 그대로) |
+| `./gradlew assembleDebug` | **BUILD SUCCESSFUL** → `app-debug.apk` 14.9MB |
+| `./gradlew bundleRelease` | **BUILD SUCCESSFUL** → `app-release.aab` 9.4MB (unsigned, `jarsigner -verify` → `jar is unsigned`) |
+| APK 자산 확인 | `assets/public/index.html` 에 `#F6F8FC` 포함·라이트 테마 제목(🌅 제거) 반영 |
+
+산출물: `downloads/success_planner_android/성공플래너-debug-light-1.0-2026-12-10.apk`,
+`downloads/success_planner_android/성공플래너-release-light-1.0-2026-12-10-unsigned.aab`.
+
 > GitHub Actions 러너에서의 실제 실행은 워크플로 설치 후 `Run workflow`로 확인해야 한다.
 
 ## 아직 남은 것 (출시 전)
