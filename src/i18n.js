@@ -77,9 +77,9 @@ export const translations = {
     aiFeedbackBtn: "AI 하루 회고 분석받기",
 
     // Goal Tracking & Calendar
-    goalTreeTitle: "목표의 계층화 트리 구조",
-    goalTreeSubtitle: "Year(연간) ➔ Month(월간) ➔ Day(일일) 로 이어지는 명확한 성공 액션 플랜",
-    monthlyCalendarTitle: "📅 월간 성취 달력 (Habit Tracker Calendar)",
+    goalTreeTitle: "목표 설정 (년 → 월 → 일)",
+    goalTreeSubtitle: "연간 목표에서 월간 목표, 일일 실행까지 이어지는 액션 플랜",
+    monthlyCalendarTitle: "📅 월간 성취 달력",
     addYearGoal: "+ 연간 목표",
     yearPlaceholder: "새 연간 목표 추가...",
     streakTitle: "일 연속 목표 달성 중!",
@@ -185,9 +185,9 @@ export const translations = {
     aiFeedbackBtn: "Get AI Daily Reflection Analysis",
 
     // Goal Tracking & Calendar
-    goalTreeTitle: "Hierarchical Goal Tree Structure",
-    goalTreeSubtitle: "Clear action plan linking Year ➔ Month ➔ Day goals",
-    monthlyCalendarTitle: "📅 Monthly Habit Success Calendar",
+    goalTreeTitle: "Goal Plan (Year → Month → Day)",
+    goalTreeSubtitle: "Goals flow from year to month to daily actions",
+    monthlyCalendarTitle: "📅 Monthly Success Calendar",
     addYearGoal: "+ Year Goal",
     yearPlaceholder: "Add new yearly goal...",
     streakTitle: "Days Goal Streak!",
@@ -293,9 +293,9 @@ export const translations = {
     aiFeedbackBtn: "AI今日の振り返り分析を受ける",
 
     // Goal Tracking & Calendar
-    goalTreeTitle: "目標の階層化ツリー構造",
-    goalTreeSubtitle: "Year(年間) ➔ Month(月間) ➔ Day(日次) へとつながる明確なアクションプラン",
-    monthlyCalendarTitle: "📅 月間達成カレンダー (Habit Tracker Calendar)",
+    goalTreeTitle: "目標設定 (年 → 月 → 日)",
+    goalTreeSubtitle: "年間目標から月間目標、日次の実行までをつなぐアクションプラン",
+    monthlyCalendarTitle: "📅 月間達成カレンダー",
     addYearGoal: "+ 年間目標",
     yearPlaceholder: "新しい年間目標を追加...",
     streakTitle: "日連続目標達成中！",

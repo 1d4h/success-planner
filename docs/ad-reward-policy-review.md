@@ -220,7 +220,7 @@
 | `npm run lint` | 0 error (경고 7, 모의 발송 모듈 삭제로 기존 14 → 7) |
 | `npm run build` | 통과 (dist/index.html 371.22KB · gzip 114.14KB). 번들 내 「기프티쇼」·「KT Giftishow」·「교환하기」 **0건** |
 | 프로덕션 | https://success-planner-sand.vercel.app **HTTP 200**, `/reward-policy.html` **v1.2** (last-modified 2026-12-08 22:53:16 GMT = 2026-12-09 07:53 KST) |
-| 1차 출시 화면 | 실서버 브라우저 확인 — 탭 **2개(☀️루틴·🎯목표·기록)** 유지, 리워드/멤버십/만보기 탭 없음 |
+| 1차 출시 화면 | 실서버 브라우저 확인 — 탭 **2개(☀️루틴·🎯목표·달력)** 유지, 리워드/멤버십/만보기 탭 없음 |
 | 2차 5탭 미리보기 | `preview/phase2-5tabs`를 `main` 트리로 동기화 후 재빌드 → https://success-planner-git-preview-phase2-5tabs-1d4hs-projects.vercel.app **HTTP 200**, 5탭 노출, 리워드 탭에 「포인트 혜택」·「포인트 사용 범위 안내」·「앱 내 전용 혜택」 8종 표시(기프티콘 교환 UI 없음), `/reward-policy.html` 200 |
 
 커밋: `main` **446bfa8**(교환 제외 반영) · **d4e7d18**(확률 기준 문서 버전 표기 1.2) · `preview/phase2-5tabs` **2184358**(main 동기화·5탭 재빌드)

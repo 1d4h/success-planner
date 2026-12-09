@@ -10,7 +10,7 @@ describe('탭 정의·해시 매핑 (1차 출시 기본값)', () => {
   it('기본 빌드는 1차 출시 범위 — 루틴·목표/기록 2개만 노출', () => {
     expect(ENABLE_PHASE2_COMMERCE).toBe(false);
     expect(TABS.map((t) => t.id)).toEqual(['routine', 'goals']);
-    expect(TABS.map((t) => t.label)).toEqual(['루틴', '목표·기록']);
+    expect(TABS.map((t) => t.label)).toEqual(['루틴', '목표·달력']);
     // 정의 자체는 5개 그대로 남아 있다(2차 오픈 시 목록에 다시 들어온다)
     expect(ALL_TABS.map((t) => t.id)).toEqual(['routine', 'steps', 'goals', 'rewards', 'membership']);
     expect(PHASE1_TAB_IDS).toEqual(['routine', 'goals']);
