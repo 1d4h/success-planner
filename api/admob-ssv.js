@@ -1,0 +1,81 @@
+/**
+ * AdMob SSV(Server-Side Verification) 콜백 — `GET /api/admob-ssv`
+ *
+ * AdMob 콘솔 → 앱 → 광고 단위 → 서버 측 확인(SSV) URL 에 이 주소를 등록한다.
+ *    https://success-planner-sand.vercel.app/api/admob-ssv
+ *
+ * 응답 규칙
+ *  - 200 : 서명·시각·광고단위·user_id/custom_data 검증 통과(원장 기록) 또는 이미 처리된 거래
+ *  - 400 : 검증 실패(서명 위조·만료·광고단위 불일치 등) — 지급하지 않는다
+ *  - 500 : 키 조회·원장 저장 실패 — AdMob 이 재시도할 수 있게 5xx 로 응답
+ */
+import { DEFAULT_MAX_AGE_MS, SSV_REJECT, VERIFIER_KEYS_URL, createVerifierKeyCache, verifySsvCallback } from './_lib/ssv.js';
+import { getStore } from './_lib/runtime.js';
+
+export const DEFAULT_REWARDED_AD_UNIT_ID = 'ca-app-pub-7511857276293910/8042760985';
+
+let keyCache = createVerifierKeyCache({ url: process.env.ADMOB_SSV_KEYS_URL || VERIFIER_KEYS_URL });
+
+/** 테스트용: Google 공개키 조회 없이 검증 흐름을 확인할 때 */
+export function __setKeyCacheForTest(cache) {
+  keyCache = cache;
+}
+
+function send(res, status, body) {
+  res.statusCode = status;
+  res.setHeader('content-type', 'text/plain; charset=utf-8');
+  res.setHeader('cache-control', 'no-store');
+  res.end(body);
+}
+
+export default async function handler(req, res) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.setHeader('allow', 'GET, HEAD');
+    return send(res, 405, 'METHOD_NOT_ALLOWED');
+  }
+
+  const env = process.env;
+  const url = req.url ?? '';
+  const query = url.includes('?') ? url.slice(url.indexOf('?') + 1) : '';
+
+  const expectedAdUnitId = env.ADMOB_REWARDED_AD_UNIT_ID || DEFAULT_REWARDED_AD_UNIT_ID;
+  const rewardAmountEnv = env.ADMOB_REWARD_AMOUNT;
+
+  let result;
+  try {
+    result = await verifySsvCallback(query, {
+      expectedAdUnitId,
+      expectedRewardAmount: rewardAmountEnv === undefined || rewardAmountEnv === '' ? undefined : Number(rewardAmountEnv),
+      getKeys: () => keyCache.get(),
+      store: getStore(env),
+      maxAgeMs: env.ADMOB_SSV_MAX_AGE_MS ? Number(env.ADMOB_SSV_MAX_AGE_MS) : DEFAULT_MAX_AGE_MS,
+    });
+  } catch (err) {
+    console.error('[ssv] unexpected error', err?.message ?? err);
+    return send(res, 500, 'ERROR');
+  }
+
+  if (result.ok) {
+    console.log(
+      JSON.stringify({
+        evt: 'ssv_ok',
+        transactionId: result.record.transactionId,
+        userId: result.record.userId,
+        kind: result.record.customData,
+        adUnit: result.record.adUnit,
+        rewardAmount: result.record.rewardAmount,
+      })
+    );
+    return send(res, 200, 'OK');
+  }
+
+  console.warn(JSON.stringify({ evt: 'ssv_reject', reason: result.reason }));
+
+  // 중복은 "이미 지급 처리된 거래"이므로 200 — AdMob 재시도를 멈춘다(멱등).
+  if (result.reason === SSV_REJECT.DUPLICATE_TRANSACTION) return send(res, 200, 'DUPLICATE');
+  // 인프라 실패는 재시도 가치가 있다.
+  if (result.reason === SSV_REJECT.KEYS_UNAVAILABLE || result.reason === SSV_REJECT.STORE_ERROR) {
+    return send(res, 500, result.reason);
+  }
+  return send(res, 400, result.reason);
+}

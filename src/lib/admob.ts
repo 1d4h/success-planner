@@ -17,9 +17,10 @@
  *  - 참고: 네이티브 App ID 는 실제로는 AndroidManifest.xml / Info.plist 에 들어가야 한다.
  *
  * 📦 의존성
- *  - @capacitor-community/admob 은 이 저장소에 설치하지 않았다(웹 빌드에 불필요).
- *    네이티브 프로젝트를 만들 때 설치하면 아래 dynamic import 가 동작하고,
- *    설치돼 있지 않거나 로드에 실패하면 웹 시뮬레이션으로 안전하게 폴백한다.
+ *  - `@capacitor-community/admob` 8.5.1 이 설치되어 있고 Android 앱에 연동되어 있다
+ *    (`android/app/src/main/AndroidManifest.xml` 의 APPLICATION_ID meta-data + 아래 dynamic import).
+ *  - 네이티브에서 광고 로드/표시가 실패하면 **웹 시뮬레이션으로 대체하지 않고 실패로 끝낸다**
+ *    (시뮬레이션 대체 = 광고 없이 무한 적립). 웹 브라우저에서만 시뮬레이션을 쓴다.
  *
  * 🛡️ 보상 지급
  *  - 광고 "시청 완료" 이벤트만으로 포인트를 확정하지 말 것. 실서비스에서는 AdMob SSV
@@ -107,6 +108,8 @@ export interface RewardedAdResult {
   isTesting: boolean;
   rewardAmount?: number;
   error?: string;
+  /** SSV user_id 로 넘긴 기기 식별자(보상 확인 요청에 그대로 쓴다) */
+  userId?: string;
 }
 
 export interface ShowRewardedAdOptions {
@@ -121,9 +124,11 @@ export interface ShowRewardedAdOptions {
   config?: AdConfig;
 }
 
-// 번들러가 미설치 패키지를 해석하지 않도록 변수 + @vite-ignore 로 동적 import
-const ADMOB_MODULE = '@capacitor-community/admob';
-const defaultLoadAdMob = () => import(/* @vite-ignore */ ADMOB_MODULE);
+// 네이티브 앱은 웹 자산을 https://localhost 에서 로드하므로, 런타임에 패키지 이름으로 import 하면
+// (@vite-ignore) 해석되지 않는다. 번들에 포함되도록 정적 지정자로 동적 import 한다.
+//  - 웹 브라우저에서도 모듈 로드 자체는 안전하다(플러그인의 web 구현은 호출 시에만 동작).
+//  - 네이티브 경로에서만 실제로 호출한다.
+const defaultLoadAdMob = () => import('@capacitor-community/admob');
 
 interface AdMobPlugin {
   initialize: (opts: Record<string, unknown>) => Promise<void>;
@@ -133,13 +138,48 @@ interface AdMobPlugin {
 
 let admobInitialized = false;
 
+type NativeError = { code?: string; message?: string };
+
+/** 플러그인이 광고를 "보여주다 취소"로 거절할 때 오는 코드 */
+const DISMISS_CODES = new Set(['REWARDED_AD_CANCELLED', 'REWARDED_AD_DISMISSED']);
+
+function readNativeError(err: unknown): { code: string; message: string } {
+  const e = (err ?? {}) as NativeError;
+  return { code: String(e.code ?? ''), message: String(e.message ?? err ?? '') };
+}
+
+/**
+ * Google Mobile Ads SDK 초기화(1회).
+ * - 테스트 모드에서는 테스트 광고를, 실서비스에서는 실제 광고를 요청한다.
+ * - 초기화 실패는 치명적이지 않다(광고를 못 띄울 뿐 앱 기능은 그대로).
+ */
+export async function initAdMob(opts: { config?: AdConfig; loadAdMobModule?: () => Promise<unknown> } = {}): Promise<boolean> {
+  if (!isNativePlatform() || admobInitialized) return admobInitialized;
+  const config = opts.config ?? getAdConfig();
+  try {
+    const mod = (await (opts.loadAdMobModule ?? defaultLoadAdMob)()) as { AdMob?: AdMobPlugin };
+    if (!mod?.AdMob) return false;
+    await mod.AdMob.initialize({ initializeForTesting: config.isTesting });
+    admobInitialized = true;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function showWithAdMob(
   plugin: AdMobPlugin,
   config: AdConfig,
   transactionId: string,
   opts: ShowRewardedAdOptions
 ): Promise<RewardedAdResult> {
-  const base = { source: 'admob' as const, transactionId, adUnitId: config.rewardedAdUnitId, isTesting: config.isTesting };
+  const base = {
+    source: 'admob' as const,
+    transactionId,
+    adUnitId: config.rewardedAdUnitId,
+    isTesting: config.isTesting,
+    userId: opts.userId,
+  };
   if (!admobInitialized) {
     await plugin.initialize({ initializeForTesting: config.isTesting });
     admobInitialized = true;
@@ -148,16 +188,26 @@ async function showWithAdMob(
     adId: config.rewardedAdUnitId,
     isTesting: config.isTesting,
     // SSV: AdMob 이 서버 콜백 URL 로 user_id / custom_data 를 그대로 전달한다.
+    //  - userId  = 이 기기의 앱 식별자(서버 원장의 사용자 키, 개인정보 아님)
+    //  - customData = 보상 종류(mission/morning/weekly-bonus …) — 서버가 허용 목록으로 검증
     ssv: { userId: opts.userId ?? 'anonymous', customData: opts.customData ?? transactionId },
   });
-  const reward = await plugin.showRewardVideoAd();
-  if (!reward) return { ...base, outcome: 'dismissed' };
-  return { ...base, outcome: 'rewarded', rewardAmount: reward.amount };
+  try {
+    const reward = await plugin.showRewardVideoAd();
+    if (!reward) return { ...base, outcome: 'dismissed' };
+    return { ...base, outcome: 'rewarded', rewardAmount: reward.amount };
+  } catch (err) {
+    const { code, message } = readNativeError(err);
+    // 끝까지 보지 않고 닫으면 SDK 가 REWARDED_AD_CANCELLED 로 거절한다 → 보상 없음(터치 횟수 유지)
+    if (DISMISS_CODES.has(code) || /dismiss|cancel/i.test(message)) return { ...base, outcome: 'dismissed' };
+    return { ...base, outcome: 'failed', error: message || code || 'AD_SHOW_FAILED' };
+  }
 }
 
 /**
  * 보상형 광고 1회 표시.
- * 네이티브 + 플러그인 로드 성공 → AdMob, 그 외(웹, 미설치, 로드 실패) → 웹 시뮬레이션.
+ * - 네이티브(Android 앱): AdMob 실제 광고. 실패하면 보상 없이 'failed' (시뮬레이션 대체 없음)
+ * - 웹 브라우저: 5초 카운트다운 시뮬레이션(개발·미리보기 전용)
  */
 export async function showRewardedAd(opts: ShowRewardedAdOptions): Promise<RewardedAdResult> {
   const transactionId = generateTransactionId();
@@ -167,15 +217,29 @@ export async function showRewardedAd(opts: ShowRewardedAdOptions): Promise<Rewar
   if (native) {
     try {
       const mod = (await (opts.loadAdMobModule ?? defaultLoadAdMob)()) as { AdMob?: AdMobPlugin };
-      if (mod?.AdMob) return await showWithAdMob(mod.AdMob, config, transactionId, opts);
-    } catch (err) {
-      // 광고 로드 실패(no fill, 네트워크) 시에는 보상 없이 실패로 끝낸다 — 웹 시뮬레이션으로
-      // 대체 보상하면 무한 무료 적립이 되므로, 모듈 자체가 없을 때만 폴백한다.
-      const msg = err instanceof Error ? err.message : String(err);
-      const moduleMissing = /Failed to (fetch|resolve)|Cannot find module|import/i.test(msg);
-      if (!moduleMissing) {
-        return { outcome: 'failed', source: 'admob', transactionId, adUnitId: config.rewardedAdUnitId, isTesting: config.isTesting, error: msg };
+      if (!mod?.AdMob) {
+        return {
+          outcome: 'failed',
+          source: 'admob',
+          transactionId,
+          adUnitId: config.rewardedAdUnitId,
+          isTesting: config.isTesting,
+          userId: opts.userId,
+          error: 'ADMOB_PLUGIN_UNAVAILABLE',
+        };
       }
+      return await showWithAdMob(mod.AdMob, config, transactionId, opts);
+    } catch (err) {
+      const { code, message } = readNativeError(err);
+      return {
+        outcome: 'failed',
+        source: 'admob',
+        transactionId,
+        adUnitId: config.rewardedAdUnitId,
+        isTesting: config.isTesting,
+        userId: opts.userId,
+        error: message || code || 'ADMOB_UNAVAILABLE',
+      };
     }
   }
 
@@ -186,5 +250,6 @@ export async function showRewardedAd(opts: ShowRewardedAdOptions): Promise<Rewar
     transactionId,
     adUnitId: 'web-simulation',
     isTesting: true,
+    userId: opts.userId,
   };
 }

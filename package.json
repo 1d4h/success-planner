@@ -13,6 +13,7 @@
     "cap:add:android": "cap add android"
   },
   "dependencies": {
+    "@capacitor-community/admob": "^8.5.1",
     "@tosspayments/payment-sdk": "^1.9.3",
     "canvas-confetti": "^1.9.4",
     "lucide-react": "^1.26.0",

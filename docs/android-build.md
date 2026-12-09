@@ -79,30 +79,43 @@ Secrets가 없으면 unsigned AAB가 나오며, 이는 검증용일 뿐 Play에 
 |---|---|
 | `npm ci` · `npm run build` | 통과 (dist 에 `terms.html`·`reward-policy.html`·`.well-known/assetlinks.json` 포함) |
 | `npx cap sync android` | 통과 (Capacitor 8.5.0) |
-| `./gradlew assembleDebug` | **BUILD SUCCESSFUL** (2m 34s) → `app-debug.apk` 4.1MB |
-| `./gradlew bundleRelease` (서명 없음) | **BUILD SUCCESSFUL** (2m 50s) → `app-release.aab` 3.0MB (unsigned) |
+| `./gradlew assembleDebug` | **BUILD SUCCESSFUL** → `app-debug.apk` 4.1MB (AdMob 플러그인 연결 전) |
+| `./gradlew bundleRelease` (서명 없음) | **BUILD SUCCESSFUL** → `app-release.aab` 3.0MB (unsigned) |
 | 서명 주입 후 `bundleRelease` | **BUILD SUCCESSFUL** — `jarsigner -verify` 로 서명 검증됨(테스트 keystore, 빌드 후 삭제) |
 
 APK 메타데이터(`aapt2 dump badging`): `package=com.d4h.successplanner`, `versionCode 1`, `versionName 1.0`,
-`compileSdk 36`, `targetSdk 36`, `minSdk 24`, 권한은 `INTERNET` 하나.
+`compileSdk 36`, `targetSdk 36`, `minSdk 24`.
 
-디버그 APK 는 `downloads/success_planner_android/성공플래너-debug-1.0-2026-12-09.apk` 에 보관했다(실기기 설치 확인용, 디버그 서명).
+### AdMob 플러그인 + SSV 연결 후 재검증 (2026-12-09)
+
+| 단계 | 결과 |
+|---|---|
+| `npm ci` · `npm test` | 274/274 통과 (`api/__tests__/ssv.test.js` 29건 포함) |
+| `npm run build` · `npx cap sync android` | 통과 — `@capacitor-community/admob@8.5.1` 이 Android 플러그인으로 등록됨(`capacitor.settings.gradle`, `capacitor.build.gradle`, `capacitor.plugins.json`) |
+| `./gradlew assembleDebug` | **BUILD SUCCESSFUL** → `app-debug.apk` 14.3MB (플러그인·Play Services Ads 포함) |
+| `./gradlew bundleRelease` | **BUILD SUCCESSFUL** (1m 47s) → `app-release.aab` 9.4MB (unsigned) |
+| 병합 매니페스트 | `com.google.android.gms.ads.APPLICATION_ID = ca-app-pub-7511857276293910~1613084007` 실제 값 확인. `AD_ID`·`ACCESS_ADSERVICES_AD_ID`·`ACCESS_NETWORK_STATE` 권한 자동 병합 확인 |
+
+산출물: `downloads/success_planner_android/성공플래너-debug-admob-ssv-1.0-2026-12-09.apk`,
+`downloads/success_planner_android/성공플래너-release-1.0-2026-12-09.aab`.
+
+> 로컬 컨테이너에서 `npx cap sync` 는 `os.userInfo()` ENOENT 로 실패할 수 있다(패스워드 엔트리 없는 환경).
+> CI(GitHub Actions)에서는 정상이며, 로컬에서는 `NODE_OPTIONS=--require <os.userInfo 패치>` 로 우회했다(저장소에 커밋하지 않음).
 
 > GitHub Actions 러너에서의 실제 실행은 워크플로 설치 후 `Run workflow`로 확인해야 한다.
 
-## 아직 연결하지 않은 것 (출시 전 결정 필요)
+## 아직 남은 것 (출시 전)
 
-1. **AdMob 네이티브 광고** — 앱 코드의 `src/lib/admob.ts`는 `@capacitor-community/admob`을 동적 import하지만,
-   이 저장소에는 플러그인이 설치되어 있지 않고 Vite 번들에도 포함되지 않는다. 따라서 네이티브 빌드에서도
-   광고는 **5초 시뮬레이션**으로 대체된다. 실제 광고를 띄우려면 (a) 플러그인 설치 + 정적 import/`Capacitor.Plugins` 경로로
-   연결, (b) `AndroidManifest.xml`의 AdMob App ID, (c) AdMob SSV 서버 검증이 필요하다.
-   그 전까지 "오늘의 터치 3번"은 Play 심사에서 '가짜 광고'로 문제가 될 수 있으므로, 아래 중 하나를 골라야 한다.
-   - 시뮬레이션 대신 광고 카드를 숨기고 1차 출시(출석·미라클 모닝만)로 간다
-   - AdMob 플러그인 + SSV를 먼저 붙이고 출시한다
-2. **런처 아이콘** — `android/app/src/main/res/mipmap-*` 는 Capacitor 기본 아이콘이다.
+1. **AdMob 콘솔 SSV 콜백 URL 등록(사용자 1회)** — `https://success-planner-sand.vercel.app/api/admob-ssv`
+   (자세한 절차: `docs/ssv-verification.md` §2). 등록 전에도 앱은 동작하며, 등록 후부터 거래가 서버 원장에 쌓인다.
+2. **실광고 전환** — `VITE_ADMOB_TESTING=false` 로 바꾸는 순간부터 실제 광고가 재생된다.
+   이때 서버 검증(`VITE_REWARD_SERVER_URL`)이 설정되어 있지 않으면 보상이 지급되지 않는다(fail-closed).
+3. **거래 원장 영속화** — `supabase/admob_ssv_events.sql` + `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY`
+   (없으면 메모리 원장 — 중복 차단이 약해짐). `docs/ssv-verification.md` §5.
+4. **런처 아이콘** — `android/app/src/main/res/mipmap-*` 는 Capacitor 기본 아이콘이다.
    스토어 아이콘(`downloads/success_planner_store/icon_512.png`)을 48·72·96·144·192px로 만들어 교체해야 한다.
-3. **앱 아이콘·매니페스트(PWA)** — `vite.config.js` 매니페스트 아이콘이 아직 flaticon 외부 URL을 가리킨다.
-   네이티브 앱에서는 영향이 없지만, 웹(PWA) 설치 아이콘은 로컬 PNG로 바꾸는 편이 좋다.
-4. **버전 코드 정책** — 매 업로드마다 `version_code`를 올려야 한다(Actions 실행 번호를 기본값으로 둠).
-5. **개인정보 처리방침의 광고 항목** — 현재 방침은 "광고를 게재하지 않음"으로 되어 있다.
-   AdMob 실광고를 켜는 빌드를 올리기 전에 광고 식별자 처리 항목을 추가해야 한다(광고·포인트 정책은 v1.2에 반영됨).
+5. **앱 아이콘·매니페스트(PWA)** — `vite.config.js` 매니페스트 아이콘이 아직 flaticon 외부 URL을 가리킨다.
+6. **버전 코드 정책** — 매 업로드마다 `version_code`를 올려야 한다(Actions 실행 번호를 기본값으로 둠).
+7. **Play 데이터 보안 신고** — 광고 ID 수집·이용(광고·보상 검증)을 신고한다.
+   개인정보 처리방침은 v1.1(2026-12-09)에서 광고·SSV 조항을 반영했다.
+8. **업로드 키 서명 AAB** — 현재 AAB 는 unsigned. Play 업로드 전 `ANDROID_KEYSTORE_*` Secrets 필요.

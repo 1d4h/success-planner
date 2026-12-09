@@ -9,6 +9,14 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0"
+        // AdMob 앱 ID (AndroidManifest 의 com.google.android.gms.ads.APPLICATION_ID).
+        // 우선순위: ADMOB_APP_ID 환경변수 > -PadmobAppId > 발급된 성공플래너 앱 ID.
+        // 앱 ID 는 공개 식별자다(App Store 목록에도 노출). 시크릿 아님.
+        manifestPlaceholders = [
+            admobAppId: (System.getenv('ADMOB_APP_ID')
+                ?: project.findProperty('admobAppId')
+                ?: 'ca-app-pub-7511857276293910~1613084007')
+        ]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

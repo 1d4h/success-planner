@@ -1,94 +1,82 @@
 import { describe, it, expect, vi } from 'vitest';
-import { parseSsvQuery, verifySsvCallback, requestRewardGrant } from '../rewardServer';
+import { requestRewardGrant } from '../rewardServer';
 import type { RewardedAdResult } from '../admob';
 
-const NOW = 1_764_300_000_000;
-const AD_UNIT = 'ca-app-pub-3940256099942544/5224354917';
-const query = (o: Record<string, string> = {}) => {
-  const p = {
-    ad_network: '5450213213286189855',
-    ad_unit: '5224354917',
-    custom_data: 'mission',
-    key_id: '3335741209',
-    reward_amount: '10',
-    reward_item: 'point',
-    timestamp: String(NOW - 1000),
-    transaction_id: 'tx_abc12345',
-    user_id: 'u1',
-    ...o,
-  };
-  const { signature = 'MEUCIQ', ...rest } = p as Record<string, string>;
-  return `https://api.example.com/admob/ssv?${new URLSearchParams(rest).toString()}&signature=${signature}`;
+const ad: RewardedAdResult = {
+  outcome: 'rewarded',
+  source: 'admob',
+  transactionId: 'tx_abc',
+  adUnitId: 'ca-app-pub-7511857276293910/8042760985',
+  isTesting: false,
+  userId: 'd0123456789abcdef0123456789abcdef',
 };
-const deps = (o = {}) => ({
-  verifySignature: vi.fn(async () => true),
-  isTransactionUsed: vi.fn(async () => false),
-  expectedAdUnitId: AD_UNIT,
-  expectedRewardAmount: 10,
-  now: NOW,
-  ...o,
-});
 
-describe('SSV 콜백 검증 (서버 스텁)', () => {
-  it('서명 대상 message 는 signature 앞까지의 원문', () => {
-    const { message, params } = parseSsvQuery(query());
-    expect(message.endsWith('user_id=u1')).toBe(true);
-    expect(params.signature).toBe('MEUCIQ');
+const jsonResponse = (body: unknown, ok = true, status = 200) =>
+  ({ ok, status, json: async () => body }) as unknown as Response;
+
+describe('requestRewardGrant — 서버(SSV) 확인', () => {
+  it('서버가 granted=true 를 주면 적립 가능(server 모드)', async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse({ granted: true }));
+    const r = await requestRewardGrant(ad, { serverUrl: 'https://x.app/api', kind: 'mission', fetchImpl });
+    expect(r).toEqual({ ok: true, mode: 'server' });
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('https://x.app/api/rewards/verify');
+    expect(JSON.parse(String(init.body))).toEqual({
+      transactionId: 'tx_abc',
+      kind: 'mission',
+      userId: ad.userId,
+      adUnitId: ad.adUnitId,
+    });
   });
 
-  it('모든 항목이 맞으면 통과', async () => {
-    const d = deps();
-    expect(await verifySsvCallback(query(), d)).toMatchObject({ ok: true });
-    expect(d.verifySignature).toHaveBeenCalledWith(expect.stringContaining('transaction_id=tx_abc12345'), 'MEUCIQ', '3335741209');
+  it('SSV 콜백이 늦으면 PENDING 을 재조회해 결국 적립한다', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ granted: false, reason: 'PENDING' }))
+      .mockResolvedValueOnce(jsonResponse({ granted: false, reason: 'PENDING' }))
+      .mockResolvedValueOnce(jsonResponse({ granted: true }));
+    const sleepImpl = vi.fn(async () => {});
+    const r = await requestRewardGrant(ad, { serverUrl: 'https://x.app/api', kind: 'mission', fetchImpl, sleepImpl });
+    expect(r).toEqual({ ok: true, mode: 'server' });
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    expect(sleepImpl).toHaveBeenCalledTimes(2);
   });
 
-  it('서명 검증이 구현(주입)되지 않으면 항상 실패 (fail-closed)', async () => {
-    expect(await verifySsvCallback(query(), deps({ verifySignature: undefined }))).toEqual({ ok: false, reason: 'SIGNATURE_NOT_IMPLEMENTED' });
+  it('PENDING 이 계속되면 재조회를 멈추고 미지급으로 끝난다', async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse({ granted: false, reason: 'PENDING' }));
+    const r = await requestRewardGrant(ad, {
+      serverUrl: 'https://x.app/api',
+      kind: 'mission',
+      fetchImpl,
+      pollAttempts: 2,
+      sleepImpl: async () => {},
+    });
+    expect(r).toEqual({ ok: false, mode: 'server', reason: 'PENDING' });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
-  it.each([
-    ['서명 불일치', deps({ verifySignature: async () => false }), query(), 'BAD_SIGNATURE'],
-    ['오래된 timestamp', deps(), query({ timestamp: String(NOW - 2 * 3600_000) }), 'EXPIRED'],
-    ['미래 timestamp', deps(), query({ timestamp: String(NOW + 3600_000) }), 'FUTURE_TIMESTAMP'],
-    ['다른 광고단위', deps(), query({ ad_unit: '9999999999' }), 'AD_UNIT_MISMATCH'],
-    ['보상 금액 변조', deps(), query({ reward_amount: '1000' }), 'REWARD_MISMATCH'],
-    ['중복 transaction_id', deps({ isTransactionUsed: async () => true }), query(), 'DUPLICATE_TRANSACTION'],
-    ['필수 파라미터 누락', deps(), query({ transaction_id: '' }), 'MISSING_PARAMS'],
-  ])('%s → 미지급', async (_name, d, q, reason) => {
-    expect(await verifySsvCallback(q, d)).toEqual({ ok: false, reason });
-  });
-});
-
-const ad = (o: Partial<RewardedAdResult> = {}): RewardedAdResult => ({
-  outcome: 'rewarded', source: 'web-simulation', transactionId: 'tx_abc12345', adUnitId: 'web-simulation', isTesting: true, ...o,
-});
-
-describe('requestRewardGrant (클라이언트 → 서버 지급 확인)', () => {
-  it('서버가 granted:true 일 때만 승인', async () => {
-    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ granted: true }), { status: 200 }));
-    expect(await requestRewardGrant(ad(), { kind: 'mission', serverUrl: 'https://api.test/', fetchImpl })).toEqual({ ok: true, mode: 'server' });
-    expect(fetchImpl).toHaveBeenCalledWith('https://api.test/rewards/verify', expect.objectContaining({ method: 'POST' }));
+  it('결정적 거절(KIND_MISMATCH)은 재시도하지 않는다', async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse({ granted: false, reason: 'KIND_MISMATCH' }));
+    const r = await requestRewardGrant(ad, { serverUrl: 'https://x.app/api', kind: 'mission', fetchImpl });
+    expect(r).toEqual({ ok: false, mode: 'server', reason: 'KIND_MISMATCH' });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
-  it('서버 SSV 검증 실패·HTTP 오류·네트워크 오류면 미지급', async () => {
-    const rejected = vi.fn(async () => new Response(JSON.stringify({ granted: false, reason: 'BAD_SIGNATURE' }), { status: 200 }));
-    expect(await requestRewardGrant(ad(), { kind: 'mission', serverUrl: 'https://api.test', fetchImpl: rejected })).toMatchObject({ ok: false, reason: 'BAD_SIGNATURE' });
-    const http500 = vi.fn(async () => new Response('x', { status: 500 }));
-    expect(await requestRewardGrant(ad(), { kind: 'mission', serverUrl: 'https://api.test', fetchImpl: http500 })).toMatchObject({ ok: false });
-    const offline = vi.fn(async () => { throw new TypeError('offline'); });
-    expect(await requestRewardGrant(ad(), { kind: 'mission', serverUrl: 'https://api.test', fetchImpl: offline })).toMatchObject({ ok: false, reason: 'NETWORK_ERROR' });
+  it('네트워크 오류는 NETWORK_ERROR', async () => {
+    const fetchImpl = vi.fn(async () => {
+      throw new Error('offline');
+    });
+    const r = await requestRewardGrant(ad, { serverUrl: 'https://x.app/api', kind: 'mission', fetchImpl });
+    expect(r).toEqual({ ok: false, mode: 'server', reason: 'NETWORK_ERROR' });
   });
 
-  it('서버 없음: 테스트/시뮬레이션 광고만 로컬 데모 적립, 실광고는 미지급', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    expect(await requestRewardGrant(ad(), { kind: 'mission', serverUrl: '', allowLocalDemo: true })).toEqual({ ok: true, mode: 'local-demo' });
-    expect(await requestRewardGrant(ad({ source: 'admob', isTesting: false }), { kind: 'mission', serverUrl: '', allowLocalDemo: true }))
-      .toEqual({ ok: false, reason: 'SERVER_NOT_CONFIGURED' });
-    expect(await requestRewardGrant(ad(), { kind: 'mission', serverUrl: '', allowLocalDemo: false })).toMatchObject({ ok: false });
-    warn.mockRestore();
+  it('서버 주소가 없으면 기존처럼 테스트 광고에 한해 로컬 데모 적립', async () => {
+    const r = await requestRewardGrant({ ...ad, isTesting: true }, { kind: 'mission', allowLocalDemo: true });
+    expect(r.mode).toBe('local-demo');
   });
 
-  it('광고를 끝까지 보지 않으면 미지급', async () => {
-    expect(await requestRewardGrant(ad({ outcome: 'dismissed' }), { kind: 'mission', serverUrl: '' })).toMatchObject({ ok: false, reason: 'AD_NOT_COMPLETED' });
+  it('실광고는 서버 없이 적립하지 않는다(fail-closed)', async () => {
+    const r = await requestRewardGrant({ ...ad, isTesting: false }, { kind: 'mission', allowLocalDemo: true });
+    expect(r).toEqual({ ok: false, reason: 'SERVER_NOT_CONFIGURED' });
   });
 });

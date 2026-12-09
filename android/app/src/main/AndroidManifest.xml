@@ -9,6 +9,22 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
+        <!--
+          AdMob 앱 ID — Google Mobile Ads SDK 가 시작 시 읽는 값. 없거나 틀리면 앱이 즉시 종료된다.
+          값은 app/build.gradle 의 manifestPlaceholders(admobAppId) 가 채운다
+          (기본값 = 발급된 성공플래너 Android 앱 ID, env ADMOB_APP_ID 또는 -PadmobAppId 로 교체 가능).
+        -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="${admobAppId}" />
+        <!-- SDK 초기화·광고 로딩 최적화(Google 권장). 광고 ID(GAID) 사용은 Play 데이터 보안에 신고한다. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.flag.OPTIMIZE_INITIALIZATION"
+            android:value="true" />
+        <meta-data
+            android:name="com.google.android.gms.ads.flag.OPTIMIZE_AD_LOADING"
+            android:value="true" />
+
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"
@@ -38,4 +54,7 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- AdMob 리워드 광고: 네트워크 상태 확인 / 광고 ID -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
 </manifest>

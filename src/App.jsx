@@ -19,7 +19,8 @@ import {
   claimWeeklyBonus,
   WEEKLY_DENY_MESSAGES,
 } from './lib/weeklyAttendance';
-import { showRewardedAd, isNativePlatform, getAdConfig } from './lib/admob';
+import { showRewardedAd, isNativePlatform, getAdConfig, initAdMob } from './lib/admob';
+import { getDeviceUserId } from './lib/deviceId';
 import { requestRewardGrant } from './lib/rewardServer';
 import { runRewardFlow, runAdGatedClaim } from './lib/rewardFlow';
 import StepMissionCard from './components/StepMissionCard';
@@ -110,6 +111,12 @@ export default function App() {
     const saved = localStorage.getItem('sp_goals_tree');
     return saved ? JSON.parse(saved) : INITIAL_GOALS_TREE;
   });
+
+  // AdMob SDK 초기화(네이티브 전용, 1회) — 첫 광고 요청이 느려지지 않게 앱 시작 시 준비한다.
+  useEffect(() => {
+    if (!isNativePlatform()) return;
+    initAdMob().catch(() => {});
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('sp_lang', lang);
@@ -411,7 +418,9 @@ export default function App() {
           webSimResolverRef.current = resolve;
           setAdModal({ id: Date.now(), phase: 'watching' });
         }),
+        // SSV: customData=보상 종류, userId=이 기기의 앱 식별자(서버 검증·중복 방지용)
         customData: kind,
+        userId: getDeviceUserId(),
       }),
       requestGrant: (ad) => requestRewardGrant(ad, { kind }),
       onVerifying: () => setAdModal(prev => ({ id: prev?.id ?? Date.now(), phase: 'verifying' })),
@@ -434,7 +443,7 @@ export default function App() {
     if (adModal) return;
     const result = await runAdGatedClaim({
       precheck,
-      showAd: () => showRewardedAd({ presentWebSimulation, customData: kind }),
+      showAd: () => showRewardedAd({ presentWebSimulation, customData: kind, userId: getDeviceUserId() }),
       requestGrant: (ad) => requestRewardGrant(ad, { kind }),
       claim,
       onVerifying: () => setAdModal(prev => ({ id: prev?.id ?? Date.now(), phase: 'verifying' })),

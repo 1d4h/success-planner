@@ -80,14 +80,44 @@ describe('admob 추상화', () => {
     expect(r).toMatchObject({ outcome: 'rewarded', source: 'web-simulation', isTesting: true });
   });
 
-  it('네이티브라도 플러그인 import 실패 시 웹 시뮬레이션으로 폴백', async () => {
+  it('네이티브에서 플러그인 로드가 실패하면 시뮬레이션으로 대체하지 않고 실패로 끝난다', async () => {
     const present = vi.fn(async () => false);
     const r = await showRewardedAd({
       presentWebSimulation: present,
       native: true,
       loadAdMobModule: async () => { throw new Error('Failed to resolve module specifier'); },
     });
-    expect(r).toMatchObject({ outcome: 'dismissed', source: 'web-simulation' });
+    // 광고 없이 시뮬레이션 보상을 주면 무한 적립이 되므로 네이티브는 fail-closed.
+    expect(r).toMatchObject({ outcome: 'failed', source: 'admob' });
+    expect(present).not.toHaveBeenCalled();
+  });
+
+  it('네이티브에서 광고를 닫으면(REWARDED_AD_CANCELLED) 보상 없이 dismissed', async () => {
+    const AdMob = {
+      initialize: vi.fn(async () => {}),
+      prepareRewardVideoAd: vi.fn(async () => ({})),
+      showRewardVideoAd: vi.fn(async () => {
+        throw Object.assign(new Error('Rewarded ad dismissed before earning a reward.'), { code: 'REWARDED_AD_CANCELLED' });
+      }),
+    };
+    const r = await showRewardedAd({
+      presentWebSimulation: vi.fn(), native: true, userId: 'u1', customData: 'mission',
+      config: getAdConfig({}, 'android'), loadAdMobModule: async () => ({ AdMob }),
+    });
+    expect(r).toMatchObject({ outcome: 'dismissed', source: 'admob' });
+  });
+
+  it('네이티브 광고 로드 실패(no fill)는 failed 로 끝나고 보상을 주지 않는다', async () => {
+    const AdMob = {
+      initialize: vi.fn(async () => {}),
+      prepareRewardVideoAd: vi.fn(async () => { throw Object.assign(new Error('No fill'), { code: 'ERROR_CODE_NO_FILL' }); }),
+      showRewardVideoAd: vi.fn(async () => ({ type: 'point', amount: 1 })),
+    };
+    const r = await showRewardedAd({
+      presentWebSimulation: vi.fn(), native: true, userId: 'u1', customData: 'mission',
+      config: getAdConfig({}, 'android'), loadAdMobModule: async () => ({ AdMob }),
+    });
+    expect(r).toMatchObject({ outcome: 'failed', source: 'admob' });
   });
 
   it('네이티브 + 플러그인: AdMob Rewarded 를 테스트 ID 와 SSV 옵션으로 호출', async () => {
