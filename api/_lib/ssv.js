@@ -73,15 +73,16 @@ export function parseVerifierKeys(json) {
   const out = [];
   for (const entry of list) {
     try {
-      const der = entry?.base64
-        ? Buffer.from(String(entry.base64), 'base64')
-        : entry?.pem
-          ? Buffer.from(String(entry.pem))
-          : null;
-      if (!der) continue;
-      const publicKey = entry?.pem
-        ? createPublicKey({ key: der, format: 'pem' })
-        : createPublicKey({ key: der, format: 'der', type: 'spki' });
+      // Google 응답은 base64(DER) 와 pem 을 함께 준다. 둘을 섞어 쓰면 파싱이 깨지므로
+      // 있는 그대로의 형식 하나를 골라 읽는다(둘 다 있으면 pem 우선).
+      let publicKey;
+      if (entry?.pem) {
+        publicKey = createPublicKey({ key: String(entry.pem), format: 'pem' });
+      } else if (entry?.base64) {
+        publicKey = createPublicKey({ key: Buffer.from(String(entry.base64), 'base64'), format: 'der', type: 'spki' });
+      } else {
+        continue;
+      }
       out.push({ keyId: String(entry.keyId), publicKey });
     } catch {
       // 손상된 키 한 개 때문에 전체 검증이 멈추지 않게 건너뛴다(다른 key_id 로 검증 시도).

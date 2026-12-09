@@ -104,6 +104,19 @@ describe('parseSsvQuery', () => {
 });
 
 describe('parseVerifierKeys', () => {
+  it('Google 실제 응답처럼 base64 와 pem 이 함께 와도 키를 읽는다', () => {
+    const keys = parseVerifierKeys({
+      keys: [
+        {
+          keyId: TEST_KEY_ID,
+          base64: PUBLIC_DER_BASE64,
+          pem: publicKey.export({ format: 'pem', type: 'spki' }),
+        },
+      ],
+    });
+    expect(keys.map((k) => k.keyId)).toEqual([String(TEST_KEY_ID)]);
+  });
+
   it('keyId 와 공개키를 읽고, 손상 항목은 건너뛴다', () => {
     const keys = parseVerifierKeys({
       keys: [
