@@ -13,6 +13,9 @@ import { MISSION_REWARD_MAX, MISSION_REWARD_MIN, DENY_MESSAGES, formatCooldown }
  *  - 포인트는 보상형 광고 시청 완료 + 서버 검증을 통과했을 때만 지급한다.
  *  - 게재 전에 보상 범위(1~50P, 회당 최대 +50P)를 명확히 고지한다(AdMob 사전 고지 의무).
  *  세부 확률·정책 문구는 화면에 늘어놓지 않고 `/reward-policy.html` 로 모은다(다른 앱테크처럼 간결하게).
+ *
+ *  2026-12-10 큰글씨·간결 개편: 남은 횟수·다음 터치를 두 줄 표에서 한 줄로 합치고,
+ *  글씨는 제목 19px·본문 15px·버튼 17px 로 키웠다. 별 슬롯도 52px 로 커졌다.
  */
 export default function TouchAdCard({ status, onTouch, busy, demoMode }) {
   const disabled = !status.canWatch || busy;
@@ -20,23 +23,28 @@ export default function TouchAdCard({ status, onTouch, busy, demoMode }) {
   // 별 슬롯이 잠긴 이유 — 하단 버튼·「다음 터치」 안내와 같은 상태를 말한다.
   const blockedLabel = status.reason === 'DAILY_LIMIT' ? '오늘 터치 완료' : status.reason === 'COOLDOWN' ? '쿨다운 중' : null;
 
+  const nextLabel = status.reason === 'DAILY_LIMIT'
+    ? '내일 다시 가능'
+    : status.cooldownRemainingMs > 0
+      ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: 'var(--accent-amber-text)' }}><Clock size={14} aria-hidden="true" />{formatCooldown(status.cooldownRemainingMs)} 남음</span>
+      : '지금 가능';
+
   return (
     <section
       className="glass-card"
       aria-labelledby="touch-ad-title"
-      style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px', borderColor: 'rgba(217, 119, 6, 0.32)' }}
+      style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px', borderColor: 'rgba(217, 119, 6, 0.32)' }}
     >
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-        <h3 id="touch-ad-title" style={{ fontSize: '1rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px', margin: 0, flexWrap: 'wrap' }}>
-          <Star size={18} color="#D97706" aria-hidden="true" />
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+        <h3 id="touch-ad-title" style={{ fontSize: '1.1875rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px', margin: 0, lineHeight: 1.3 }}>
+          <Star size={20} color="#B45309" aria-hidden="true" />
           오늘의 터치 {status.limit}번
-          <span aria-hidden="true" style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--text-muted)' }}>
+          <span aria-hidden="true" style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text-secondary)' }}>
             ({status.used}/{status.limit}회)
           </span>
         </h3>
-        <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end', gap: '1px', lineHeight: 1.25 }}>
-          <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--accent-pink-text)' }}>회당 최대 +{MISSION_REWARD_MAX}P</span>
-          <span style={{ fontSize: '0.61rem', fontWeight: 700, color: 'var(--text-muted)' }}>({MISSION_REWARD_MIN}~{MISSION_REWARD_MAX}P 랜덤)</span>
+        <span style={{ fontSize: '0.9375rem', fontWeight: 800, color: 'var(--accent-pink-text)', whiteSpace: 'nowrap' }}>
+          회당 최대 +{MISSION_REWARD_MAX}P
         </span>
       </div>
 
@@ -63,38 +71,29 @@ export default function TouchAdCard({ status, onTouch, busy, demoMode }) {
               disabled={slotDisabled}
               style={{
                 flex: 1,
-                minHeight: '44px',
+                minHeight: '52px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                padding: '8px 0',
-                borderRadius: '10px',
+                padding: '10px 0',
+                borderRadius: '12px',
                 background: filled ? 'rgba(245, 158, 11, 0.16)' : 'var(--bg-subtle)',
                 border: `1px solid ${filled ? 'rgba(245, 158, 11, 0.55)' : 'var(--border-color)'}`,
-                opacity: filled ? 1 : disabled ? 0.5 : 0.85,
+                opacity: filled ? 1 : disabled ? 0.55 : 0.9,
                 cursor: slotDisabled ? 'not-allowed' : 'pointer',
                 touchAction: 'manipulation',
                 WebkitTapHighlightColor: 'transparent',
               }}
             >
-              <Star size={20} color={filled ? '#D97706' : 'var(--text-muted)'} fill={filled ? '#F59E0B' : 'none'} aria-hidden="true" />
+              <Star size={24} color={filled ? '#B45309' : 'var(--text-muted)'} fill={filled ? '#F59E0B' : 'none'} aria-hidden="true" />
             </button>
           );
         })}
       </div>
 
-      <dl style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 10px', fontSize: '0.73rem', color: 'var(--text-secondary)', margin: 0 }}>
-        <dt>남은 터치</dt>
-        <dd style={{ margin: 0 }}>{status.remaining}회</dd>
-        <dt>다음 터치</dt>
-        <dd style={{ margin: 0 }} aria-live="polite">
-          {status.reason === 'DAILY_LIMIT'
-            ? '내일 다시 가능'
-            : status.cooldownRemainingMs > 0
-              ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: 'var(--accent-amber-text)' }}><Clock size={12} aria-hidden="true" />{formatCooldown(status.cooldownRemainingMs)} 남음</span>
-              : '지금 가능'}
-        </dd>
-      </dl>
+      <p aria-live="polite" style={{ fontSize: '0.9375rem', color: 'var(--text-secondary)', margin: 0, fontWeight: 700 }}>
+        남은 {status.remaining}회 · 다음 터치 {nextLabel}
+      </p>
 
       <button
         type="button"
@@ -102,24 +101,25 @@ export default function TouchAdCard({ status, onTouch, busy, demoMode }) {
         onClick={onTouch}
         disabled={disabled}
         style={{
-          padding: '10px 12px',
-          fontSize: '0.84rem',
+          minHeight: '52px',
+          padding: '12px',
+          fontSize: '1.0625rem',
           fontWeight: 800,
-          background: disabled ? 'var(--bg-subtle)' : 'linear-gradient(135deg, #F59E0B, #EC4899)',
+          background: disabled ? 'var(--bg-subtle)' : 'linear-gradient(135deg, #D97706, #DB2777)',
           border: 'none',
           color: disabled ? 'var(--text-muted)' : '#FFFFFF',
           cursor: disabled ? 'not-allowed' : 'pointer',
-          opacity: disabled ? 0.6 : 1,
+          opacity: disabled ? 0.65 : 1,
         }}
       >
-          <Tv size={15} aria-hidden="true" /> {status.canWatch ? `터치하고 ${MISSION_REWARD_MIN}~${MISSION_REWARD_MAX}P 받기` : status.reason === 'COOLDOWN' ? '잠시 후 다시 터치' : '오늘 터치 완료'}
+          <Tv size={18} aria-hidden="true" /> {status.canWatch ? `터치하고 ${MISSION_REWARD_MIN}~${MISSION_REWARD_MAX}P 받기` : status.reason === 'COOLDOWN' ? '잠시 후 다시 터치' : '오늘 터치 완료'}
       </button>
 
-      {status.reason && <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', margin: 0 }}>{DENY_MESSAGES[status.reason]}</p>}
+      {status.reason && <p style={{ fontSize: '0.9375rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.4 }}>{DENY_MESSAGES[status.reason]}</p>}
 
       {demoMode && (
-        <p style={{ fontSize: '0.66rem', color: 'var(--accent-amber-text)', margin: 0 }}>
-          ⚠️ 데모 모드: 웹에서는 시뮬레이션 광고이며 서버 검증 없이 이 기기에만 적립됩니다.
+        <p style={{ fontSize: '0.875rem', color: 'var(--accent-amber-text)', margin: 0, lineHeight: 1.4 }}>
+          ⚠️ 데모 모드: 웹에서는 시뮬레이션 광고로 이 기기에만 적립됩니다.
         </p>
       )}
     </section>

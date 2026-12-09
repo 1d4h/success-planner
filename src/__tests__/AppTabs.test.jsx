@@ -181,14 +181,14 @@ describe('출석체크 · 미라클모닝 분리 적립', () => {
     vi.setSystemTime(new Date(2026, 10, 29, 5, 30, 0)); // 얼리버드 시간대
     try {
       await renderApp('#routine');
-      const morningBtn = findButton('얼리버드 인증');
+      const morningBtn = findButton('모닝 인증 (+10P)');
       const dailyBtn = findButton('출석 +5P');
       expect(morningBtn).toBeDefined();
       expect(dailyBtn).toBeDefined();
       expect(morningBtn.disabled).toBe(false);
       expect(dailyBtn.disabled).toBe(false);
       expect(text()).toContain('미라클모닝 인증');
-      expect(text()).toContain('05:00~06:00 +10P');
+      expect(text()).toContain('05~06시 +10P');
     } finally {
       vi.useRealTimers();
     }
@@ -210,7 +210,7 @@ describe('출석체크 · 미라클모닝 분리 적립', () => {
 
       // 출석체크만 완료되고 미라클모닝 인증은 그대로 열려 있다
       expect(findButton('출석 완료').disabled).toBe(true);
-      const morningBtn = findButton('얼리버드 인증');
+      const morningBtn = findButton('모닝 인증 (+10P)');
       expect(morningBtn.disabled).toBe(false);
 
       // 2) 미라클모닝 인증
@@ -223,9 +223,9 @@ describe('출석체크 · 미라클모닝 분리 적립', () => {
       expect(routine().dailyCheckInTime).toBeTruthy();
 
       // 둘 다 완료 상태로 바뀌고 다시 적립되지 않는다
-      expect(findButton('미라클모닝 인증 완료').disabled).toBe(true);
+      expect(findButton('인증 완료').disabled).toBe(true);
       await act(async () => findButton('출석 완료').click());
-      await act(async () => findButton('미라클모닝 인증 완료').click());
+      await act(async () => findButton('인증 완료').click());
       expect(points()).toBe(before + 15);
     } finally {
       vi.useRealTimers();
@@ -240,7 +240,7 @@ describe('출석체크 · 미라클모닝 분리 적립', () => {
       const morningBtn = findButton('모닝 인증 시간 아님');
       expect(morningBtn).toBeDefined();
       expect(morningBtn.disabled).toBe(true);
-      expect(text()).toContain('05:00~08:00에 인증할 수 있어요');
+      expect(text()).toContain('아침 5~8시에 인증할 수 있어요');
 
       const before = points();
       const dailyBtn = findButton('출석 +5P');
@@ -265,7 +265,6 @@ describe('오늘의 터치 3번 — 터치 → 추천 카드 → 보상형 광�
     expect(text()).toContain('오늘의 터치 3번');
     expect(text()).toContain('(0/3회)');
     expect(text()).toContain('회당 최대 +50P');
-    expect(text()).toContain('1~50P 랜덤');
     expect(findButton('터치하고 1~50P 받기')).toBeDefined();
   });
 
@@ -444,8 +443,8 @@ describe('주간 출석 7일 완주 — 8번째 보너스 칸(보상형 광고 �
     await renderApp('#routine');
     expect(text()).toContain('0/7일');
     expect(container.querySelector('[aria-label="8번째 보너스 칸 잠김"]')).not.toBeNull();
-    expect(findButton('보상형 광고 보고')).toBeUndefined();
-    expect(text()).toContain('7일을 모두 채우면 보너스 칸이 열려요');
+    expect(findButton('광고 보고 +100P 받기')).toBeUndefined();
+    expect(text()).toContain('7일 채우면 +100P');
   });
 
   it('요일 스탬프는 오늘의 출석체크 기록을 그대로 비춘다(따로 적립하지 않는다)', async () => {
@@ -474,7 +473,7 @@ describe('주간 출석 7일 완주 — 8번째 보너스 칸(보상형 광고 �
       await renderApp('#routine');
       expect(text()).toContain('7/7일');
       expect(container.querySelector('[aria-label="8번째 보너스 칸 열림"]')).not.toBeNull();
-      const claimBtn = findButton('보상형 광고 보고 +100P 받기');
+      const claimBtn = findButton('광고 보고 +100P 받기');
       expect(claimBtn).toBeDefined();
 
       const before = points();
@@ -504,7 +503,7 @@ describe('주간 출석 7일 완주 — 8번째 보너스 칸(보상형 광고 �
       expect(text()).toContain('지난주');
       expect(text()).toContain('완주 보너스 대기 중');
       expect(container.querySelector('[aria-label="8번째 보너스 칸 열림"]')).not.toBeNull();
-      expect(findButton('보상형 광고 보고 +100P 받기')).toBeDefined();
+      expect(findButton('광고 보고 +100P 받기')).toBeDefined();
     } finally {
       vi.useRealTimers();
     }
@@ -592,7 +591,7 @@ describe('미라클 모닝 단일화 (이브닝 탭·전환 토글 제거)', () 
     try {
       await renderApp('#routine');
       expect(text()).toContain('미라클모닝 인증');
-      expect(text()).toContain('05:00~08:00에 인증할 수 있어요');
+      expect(text()).toContain('아침 5~8시에 인증할 수 있어요');
       expect(text()).not.toContain('이브닝');
       // 20시 이후 기본 화면도 이브닝으로 바뀌지 않는다
       expect(findButton('이브닝 출석체크')).toBeUndefined();

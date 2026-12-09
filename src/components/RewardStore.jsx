@@ -57,7 +57,7 @@ export default function RewardStore({ userPoints, benefits, missions, t }) {
             <h2 style={{ fontSize: '1.2rem', fontWeight: 800, whiteSpace: 'nowrap', background: 'linear-gradient(90deg, #BE185D, #6D28D9)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
               🎁 포인트 혜택
             </h2>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.75rem', marginTop: '2px' }}>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginTop: '2px' }}>
               앱 안에서만 쓰는 비금전 리워드 · 테마·뱃지·목표 부스터
             </p>
           </div>
@@ -76,7 +76,7 @@ export default function RewardStore({ userPoints, benefits, missions, t }) {
         }}>
           <Award size={20} color="#DB2777" />
           <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{t.myPoints}</span>
+            <span style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>{t.myPoints}</span>
             <span style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--accent-pink-text)' }}>
               {userPoints.toLocaleString()} P
             </span>
@@ -98,9 +98,9 @@ export default function RewardStore({ userPoints, benefits, missions, t }) {
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <ShieldCheck size={18} color="#D97706" aria-hidden="true" />
-          <h3 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--accent-amber-text)' }}>포인트 사용 범위 안내</h3>
+          <h3 style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--accent-amber-text)' }}>포인트 사용 범위 안내</h3>
         </div>
-        <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+        <p style={{ fontSize: '0.9375rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
           포인트는 <strong>앱 안에서만 쓰는 비금전 리워드</strong>입니다.
           <strong> 현금·상품권·기프트카드·기프티콘 등 금전적 항목으로는 교환할 수 없습니다.</strong>
           사용처는 테마·뱃지·목표 부스터·기록 도구 같은 앱 내 콘텐츠·기능으로만 운영합니다.
@@ -110,7 +110,7 @@ export default function RewardStore({ userPoints, benefits, missions, t }) {
           href="/reward-policy.html"
           target="_blank"
           rel="noreferrer"
-          style={{ fontSize: '0.78rem', fontWeight: 700, color: '#2f6fed', textDecoration: 'none' }}
+          style={{ fontSize: '0.875rem', fontWeight: 700, color: '#2f6fed', textDecoration: 'none' }}
         >
           광고·포인트 정책에서 자세히 보기 →
         </a>
@@ -120,7 +120,7 @@ export default function RewardStore({ userPoints, benefits, missions, t }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
           <h3 style={{ fontSize: '1rem', fontWeight: 800 }}>앱 내 전용 혜택</h3>
-          <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>현금·기프티콘 교환 없음 · 2차 오픈에서 순차 적용</span>
+          <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>현금·기프티콘 교환 없음 · 2차 오픈에서 순차 적용</span>
         </div>
 
         <div style={{
@@ -154,23 +154,23 @@ export default function RewardStore({ userPoints, benefits, missions, t }) {
                   }}>
                     <Icon size={26} color="#FFFFFF" aria-hidden="true" />
                   </div>
-                  <span style={{ fontSize: '0.68rem', color: 'var(--accent-pink-text)', fontWeight: 700 }}>
+                  <span style={{ fontSize: '0.875rem', color: 'var(--accent-pink-text)', fontWeight: 700 }}>
                     {CATEGORY_LABELS[item.category] || '앱 내'} · 비금전
                   </span>
-                  <h4 style={{ fontSize: '0.84rem', fontWeight: 700, margin: '2px 0 4px 0', lineHeight: '1.3' }}>
+                  <h4 style={{ fontSize: '0.9375rem', fontWeight: 700, margin: '2px 0 4px 0', lineHeight: '1.3' }}>
                     {item.name}
                   </h4>
-                  <p style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                  <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
                     {item.desc}
                   </p>
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                  <span style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--accent-amber-text)' }}>
+                  <span style={{ fontSize: '0.9375rem', fontWeight: 800, color: 'var(--accent-amber-text)' }}>
                     {item.cost.toLocaleString()} P
                   </span>
                   <span style={{
-                    fontSize: '0.7rem',
+                    fontSize: '0.875rem',
                     fontWeight: 700,
                     color: 'var(--text-muted)',
                     background: 'var(--bg-subtle)',
@@ -186,7 +186,7 @@ export default function RewardStore({ userPoints, benefits, missions, t }) {
             );
           })}
         </div>
-        <p style={{ fontSize: '0.74rem', color: 'var(--text-muted)', lineHeight: 1.6 }}>
+        <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', lineHeight: 1.6 }}>
           위 혜택은 앱 안에서만 쓰는 항목이며, 현금·상품권·기프티콘처럼 앱 밖에서 결제에 쓰이는 수단으로는
           바꿀 수 없습니다. 사용 버튼은 혜택별 적용 화면과 함께 열립니다.
         </p>

@@ -36,15 +36,15 @@ export default function InviteCard({ invite, onRegister, onCopied }) {
         <Users size={18} color="#6D28D9" aria-hidden="true" /> 친구 초대
       </h3>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-        <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>내 초대 코드</span>
+        <span style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>내 초대 코드</span>
         <code style={{ fontSize: '1rem', fontWeight: 800, letterSpacing: '1px', color: 'var(--accent-violet-text)' }}>{invite.myCode}</code>
-        <button type="button" className="glass-button" onClick={handleCopy} aria-label="내 초대 코드 복사" style={{ padding: '4px 10px', fontSize: '0.75rem' }}>
+        <button type="button" className="glass-button" onClick={handleCopy} aria-label="내 초대 코드 복사" style={{ padding: '4px 10px', fontSize: '0.875rem' }}>
           {copied ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />} {copied ? '복사됨' : '복사'}
         </button>
       </div>
 
       {invite.registeredCode ? (
-        <p role="status" style={{ fontSize: '0.78rem', color: 'var(--accent-green-text)' }}>
+        <p role="status" style={{ fontSize: '0.875rem', color: 'var(--accent-green-text)' }}>
           ✔ 친구 코드 {invite.registeredCode} 등록 완료 · 서버 확인 후 보상이 지급될 예정이에요.
         </p>
       ) : (
@@ -59,13 +59,13 @@ export default function InviteCard({ invite, onRegister, onCopied }) {
             aria-invalid={!!error}
             aria-describedby={error ? 'friend-invite-error' : undefined}
             autoComplete="off"
-            style={{ flex: 1, fontSize: '0.8rem', padding: '6px 10px', textTransform: 'uppercase' }}
+            style={{ flex: 1, fontSize: '0.9375rem', padding: '6px 10px', textTransform: 'uppercase' }}
           />
-          <button type="submit" className="glass-button" style={{ padding: '6px 12px', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>등록</button>
+          <button type="submit" className="glass-button" style={{ padding: '6px 12px', fontSize: '0.9375rem', whiteSpace: 'nowrap' }}>등록</button>
         </form>
       )}
-      {error && <p id="friend-invite-error" role="alert" style={{ fontSize: '0.72rem', color: 'var(--accent-red-text)' }}>{error}</p>}
-      <p style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>
+      {error && <p id="friend-invite-error" role="alert" style={{ fontSize: '0.875rem', color: 'var(--accent-red-text)' }}>{error}</p>}
+      <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>
         ⚠️ 초대 보상은 부정 사용 방지를 위해 서버 검증 후 지급됩니다. (현재는 코드 등록만 기록돼요)
       </p>
     </section>
