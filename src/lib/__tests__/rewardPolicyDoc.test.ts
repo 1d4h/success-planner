@@ -58,4 +58,21 @@ describe('광고·포인트 정책 페이지 — 확률표 고지', () => {
     expect(policyHtml).toContain('테마·뱃지·목표 부스터·기록 도구');
     expect(policyHtml).toContain('비금전적 보상');
   });
+
+  it('본문에 적힌 버전 표기가 머리말 시행 버전과 같다(개정 후 잔존 표기 없음)', () => {
+    // 머리말: "시행일: 2026년 12월 9일 · 버전 1.3 · 앱 이름: …"
+    const header = policyHtml.match(/버전 (\d+\.\d+) · 앱 이름/);
+    expect(header).not.toBeNull();
+    const headerVersion = header![1];
+
+    // 본문의 "문서 버전 1.x" 표기(§3 등)는 모두 머리말과 같은 버전이어야 한다.
+    const inline = [...policyHtml.matchAll(/문서 버전 (\d+\.\d+)/g)].map((mm) => mm[1]);
+    expect(inline.length).toBeGreaterThan(0);
+    for (const v of inline) expect(v).toBe(headerVersion);
+
+    // 개정 이력의 최신 항목도 머리말 버전과 같아야 한다.
+    const history = policyHtml.match(/<strong>v(\d+\.\d+)<\/strong> \(2026-12-09\): AdMob/);
+    expect(history).not.toBeNull();
+    expect(history![1]).toBe(headerVersion);
+  });
 });

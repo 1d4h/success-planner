@@ -8,6 +8,8 @@ export const translations = {
     login: "로그인",
     logout: "로그아웃",
     streakDays: "일 연속",
+    // 숫자와 단위 사이 간격: 한국어·일본어는 붙여 쓰고(11일 연속), 영어는 띄어 쓴다(11 Days Streak)
+    streakUnitGap: "",
     
     // Check-in & Flexible Windows
     morningCheckInBtn: "☀️ 모닝 출석체크 (+10P)",
@@ -115,6 +117,7 @@ export const translations = {
     login: "Sign In",
     logout: "Sign Out",
     streakDays: "Days Streak",
+    streakUnitGap: " ",
     
     // Check-in & Flexible Windows
     morningCheckInBtn: "☀️ Morning Check-in (+10P)",
@@ -222,6 +225,7 @@ export const translations = {
     login: "ログイン",
     logout: "ログアウト",
     streakDays: "日連続",
+    streakUnitGap: "",
 
     // Check-in & Flexible Windows
     morningCheckInBtn: "☀️ モーニング出席チェック (+10P)",

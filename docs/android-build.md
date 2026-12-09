@@ -116,6 +116,8 @@ APK 메타데이터(`aapt2 dump badging`): `package=com.d4h.successplanner`, `ve
    스토어 아이콘(`downloads/success_planner_store/icon_512.png`)을 48·72·96·144·192px로 만들어 교체해야 한다.
 5. **앱 아이콘·매니페스트(PWA)** — `vite.config.js` 매니페스트 아이콘이 아직 flaticon 외부 URL을 가리킨다.
 6. **버전 코드 정책** — 매 업로드마다 `version_code`를 올려야 한다(Actions 실행 번호를 기본값으로 둠).
-7. **Play 데이터 보안 신고** — 광고 ID 수집·이용(광고·보상 검증)을 신고한다.
-   개인정보 처리방침은 v1.1(2026-12-09)에서 광고·SSV 조항을 반영했다.
+7. **Play 데이터 보안 신고** — 광고 ID 만이 아니라 **GA4 분석 항목까지** 신고한다:
+   앱 활동>앱 내 상호작용(분석), 기기 또는 기타 ID(광고 ID·GA4 클라이언트 ID·SSV 기기 앱 식별자, 광고+분석),
+   대략적 위치(IP 기반, 분석+광고). 항목별 표는 `work/success-planner-store-package/store-listing-ko.md` §4-1.
+   개인정보 처리방침 v1.1(2026-12-09)이 GA4·광고·SSV 조항을 담고 있어 그 표와 일치시킨다.
 8. **업로드 키 서명 AAB** — 현재 AAB 는 unsigned. Play 업로드 전 `ANDROID_KEYSTORE_*` Secrets 필요.

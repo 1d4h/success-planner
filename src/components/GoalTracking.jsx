@@ -201,7 +201,7 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
           </div>
           <div>
             <h2 style={{ fontSize: '1.3rem', fontWeight: 800, whiteSpace: 'nowrap', background: 'linear-gradient(90deg, #FF416C, #FF4B2B)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-              {streak} {t.streakTitle}
+              {streak}{t.streakUnitGap ?? ' '}{t.streakTitle}
             </h2>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.78rem', marginTop: '2px' }}>
               {streak === 0 && checkInHistory.length > 0

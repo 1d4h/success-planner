@@ -540,7 +540,9 @@ describe('출석체크는 루틴 탭 한 곳에만 (목표·기록 탭 중복 �
 
       // 목표·기록 탭에는 같은 날 또 적립할 수단이 없고, 기록만 이어진다
       await act(async () => tab('목표·기록').click());
-      expect(text()).toContain('1 일 연속 목표 달성 중!');
+      expect(text()).toContain('1일 연속 목표 달성 중!');
+      // 숫자와 단위는 붙여 쓴다(「1 일 연속」처럼 띄우지 않는다)
+      expect(text()).not.toContain('1 일');
       const todayCell = panel().querySelector('button[aria-current="date"]');
       expect(todayCell.getAttribute('aria-label')).toContain('달성');
       await act(async () => findButton('체크인')?.click());
