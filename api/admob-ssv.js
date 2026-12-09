@@ -48,6 +48,16 @@ export default async function handler(req, res) {
 
   const env = process.env;
   const url = req.url ?? '';
+
+  // 콜드 스타트 보완: 이 인스턴스가 아직 Google 공개키를 받지 못했다면 짧게 기다린다.
+  // (warm() 이 함수 초기화 때 시작해 두므로 보통 수십 ms 안에 끝난다. 실패하면 사본으로 진행)
+  if (typeof keyCache.ready === 'function') {
+    try {
+      await keyCache.ready(1500);
+    } catch {
+      // 대기 실패는 무시 — 아래 검증이 재시도·사본 폴백을 담당한다
+    }
+  }
   const query = url.includes('?') ? url.slice(url.indexOf('?') + 1) : '';
 
   const expectedAdUnitId = env.ADMOB_REWARDED_AD_UNIT_ID || DEFAULT_REWARDED_AD_UNIT_ID;

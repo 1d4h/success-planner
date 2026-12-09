@@ -130,6 +130,8 @@ export function createVerifierKeyCache(options = {}) {
     timeoutMs = 2500,
     attempts = 2,
     retryDelayMs = 200,
+    // 한 번 실패한 뒤 이 시간 동안은 재조회를 건너뛰고 사본을 쓴다(장애 중 콜백 폭주 시 지연 방지)
+    failCooldownMs = 3000,
     now = () => Date.now(),
     // 원본 조회가 한 번도 성공하지 못한 환경(프록시·egress 제한·Google 장애)에서도 검증이 가능하도록
     // 마지막 수단으로 쓰는 오프라인 사본. 운영에서는 원본이 항상 우선이다.
@@ -142,6 +144,7 @@ export function createVerifierKeyCache(options = {}) {
   let inflight = null;
   let lastAttempts = 0;
   let lastDurationMs = 0;
+  let lastFailureAt = 0;
 
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -189,6 +192,8 @@ export function createVerifierKeyCache(options = {}) {
   const api = {
     async get() {
       if (cached && now() - cached.fetchedAt < ttlMs) return cached.keys;
+      // 최근 실패 직후에는 다시 네트워크를 치지 않고 사본으로 진행(장애 중 지연·부하 방지)
+      if (!cached && lastFailureAt && now() - lastFailureAt < failCooldownMs) return fallbackKeys();
       if (!inflight) {
         inflight = refresh()
           .then((keys) => {
@@ -204,6 +209,7 @@ export function createVerifierKeyCache(options = {}) {
         return await inflight;
       } catch (err) {
         lastError = String(err?.message ?? err).slice(0, 120);
+        lastFailureAt = now();
         onError(err);
         // 1순위: 마지막 성공 목록 → 2순위: 오프라인 사본 → 3순위: 없음(fail-closed)
         return cached?.keys ?? fallbackKeys();
@@ -226,6 +232,23 @@ export function createVerifierKeyCache(options = {}) {
       return lastDurationMs;
     },
     /**
+     * 키가 준비될 때까지 최대 timeoutMs 만큼 기다린다(콜드 스타트 첫 요청 진단·검증용).
+     * 준비되면 true, 시간 안에 못 받으면 false — 실패해도 검증은 get() 이 폴백으로 이어간다.
+     */
+    async ready(timeoutMs = 1500) {
+      if (cached) return true;
+      let timer = null;
+      const timeout = new Promise((resolve) => {
+        timer = setTimeout(() => resolve(false), timeoutMs);
+      });
+      try {
+        const ok = await Promise.race([api.get().then(() => cached !== null).catch(() => false), timeout]);
+        return ok === true;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    },
+    /**
      * 콜드 스타트 대비 예열: 응답을 기다리지 않고 조회를 시작해 둔다.
      * 함수 초기화 시 호출하면 첫 콜백이 도착하기 전에 캐시가 채워질 확률이 높아진다.
      * 실패는 조용히 무시한다(실제 검증 경로의 get() 이 재시도·폴백을 담당).
@@ -241,6 +264,7 @@ export function createVerifierKeyCache(options = {}) {
       inflight = null;
       lastAttempts = 0;
       lastDurationMs = 0;
+      lastFailureAt = 0;
     },
   };
 

@@ -177,6 +177,39 @@ describe('createVerifierKeyCache', () => {
     expect(cache.lastError()).toBe(null);
   });
 
+  it('ready() 는 준비되는 즉시 true — 콜드 스타트 첫 요청도 live 키로 처리', async () => {
+    const cache = createVerifierKeyCache({
+      fetchImpl: async () => {
+        await new Promise((r) => setTimeout(r, 30));
+        return { ok: true, json: async () => ({ keys: [{ keyId: TEST_KEY_ID, base64: PUBLIC_DER_BASE64 }] }) };
+      },
+      onError: () => {},
+    });
+    expect(await cache.ready(1000)).toBe(true);
+    expect(cache.usingFallback()).toBe(false);
+  });
+
+  it('ready() 는 시간 안에 못 받으면 false, 이후 get() 은 사본으로 진행한다(재조회 폭주 방지)', async () => {
+    let calls = 0;
+    const cache = createVerifierKeyCache({
+      // 응답이 오지 않아 abort 될 때까지 매달린 요청(네트워크 지연)
+      fetchImpl: (_url, opts) => {
+        calls += 1;
+        return new Promise((_resolve, reject) => {
+          opts?.signal?.addEventListener('abort', () => reject(new Error('This operation was aborted')));
+        });
+      },
+      timeoutMs: 50,
+      attempts: 1,
+      onError: () => {},
+    });
+    expect(await cache.ready(60)).toBe(false);
+    const keys = await cache.get(); // 실패 직후 쿨다운 — 같은 실패를 반복하지 않는다
+    expect(keys.length).toBeGreaterThan(0);
+    expect(cache.usingFallback()).toBe(true);
+    expect(calls).toBe(1);
+  });
+
   it('warm() 은 기다리지 않고 조회를 시작해 두고, 이후 get() 이 그 결과를 쓴다', async () => {
     let calls = 0;
     const cache = createVerifierKeyCache({
