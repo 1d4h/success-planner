@@ -645,12 +645,13 @@ export default function App() {
               }}>
                 <Sparkles size={18} color="#FFFFFF" />
               </div>
-              <h1 className="app-title" style={{ fontSize: '1.15rem', fontWeight: 800, background: 'linear-gradient(90deg, #1E293B, #6366F1)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', letterSpacing: '-0.5px' }}>
-                {t.appTitle}
+              <h1 className="app-title" style={{ fontSize: '1.35rem', fontWeight: 800, background: 'linear-gradient(90deg, #1E293B, #4F46E5)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', letterSpacing: '-0.5px', whiteSpace: 'nowrap' }}>
+                <span className="app-title-full">{t.appTitle}</span>
+                <span className="app-title-short">성공플래너</span>
               </h1>
               {phase2 && (
                 <span className="app-plan" style={{
-                  fontSize: '0.62rem',
+                  fontSize: '0.8125rem',
                   fontWeight: 800,
                   padding: '2px 6px',
                   borderRadius: '6px',
@@ -678,36 +679,37 @@ export default function App() {
                   padding: '4px 8px',
                   color: pushEnabled ? '#047857' : 'var(--text-muted)',
                   cursor: 'pointer',
-                  fontSize: '0.72rem',
+                  fontSize: '0.875rem',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '4px'
                 }}
               >
-                {pushEnabled ? <Bell size={13} color="#10B981" /> : <BellOff size={13} color="var(--text-muted)" />}
+                {pushEnabled ? <Bell size={16} color="#10B981" /> : <BellOff size={16} color="var(--text-muted)" />}
                 <span className="app-push-label">{pushEnabled ? 'ON' : 'OFF'}</span>
               </button>
 
               {/* Language Select */}
               <div className="app-lang" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <Globe size={13} color="var(--text-muted)" />
+                <Globe size={16} color="var(--text-muted)" />
                 <select
                   value={lang}
                   onChange={(e) => setLang(e.target.value)}
+                  aria-label="언어 선택"
                   style={{
                     background: 'var(--bg-subtle)',
                     border: '1px solid var(--border-color)',
                     borderRadius: '10px',
                     color: 'var(--text-primary)',
-                    fontSize: '0.75rem',
-                    padding: '4px 8px',
+                    fontSize: '0.9375rem',
+                    padding: '5px 8px',
                     outline: 'none',
                     cursor: 'pointer'
                   }}
                 >
-                  <option value="ko" style={{ background: '#FFFFFF' }}>🇰🇷 한국어</option>
-                  <option value="en" style={{ background: '#FFFFFF' }}>🇺🇸 English</option>
-                  <option value="ja" style={{ background: '#FFFFFF' }}>🇯🇵 日本語</option>
+                  <option value="ko" style={{ background: '#FFFFFF' }}>한국어</option>
+                  <option value="en" style={{ background: '#FFFFFF' }}>English</option>
+                  <option value="ja" style={{ background: '#FFFFFF' }}>日本語</option>
                 </select>
               </div>
 
@@ -731,8 +733,8 @@ export default function App() {
                     font: 'inherit'
                   }}
                 >
-                  <Award size={14} color="#DB2777" />
-                  <span style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--accent-pink-text)' }}>
+                  <Award size={16} color="#DB2777" />
+                  <span style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--accent-pink-text)' }}>
                     {user.points.toLocaleString()} P
                   </span>
                 </button>
@@ -750,8 +752,8 @@ export default function App() {
                     borderRadius: '14px',
                   }}
                 >
-                  <Award size={14} color="#DB2777" aria-hidden="true" />
-                  <span style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--accent-pink-text)' }}>
+                  <Award size={16} color="#DB2777" aria-hidden="true" />
+                  <span style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--accent-pink-text)' }}>
                     {user.points.toLocaleString()} P
                   </span>
                 </span>
@@ -760,7 +762,7 @@ export default function App() {
               {/* Login/Profile Logout Status */}
               {user.isLoggedIn ? (
                 <div className="app-user" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span className="app-user-name" style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
+                  <span className="app-user-name" style={{ fontSize: '0.9375rem', fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
                     👤 <span className="app-user-name-text">{user.name}</span>
                   </span>
                   <button
@@ -768,18 +770,18 @@ export default function App() {
                     onClick={handleLogout}
                     title={t.logout}
                     aria-label={t.logout}
-                    style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '2px' }}
+                    style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '4px' }}
                   >
-                    <LogOut size={15} />
+                    <LogOut size={17} />
                   </button>
                 </div>
               ) : (
                 <button
                   className="glass-button"
                   onClick={() => setIsAuthOpen(true)}
-                  style={{ padding: '4px 8px', fontSize: '0.72rem' }}
+                  style={{ padding: '6px 10px', fontSize: '0.9375rem' }}
                 >
-                  <UserCheck size={13} /> {t.login}
+                  <UserCheck size={15} /> {t.login}
                 </button>
               )}
 
@@ -799,8 +801,8 @@ export default function App() {
         <div
           role={paymentNotice.tone === 'warning' ? 'alert' : 'status'}
           style={{
-            maxWidth: '1000px', width: 'calc(100% - 24px)', margin: '12px auto 0', padding: '10px 14px',
-            borderRadius: 'var(--radius-md)', fontSize: '0.8rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px',
+            maxWidth: '1000px', width: 'calc(100% - 24px)', margin: '12px auto 0', padding: '12px 16px',
+            borderRadius: 'var(--radius-md)', fontSize: '0.9375rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px',
             background: paymentNotice.tone === 'success' ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.12)',
             border: `1px solid ${paymentNotice.tone === 'success' ? 'rgba(16, 185, 129, 0.4)' : 'rgba(245, 158, 11, 0.4)'}`,
             color: paymentNotice.tone === 'success' ? 'var(--accent-green-text)' : 'var(--accent-amber-text)'
@@ -980,7 +982,7 @@ export default function App() {
         }}
       >
         {toast && (
-          <div style={{ background: '#FFFFFF', border: '1px solid rgba(16, 185, 129, 0.45)', color: 'var(--text-primary)', padding: '10px 16px', borderRadius: '12px', fontSize: '0.82rem', fontWeight: 600, boxShadow: '0 10px 26px -12px rgba(16, 24, 40, 0.35)' }}>
+          <div style={{ background: '#FFFFFF', border: '1px solid rgba(16, 185, 129, 0.45)', color: 'var(--text-primary)', padding: '12px 18px', borderRadius: '12px', fontSize: '1rem', fontWeight: 700, boxShadow: '0 10px 26px -12px rgba(16, 24, 40, 0.35)' }}>
             {toast}
           </div>
         )}

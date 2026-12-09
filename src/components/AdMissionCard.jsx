@@ -21,12 +21,12 @@ export default function AdMissionCard({ status, onWatch, busy, demoMode }) {
           광고 보고 포인트 적립 ({status.used}/{status.limit}회)
         </h3>
         <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end', lineHeight: 1.25 }}>
-          <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--accent-pink-text)' }}>회당 최대 +{MISSION_REWARD_MAX}P</span>
-          <span style={{ fontSize: '0.61rem', fontWeight: 700, color: 'var(--text-muted)' }}>({MISSION_REWARD_MIN}~{MISSION_REWARD_MAX}P 랜덤)</span>
+          <span style={{ fontSize: '0.875rem', fontWeight: 800, color: 'var(--accent-pink-text)' }}>회당 최대 +{MISSION_REWARD_MAX}P</span>
+          <span style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-muted)' }}>({MISSION_REWARD_MIN}~{MISSION_REWARD_MAX}P 랜덤)</span>
         </span>
       </div>
 
-      <p style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.45 }}>
+      <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.45 }}>
         보상형 광고를 끝까지 보면 회당 <strong style={{ color: 'var(--accent-pink-text)' }}>{MISSION_REWARD_MIN}~{MISSION_REWARD_MAX}P</strong>가 랜덤 적립됩니다.
         {' '}(1~10P 80% · 11~30P 10% · 31~40P 7% · 41~50P 3%)
       </p>
@@ -42,7 +42,7 @@ export default function AdMissionCard({ status, onWatch, busy, demoMode }) {
         <div style={{ width: `${(status.used / status.limit) * 100}%`, height: '100%', background: 'linear-gradient(90deg, #F59E0B, #EC4899)', transition: 'width 0.3s ease' }} />
       </div>
 
-      <dl style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 10px', fontSize: '0.75rem', color: 'var(--text-secondary)', margin: 0 }}>
+      <dl style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 10px', fontSize: '0.875rem', color: 'var(--text-secondary)', margin: 0 }}>
         <dt>마지막 시청</dt>
         <dd style={{ margin: 0 }}>{lastViewed}</dd>
         <dt>다음 시청</dt>
@@ -62,7 +62,7 @@ export default function AdMissionCard({ status, onWatch, busy, demoMode }) {
         disabled={disabled}
         style={{
           padding: '9px 12px',
-          fontSize: '0.82rem',
+          fontSize: '0.9375rem',
           fontWeight: 800,
           background: disabled ? 'var(--bg-subtle)' : 'linear-gradient(135deg, #F59E0B, #EC4899)',
           border: 'none',
@@ -73,9 +73,9 @@ export default function AdMissionCard({ status, onWatch, busy, demoMode }) {
       >
         <Tv size={15} aria-hidden="true" /> 광고 보고 {MISSION_REWARD_MIN}~{MISSION_REWARD_MAX}P 받기
       </button>
-      {status.reason && <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{DENY_MESSAGES[status.reason]}</p>}
+      {status.reason && <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>{DENY_MESSAGES[status.reason]}</p>}
       {demoMode && (
-        <p style={{ fontSize: '0.68rem', color: 'var(--accent-amber-text)' }}>
+        <p style={{ fontSize: '0.875rem', color: 'var(--accent-amber-text)' }}>
           ⚠️ 데모 모드: 웹에서는 시뮬레이션 광고이며 서버 검증 없이 이 기기에만 적립됩니다.
         </p>
       )}

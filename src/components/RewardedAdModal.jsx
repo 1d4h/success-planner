@@ -87,10 +87,10 @@ export default function RewardedAdModal({ modal, onComplete, onCancel, onClose }
         {phase === 'watching' && (
           <>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <h2 id="reward-ad-title" style={{ fontSize: '1.05rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Tv size={18} aria-hidden="true" /> 보상형 광고 시청
+              <h2 id="reward-ad-title" style={{ fontSize: '1.25rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Tv size={20} aria-hidden="true" /> 보상형 광고 시청
               </h2>
-              <span style={{ fontSize: '0.65rem', fontWeight: 800, padding: '2px 6px', borderRadius: '6px', background: 'rgba(245, 158, 11, 0.14)', color: 'var(--accent-amber-text)' }}>
+              <span style={{ fontSize: '0.875rem', fontWeight: 800, padding: '3px 8px', borderRadius: '6px', background: 'rgba(245, 158, 11, 0.14)', color: 'var(--accent-amber-text)' }}>
                 테스트 · 시뮬레이션
               </span>
             </div>
@@ -100,17 +100,17 @@ export default function RewardedAdModal({ modal, onComplete, onCancel, onClose }
             >
               {watchingDone ? '🎁' : secondsLeft}
             </div>
-            <p id="reward-ad-desc" role="status" aria-live="polite" style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', textAlign: 'center' }}>
+            <p id="reward-ad-desc" role="status" aria-live="polite" style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-secondary)', textAlign: 'center', lineHeight: 1.45 }}>
               {watchingDone
                 ? '광고 시청 완료! 보상을 받으세요.'
                 : `광고 시청 중… ${secondsLeft}초 후 보상을 받을 수 있어요.`}
             </p>
-            <p style={{ fontSize: '0.68rem', color: 'var(--text-muted)', textAlign: 'center' }}>
-              웹에서는 실제 광고 대신 데모 화면이 표시됩니다. 앱(AdMob)에서는 실제 보상형 광고가 재생됩니다.
+            <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', textAlign: 'center', lineHeight: 1.45 }}>
+              웹에서는 데모 화면이 표시됩니다. 앱(AdMob)에서는 실제 보상형 광고가 재생됩니다.
             </p>
             <div style={{ display: 'flex', gap: '8px' }}>
-              <button type="button" onClick={onCancel} className="glass-button" style={{ flex: 1, padding: '8px', fontSize: '0.8rem', background: 'var(--bg-subtle)', color: 'var(--text-primary)' }}>
-                <X size={14} aria-hidden="true" /> 닫기 (보상 없음)
+              <button type="button" onClick={onCancel} className="glass-button" style={{ flex: 1, minHeight: '48px', padding: '10px 8px', fontSize: '0.9375rem', background: 'var(--bg-subtle)', color: 'var(--text-primary)' }}>
+                <X size={16} aria-hidden="true" /> 닫기 (보상 없음)
               </button>
               <button
                 ref={watchingDone ? primaryRef : null}
@@ -118,9 +118,9 @@ export default function RewardedAdModal({ modal, onComplete, onCancel, onClose }
                 onClick={onComplete}
                 disabled={!watchingDone}
                 className="glass-button"
-                style={{ flex: 1, padding: '8px', fontSize: '0.8rem', fontWeight: 800, background: watchingDone ? 'linear-gradient(135deg, #10B981, #059669)' : 'var(--bg-subtle)', cursor: watchingDone ? 'pointer' : 'not-allowed', opacity: watchingDone ? 1 : 0.6 }}
+                style={{ flex: 1, minHeight: '48px', padding: '10px 8px', fontSize: '0.9375rem', fontWeight: 800, background: watchingDone ? 'linear-gradient(135deg, #10B981, #059669)' : 'var(--bg-subtle)', cursor: watchingDone ? 'pointer' : 'not-allowed', opacity: watchingDone ? 1 : 0.6 }}
               >
-                <Gift size={14} aria-hidden="true" /> 보상 받기
+                <Gift size={16} aria-hidden="true" /> 보상 받기
               </button>
             </div>
           </>
@@ -128,10 +128,10 @@ export default function RewardedAdModal({ modal, onComplete, onCancel, onClose }
 
         {phase === 'verifying' && (
           <>
-            <h2 id="reward-ad-title" style={{ fontSize: '1.05rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Loader2 size={18} aria-hidden="true" className="animate-pulse" /> 보상 확인 중
+            <h2 id="reward-ad-title" style={{ fontSize: '1.25rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Loader2 size={20} aria-hidden="true" className="animate-pulse" /> 보상 확인 중
             </h2>
-            <p id="reward-ad-desc" role="status" aria-live="polite" style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+            <p id="reward-ad-desc" role="status" aria-live="polite" style={{ fontSize: '1rem', color: 'var(--text-secondary)' }}>
               광고 시청 결과를 검증하고 있어요…
             </p>
           </>
@@ -139,19 +139,19 @@ export default function RewardedAdModal({ modal, onComplete, onCancel, onClose }
 
         {phase === 'result' && result && (
           <>
-            <h2 id="reward-ad-title" style={{ fontSize: '1.1rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px', color: result.ok ? 'var(--accent-green-text)' : 'var(--accent-amber-text)' }}>
-              {result.ok ? <Gift size={18} aria-hidden="true" /> : <AlertTriangle size={18} aria-hidden="true" />}
+            <h2 id="reward-ad-title" style={{ fontSize: '1.3125rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px', color: result.ok ? 'var(--accent-green-text)' : 'var(--accent-amber-text)', lineHeight: 1.3 }}>
+              {result.ok ? <Gift size={22} aria-hidden="true" /> : <AlertTriangle size={22} aria-hidden="true" />}
               {result.title || (result.ok ? `+${result.points}P 적립 완료!` : '포인트가 적립되지 않았어요')}
             </h2>
-            <p id="reward-ad-desc" role={result.ok ? 'status' : 'alert'} style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+            <p id="reward-ad-desc" role={result.ok ? 'status' : 'alert'} style={{ fontSize: '1rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
               {result.message}
             </p>
             {result.demoWarning && (
-              <p style={{ fontSize: '0.7rem', color: 'var(--accent-amber-text)', background: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.28)', borderRadius: '8px', padding: '8px' }}>
+              <p style={{ fontSize: '0.875rem', color: 'var(--accent-amber-text)', background: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.28)', borderRadius: '8px', padding: '10px', lineHeight: 1.45 }}>
                 ⚠️ {result.demoWarning}
               </p>
             )}
-            <button ref={primaryRef} type="button" onClick={onClose} className="glass-button" style={{ padding: '8px', fontSize: '0.85rem', fontWeight: 800 }}>
+            <button ref={primaryRef} type="button" onClick={onClose} className="glass-button" style={{ minHeight: '52px', padding: '12px', fontSize: '1.0625rem', fontWeight: 800 }}>
               확인
             </button>
           </>

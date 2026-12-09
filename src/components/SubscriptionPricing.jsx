@@ -90,7 +90,7 @@ export default function SubscriptionPricing({ plans, currentPlan, onSelectPlan, 
         <h2 style={{ fontSize: '1.4rem', fontWeight: 800, background: 'linear-gradient(90deg, #B45309, #BE185D)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
           {t.pricingTitle}
         </h2>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', maxWidth: '600px', lineHeight: '1.4' }}>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9375rem', maxWidth: '600px', lineHeight: '1.4' }}>
           {t.pricingSubtitle}
         </p>
 
@@ -107,7 +107,7 @@ export default function SubscriptionPricing({ plans, currentPlan, onSelectPlan, 
             background: payment.serverConfigured ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.12)',
             border: `1px solid ${payment.serverConfigured ? 'rgba(16, 185, 129, 0.35)' : 'rgba(245, 158, 11, 0.35)'}`,
             color: payment.serverConfigured ? 'var(--accent-green-text)' : 'var(--accent-amber-text)',
-            fontSize: '0.75rem',
+            fontSize: '0.875rem',
             fontWeight: 700,
             textAlign: 'center'
           }}
@@ -161,7 +161,7 @@ export default function SubscriptionPricing({ plans, currentPlan, onSelectPlan, 
                   color: '#FFF',
                   padding: '3px 10px',
                   borderRadius: '12px',
-                  fontSize: '0.72rem',
+                  fontSize: '0.875rem',
                   fontWeight: 800,
                   display: 'flex',
                   alignItems: 'center',
@@ -181,7 +181,7 @@ export default function SubscriptionPricing({ plans, currentPlan, onSelectPlan, 
                   color: '#FFF',
                   padding: '3px 10px',
                   borderRadius: '12px',
-                  fontSize: '0.72rem',
+                  fontSize: '0.875rem',
                   fontWeight: 800
                 }}>
                   {t.currentPlan}
@@ -194,7 +194,7 @@ export default function SubscriptionPricing({ plans, currentPlan, onSelectPlan, 
                   <span style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--accent-amber-text)' }}>
                     ₩{numericPrice.toLocaleString()}
                   </span>
-                  <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>/ 월</span>
+                  <span style={{ color: 'var(--text-muted)', fontSize: '0.9375rem' }}>/ 월</span>
                 </div>
 
                 <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -213,7 +213,7 @@ export default function SubscriptionPricing({ plans, currentPlan, onSelectPlan, 
                       }}>
                         <Check size={11} color="#059669" />
                       </div>
-                      <span style={{ fontSize: '0.82rem', color: 'var(--text-primary)', lineHeight: '1.4' }}>
+                      <span style={{ fontSize: '0.9375rem', color: 'var(--text-primary)', lineHeight: '1.4' }}>
                         {feat}
                       </span>
                     </div>
@@ -236,7 +236,7 @@ export default function SubscriptionPricing({ plans, currentPlan, onSelectPlan, 
                   border: isCurrent ? '1px solid #10B981' : 'none',
                   color: isCurrent ? 'var(--accent-green-text)' : '#FFFFFF',
                   fontWeight: 800,
-                  fontSize: '0.85rem',
+                  fontSize: '0.9375rem',
                   padding: '10px',
                   cursor: isCurrent ? 'default' : 'pointer'
                 }}

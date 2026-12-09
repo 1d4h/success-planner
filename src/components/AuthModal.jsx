@@ -79,7 +79,7 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess, t }) {
           <h2 style={{ fontSize: '1.4rem', fontWeight: 800 }}>
             {isSignUp ? t.authSignUpTitle : t.authLoginTitle}
           </h2>
-          <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
+          <p style={{ fontSize: '0.9375rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
             {isSignUp
               ? (ENABLE_PHASE2_COMMERCE ? t.authSubtitleSignUp : '이름은 이 기기에만 저장됩니다 · 서버 계정 없음')
               : (ENABLE_PHASE2_COMMERCE ? t.authSubtitleLogin : '내 기록은 이 기기에만 저장됩니다')}
@@ -89,7 +89,7 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess, t }) {
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {isSignUp && (
             <div>
-              <label style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px', display: 'block' }}>
+              <label style={{ fontSize: '0.9375rem', color: 'var(--text-secondary)', marginBottom: '6px', display: 'block' }}>
                 {t.nameLabel}
               </label>
               <div style={{ position: 'relative' }}>
@@ -107,7 +107,7 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess, t }) {
           )}
 
           <div>
-            <label style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px', display: 'block' }}>
+            <label style={{ fontSize: '0.9375rem', color: 'var(--text-secondary)', marginBottom: '6px', display: 'block' }}>
               {t.emailLabel}
             </label>
             <div style={{ position: 'relative' }}>
@@ -125,7 +125,7 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess, t }) {
           </div>
 
           <div>
-            <label style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '6px', display: 'block' }}>
+            <label style={{ fontSize: '0.9375rem', color: 'var(--text-secondary)', marginBottom: '6px', display: 'block' }}>
               {t.passwordLabel}
             </label>
             <div style={{ position: 'relative' }}>
@@ -151,7 +151,7 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess, t }) {
               marginTop: '8px',
               background: 'linear-gradient(135deg, #6366F1, #8B5CF6)',
               fontWeight: 700,
-              fontSize: '0.95rem'
+              fontSize: '1.0625rem'
             }}
           >
             {isSignUp ? t.authSignUpTitle : t.authLoginTitle}
@@ -161,7 +161,7 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess, t }) {
         <div style={{ textAlign: 'center', marginTop: '20px' }}>
           <button
             onClick={() => setIsSignUp(!isSignUp)}
-            style={{ background: 'none', border: 'none', color: '#8B5CF6', fontSize: '0.85rem', cursor: 'pointer', fontWeight: 600 }}
+            style={{ background: 'none', border: 'none', color: '#8B5CF6', fontSize: '0.9375rem', cursor: 'pointer', fontWeight: 600 }}
           >
             {isSignUp ? 'Already have an account? Sign In' : "Don't have an account? Sign Up"}
           </button>
