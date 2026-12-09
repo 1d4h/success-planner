@@ -35,6 +35,8 @@ function send(res, status, body) {
   res.setHeader('x-ssv-keys', usingFallback ? 'fallback' : 'live');
   const keyErr = typeof keyCache.lastError === 'function' ? keyCache.lastError() : null;
   if (usingFallback && keyErr) res.setHeader('x-ssv-keys-error', keyErr);
+  if (typeof keyCache.lastAttempts === 'function') res.setHeader('x-ssv-keys-attempts', String(keyCache.lastAttempts()));
+  if (typeof keyCache.lastDurationMs === 'function') res.setHeader('x-ssv-keys-ms', String(Math.round(keyCache.lastDurationMs())));
   res.end(body);
 }
 

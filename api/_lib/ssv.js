@@ -141,6 +141,7 @@ export function createVerifierKeyCache(options = {}) {
   let lastError = null;
   let inflight = null;
   let lastAttempts = 0;
+  let lastDurationMs = 0;
 
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -161,16 +162,20 @@ export function createVerifierKeyCache(options = {}) {
   /** 재시도를 포함한 조회. 모든 시도가 실패하면 마지막 오류를 던진다. */
   async function refresh() {
     const tries = Math.max(1, attempts);
+    const startedAt = now();
     let lastErr = null;
     for (let i = 0; i < tries; i += 1) {
       lastAttempts = i + 1;
       try {
-        return await fetchOnce();
+        const keys = await fetchOnce();
+        lastDurationMs = now() - startedAt;
+        return keys;
       } catch (err) {
         lastErr = err;
         if (i < tries - 1) await sleep(retryDelayMs);
       }
     }
+    lastDurationMs = now() - startedAt;
     throw lastErr;
   }
 
@@ -216,6 +221,10 @@ export function createVerifierKeyCache(options = {}) {
     lastAttempts() {
       return lastAttempts;
     },
+    /** 마지막 조회에 걸린 시간(ms, 진단용) — 타임아웃 조정 근거 */
+    lastDurationMs() {
+      return lastDurationMs;
+    },
     /**
      * 콜드 스타트 대비 예열: 응답을 기다리지 않고 조회를 시작해 둔다.
      * 함수 초기화 시 호출하면 첫 콜백이 도착하기 전에 캐시가 채워질 확률이 높아진다.
@@ -231,6 +240,7 @@ export function createVerifierKeyCache(options = {}) {
       cached = null;
       inflight = null;
       lastAttempts = 0;
+      lastDurationMs = 0;
     },
   };
 
