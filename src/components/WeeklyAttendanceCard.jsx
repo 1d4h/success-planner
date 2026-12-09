@@ -15,14 +15,14 @@ export default function WeeklyAttendanceCard({ board, onClaimBonus, busy, demoMo
     <section
       className="glass-card"
       aria-labelledby="weekly-attendance-title"
-      style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '10px', borderColor: 'rgba(99, 102, 241, 0.32)' }}
+      style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '10px', borderColor: 'rgba(79, 70, 229, 0.28)' }}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
         <h3 id="weekly-attendance-title" style={{ fontSize: '1rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <CalendarDays size={18} color="#818CF8" aria-hidden="true" />
+          <CalendarDays size={18} color="#4F46E5" aria-hidden="true" />
           주간 출석 7일 완주
         </h3>
-        <span style={{ fontSize: '0.74rem', fontWeight: 800, color: board.complete ? '#10B981' : '#A5B4FC' }}>
+        <span style={{ fontSize: '0.74rem', fontWeight: 800, color: board.complete ? 'var(--accent-green-text)' : '#4F46E5' }}>
           {board.checkedCount}/7일
         </span>
       </div>
@@ -49,18 +49,18 @@ export default function WeeklyAttendanceCard({ board, onClaimBonus, busy, demoMo
               gap: '2px',
               padding: '7px 2px',
               borderRadius: '10px',
-              background: d.checked ? 'rgba(16, 185, 129, 0.14)' : d.isToday ? 'rgba(99, 102, 241, 0.14)' : 'rgba(255,255,255,0.04)',
-              border: `1px solid ${d.checked ? 'rgba(16, 185, 129, 0.45)' : d.isToday ? 'rgba(129, 140, 248, 0.6)' : 'var(--border-color)'}`,
+              background: d.checked ? 'rgba(16, 185, 129, 0.12)' : d.isToday ? 'rgba(99, 102, 241, 0.1)' : 'var(--bg-subtle)',
+              border: `1px solid ${d.checked ? 'rgba(16, 185, 129, 0.45)' : d.isToday ? 'rgba(79, 70, 229, 0.45)' : 'var(--border-color)'}`,
               opacity: d.isFuture && !d.checked ? 0.65 : 1,
             }}
           >
-            <span style={{ fontSize: '0.64rem', fontWeight: 800, color: d.isToday ? '#A5B4FC' : 'var(--text-muted)' }}>{d.weekday}</span>
+            <span style={{ fontSize: '0.64rem', fontWeight: 800, color: d.isToday ? '#4338CA' : 'var(--text-muted)' }}>{d.weekday}</span>
             <span style={{ fontSize: '0.92rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{d.dayNumber}</span>
             <span aria-hidden="true" style={{ display: 'flex', alignItems: 'center', height: '14px' }}>
               {d.checked
                 ? <CheckCircle2 size={13} color="#10B981" />
                 : d.isToday
-                  ? <Circle size={12} color="#A5B4FC" />
+                  ? <Circle size={12} color="#4F46E5" />
                   : <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', lineHeight: 1 }}>·</span>}
             </span>
           </div>
@@ -78,15 +78,15 @@ export default function WeeklyAttendanceCard({ board, onClaimBonus, busy, demoMo
             gap: '2px',
             padding: '7px 2px',
             borderRadius: '10px',
-            background: bonusState === 'open' ? 'rgba(236, 72, 153, 0.18)' : bonusState === 'claimed' ? 'rgba(16, 185, 129, 0.14)' : 'rgba(255,255,255,0.03)',
+            background: bonusState === 'open' ? 'rgba(236, 72, 153, 0.1)' : bonusState === 'claimed' ? 'rgba(16, 185, 129, 0.12)' : 'var(--bg-subtle)',
             border: `1px ${bonusState === 'open' ? 'dashed rgba(236, 72, 153, 0.75)' : 'solid var(--border-color)'}`,
           }}
         >
-          <span style={{ fontSize: '0.64rem', fontWeight: 800, color: bonusState === 'open' ? '#F472B6' : 'var(--text-muted)' }}>보너스</span>
+          <span style={{ fontSize: '0.64rem', fontWeight: 800, color: bonusState === 'open' ? 'var(--accent-pink-text)' : 'var(--text-muted)' }}>보너스</span>
           <span aria-hidden="true" style={{ fontSize: '0.95rem', lineHeight: 1.1 }}>
-            {bonusState === 'claimed' ? <CheckCircle2 size={16} color="#10B981" /> : bonusState === 'open' ? <Gift size={16} color="#F472B6" /> : <Lock size={15} color="var(--text-muted)" />}
+            {bonusState === 'claimed' ? <CheckCircle2 size={16} color="#10B981" /> : bonusState === 'open' ? <Gift size={16} color="#DB2777" /> : <Lock size={15} color="var(--text-muted)" />}
           </span>
-          <span style={{ fontSize: '0.64rem', fontWeight: 800, color: bonusState === 'open' ? '#F472B6' : 'var(--text-muted)' }}>+{WEEKLY_BONUS_POINTS}P</span>
+          <span style={{ fontSize: '0.64rem', fontWeight: 800, color: bonusState === 'open' ? 'var(--accent-pink-text)' : 'var(--text-muted)' }}>+{WEEKLY_BONUS_POINTS}P</span>
         </div>
       </div>
 
@@ -100,9 +100,9 @@ export default function WeeklyAttendanceCard({ board, onClaimBonus, busy, demoMo
             padding: '9px 12px',
             fontSize: '0.82rem',
             fontWeight: 800,
-            background: busy ? 'rgba(255,255,255,0.05)' : 'linear-gradient(135deg, #EC4899, #8B5CF6)',
+            background: busy ? 'var(--bg-subtle)' : 'linear-gradient(135deg, #EC4899, #8B5CF6)',
             border: 'none',
-            color: '#FFFFFF',
+            color: busy ? 'var(--text-muted)' : '#FFFFFF',
             cursor: busy ? 'not-allowed' : 'pointer',
             opacity: busy ? 0.6 : 1,
           }}
@@ -120,7 +120,7 @@ export default function WeeklyAttendanceCard({ board, onClaimBonus, busy, demoMo
       </p>
 
       {demoMode && (
-        <p style={{ fontSize: '0.64rem', color: '#F59E0B', margin: 0 }}>
+        <p style={{ fontSize: '0.64rem', color: 'var(--accent-amber-text)', margin: 0 }}>
           ⚠️ 데모 모드: 웹에서는 시뮬레이션 광고이며 서버 검증 없이 이 기기에만 적립됩니다.
         </p>
       )}

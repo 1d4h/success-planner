@@ -8,7 +8,7 @@ export default function CheckInAdBonus({ status, onWatch, busy }) {
 
   if (status.slotClaimed) {
     return (
-      <p role="status" style={{ fontSize: '0.75rem', color: '#10B981', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700 }}>
+      <p role="status" style={{ fontSize: '0.75rem', color: 'var(--accent-green-text)', display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700 }}>
         <CheckCircle2 size={14} aria-hidden="true" /> 광고 보너스 +{CHECKIN_BONUS_POINTS}P 받음
       </p>
     );
@@ -27,9 +27,9 @@ export default function CheckInAdBonus({ status, onWatch, busy }) {
           padding: '9px 12px',
           fontSize: '0.8rem',
           fontWeight: 800,
-          background: disabled ? 'rgba(255,255,255,0.05)' : 'linear-gradient(135deg, #F59E0B, #EC4899)',
+          background: disabled ? 'var(--bg-subtle)' : 'linear-gradient(135deg, #F59E0B, #EC4899)',
           border: 'none',
-          color: '#FFFFFF',
+          color: disabled ? 'var(--text-muted)' : '#FFFFFF',
           cursor: disabled ? 'not-allowed' : 'pointer',
           opacity: disabled ? 0.6 : 1,
         }}

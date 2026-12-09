@@ -10,9 +10,9 @@ export default function StreakRescue({ status, onRestore, busy }) {
     <div
       role="region"
       aria-label="스트릭 부활"
-      style={{ width: '100%', padding: '10px 12px', borderRadius: 'var(--radius-md)', background: 'rgba(59, 130, 246, 0.12)', border: '1px solid rgba(59, 130, 246, 0.35)', display: 'flex', flexDirection: 'column', gap: '7px' }}
+      style={{ width: '100%', padding: '10px 12px', borderRadius: 'var(--radius-md)', background: 'rgba(59, 130, 246, 0.08)', border: '1px solid rgba(37, 99, 235, 0.28)', display: 'flex', flexDirection: 'column', gap: '7px' }}
     >
-      <p style={{ fontSize: '0.76rem', lineHeight: 1.45, color: '#93C5FD', fontWeight: 700 }}>
+      <p style={{ fontSize: '0.76rem', lineHeight: 1.45, color: 'var(--accent-blue-text)', fontWeight: 700 }}>
         😢 어제 체크인을 놓쳐 연속 기록이 끊겼어요. 복구하면 {status.streakIfRestored}일 연속으로 이어집니다.
       </p>
       <button
@@ -20,7 +20,7 @@ export default function StreakRescue({ status, onRestore, busy }) {
         className="glass-button"
         onClick={onRestore}
         disabled={disabled}
-        style={{ minHeight: '38px', padding: '7px 12px', fontSize: '0.76rem', fontWeight: 800, border: 'none', color: '#FFFFFF', background: disabled ? 'rgba(255,255,255,0.05)' : 'linear-gradient(135deg, #3B82F6, #8B5CF6)', cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.6 : 1 }}
+        style={{ minHeight: '38px', padding: '7px 12px', fontSize: '0.76rem', fontWeight: 800, border: 'none', color: disabled ? 'var(--text-muted)' : '#FFFFFF', background: disabled ? 'var(--bg-subtle)' : 'linear-gradient(135deg, #3B82F6, #8B5CF6)', cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.6 : 1 }}
       >
         <LifeBuoy size={14} aria-hidden="true" /> 광고 보고 스트릭 1회 복구하기
       </button>

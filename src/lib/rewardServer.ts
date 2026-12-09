@@ -126,6 +126,11 @@ export interface GrantRequestOptions {
   allowLocalDemo?: boolean;
   fetchImpl?: typeof fetch;
   kind: string;
+  /** SSV 콜백 도착을 기다리는 재조회 횟수(기본 4회 · 0.8초 간격) */
+  pollAttempts?: number;
+  pollDelayMs?: number;
+  /** 테스트용 sleep 주입 */
+  sleepImpl?: (ms: number) => Promise<void>;
 }
 
 const env = (): Record<string, string | undefined> => {
@@ -151,18 +156,37 @@ export async function requestRewardGrant(ad: RewardedAdResult, opts: GrantReques
   const allowLocalDemo = opts.allowLocalDemo ?? e.VITE_REWARD_LOCAL_DEMO !== 'false';
 
   if (serverUrl) {
-    try {
-      const res = await (opts.fetchImpl ?? fetch)(`${serverUrl.replace(/\/$/, '')}/rewards/verify`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ transactionId: ad.transactionId, kind: opts.kind, adUnitId: ad.adUnitId }),
-      });
-      if (!res.ok) return { ok: false, mode: 'server', reason: `HTTP_${res.status}` };
-      const body = (await res.json()) as { granted?: boolean; reason?: string };
-      return body.granted === true ? { ok: true, mode: 'server' } : { ok: false, mode: 'server', reason: body.reason ?? 'NOT_GRANTED' };
-    } catch {
-      return { ok: false, mode: 'server', reason: 'NETWORK_ERROR' };
+    const endpoint = `${serverUrl.replace(/\/$/, '')}/rewards/verify`;
+    const attempts = Math.max(1, opts.pollAttempts ?? 4);
+    const delay = opts.pollDelayMs ?? 800;
+    const sleep = opts.sleepImpl ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+    let last: RewardVerification = { ok: false, mode: 'server', reason: 'PENDING' };
+
+    for (let attempt = 0; attempt < attempts; attempt += 1) {
+      try {
+        const res = await (opts.fetchImpl ?? fetch)(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            transactionId: ad.transactionId,
+            kind: opts.kind,
+            userId: ad.userId,
+            adUnitId: ad.adUnitId,
+          }),
+        });
+        if (!res.ok) return { ok: false, mode: 'server', reason: `HTTP_${res.status}` };
+        const body = (await res.json()) as { granted?: boolean; reason?: string };
+        if (body.granted === true) return { ok: true, mode: 'server' };
+        last = { ok: false, mode: 'server', reason: body.reason ?? 'NOT_GRANTED' };
+      } catch {
+        return { ok: false, mode: 'server', reason: 'NETWORK_ERROR' };
+      }
+      // SSV 콜백이 아직 도착하지 않은 경우(PENDING)만 기다렸다 다시 묻는다.
+      // 그 밖의 사유(종류·사용자 불일치 등)는 재시도해도 결과가 같다.
+      if (last.reason !== 'PENDING') return last;
+      if (attempt < attempts - 1) await sleep(delay);
     }
+    return last;
   }
 
   if (allowLocalDemo && ad.isTesting) {

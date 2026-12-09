@@ -47,9 +47,9 @@ export default function DataResetPanel({ onReset }) {
           padding: '8px 14px',
           fontSize: '0.78rem',
           fontWeight: 800,
-          background: 'rgba(239, 68, 68, 0.12)',
-          border: '1px solid rgba(239, 68, 68, 0.45)',
-          color: '#F87171',
+          background: 'rgba(239, 68, 68, 0.08)',
+          border: '1px solid rgba(239, 68, 68, 0.35)',
+          color: 'var(--accent-red-text)',
           cursor: 'pointer',
         }}
       >
@@ -59,7 +59,7 @@ export default function DataResetPanel({ onReset }) {
       {open && (
         <div
           style={{
-            position: 'fixed', inset: 0, background: 'rgba(0, 0, 0, 0.75)', backdropFilter: 'blur(6px)',
+            position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(6px)',
             display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1200, padding: '20px',
           }}
           onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}
@@ -73,12 +73,12 @@ export default function DataResetPanel({ onReset }) {
             style={{ maxWidth: '420px', width: '100%', padding: '24px', display: 'flex', flexDirection: 'column', gap: '12px' }}
           >
             <h2 id="data-reset-dialog-title" style={{ fontSize: '1.05rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <AlertTriangle size={18} color="#F87171" aria-hidden="true" />
+              <AlertTriangle size={18} color="#DC2626" aria-hidden="true" />
               모든 기록을 초기화할까요?
             </h2>
             <p id="data-reset-dialog-desc" style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
               이 기기에 저장된 아래 기록이 모두 삭제되고, 앱을 처음 설치한 상태로 돌아갑니다.
-              <strong style={{ color: '#F87171' }}> 한 번 초기화하면 되돌릴 수 없습니다.</strong>
+              <strong style={{ color: 'var(--accent-red-text)' }}> 한 번 초기화하면 되돌릴 수 없습니다.</strong>
             </p>
             <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
               <li>· 미라클 모닝 인증·출석 기록과 연속 기록</li>

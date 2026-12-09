@@ -3,17 +3,30 @@
 :root {
   --font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
   
-  /* Modern Vibrant Dark Theme Palette */
-  --bg-main: #0B0E14;
-  --bg-card: rgba(22, 27, 38, 0.75);
-  --bg-card-hover: rgba(30, 38, 54, 0.85);
-  --bg-input: rgba(15, 20, 30, 0.6);
-  --border-color: rgba(255, 255, 255, 0.08);
-  --border-glow: rgba(99, 102, 241, 0.3);
+  /* Bright & Positive Light Theme Palette (2026-12-10)
+     — 어두운 다크 테마를 밝은 라이트 테마로 전환. 배경은 아주 옅은 하늘빛 회색,
+       카드는 흰색, 글자는 잉크색으로 두어 WCAG 대비를 확보한다. */
+  --bg-main: #F6F8FC;
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #FFFFFF;
+  --bg-input: #FFFFFF;
+  --bg-subtle: #F3F6FB;
+  --bg-subtle-2: #EAF0F8;
+  --border-color: #E3E9F2;
+  --border-strong: #CBD5E1;
+  --border-glow: rgba(99, 102, 241, 0.28);
   
-  --text-primary: #F3F4F6;
-  --text-secondary: #9CA3AF;
-  --text-muted: #6B7280;
+  --text-primary: #101828;
+  --text-secondary: #475467;
+  --text-muted: #667085;
+
+  /* 밝은 배경 위 글자용 진한 포인트 컬러 (아이콘·그라데이션은 아래 원색 유지) */
+  --accent-amber-text: #B45309;
+  --accent-pink-text: #BE185D;
+  --accent-green-text: #047857;
+  --accent-violet-text: #6D28D9;
+  --accent-blue-text: #1D4ED8;
+  --accent-red-text: #B42318;
   
   /* Gradients & Accent Colors */
   --accent-morning: #F59E0B;
@@ -29,14 +42,14 @@
   --grad-fire: linear-gradient(135deg, #FF416C 0%, #FF4B2B 100%);
   
   --accent-green: #10B981;
-  --accent-blue: #3B82F6;
+  --accent-blue: #2563EB;
   
   --radius-lg: 20px;
   --radius-md: 14px;
   --radius-sm: 10px;
   
-  --shadow-main: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
-  --shadow-glow: 0 0 25px rgba(99, 102, 241, 0.15);
+  --shadow-main: 0 10px 26px -20px rgba(16, 24, 40, 0.38);
+  --shadow-glow: 0 10px 26px -18px rgba(99, 102, 241, 0.45);
   --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -53,10 +66,11 @@ body {
   min-height: 100vh;
   overflow-x: hidden;
   background-image: 
-    radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.12) 0%, transparent 40%),
-    radial-gradient(circle at 85% 85%, rgba(245, 158, 11, 0.08) 0%, transparent 40%),
-    radial-gradient(circle at 50% 50%, rgba(236, 72, 153, 0.05) 0%, transparent 60%);
+    radial-gradient(circle at 10% -6%, rgba(255, 202, 128, 0.38) 0%, transparent 38%),
+    radial-gradient(circle at 92% 0%, rgba(196, 208, 255, 0.55) 0%, transparent 42%),
+    radial-gradient(circle at 50% 108%, rgba(250, 205, 232, 0.32) 0%, transparent 55%);
   background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
   word-break: keep-all;
 }
 
@@ -82,11 +96,9 @@ body {
   }
 }
 
-/* Glassmorphism Card Style */
+/* Card Style — 밝은 테마: 흰 카드 + 옅은 테두리 + 부드러운 그림자 */
 .glass-card {
   background: var(--bg-card);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-main);
@@ -94,7 +106,7 @@ body {
 }
 
 .glass-card:hover {
-  border-color: rgba(255, 255, 255, 0.15);
+  border-color: var(--border-strong);
 }
 
 .glass-input {
@@ -112,7 +124,7 @@ body {
 
 .glass-input:focus {
   border-color: #6366F1;
-  box-shadow: 0 0 12px rgba(99, 102, 241, 0.3);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.16);
 }
 
 .glass-button {
@@ -129,12 +141,12 @@ body {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  box-shadow: 0 4px 15px rgba(79, 70, 229, 0.3);
+  box-shadow: 0 6px 16px -8px rgba(79, 70, 229, 0.6);
 }
 
 .glass-button:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(79, 70, 229, 0.45);
+  box-shadow: 0 10px 22px -10px rgba(79, 70, 229, 0.65);
 }
 
 .glass-button:active {
@@ -187,14 +199,14 @@ body {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--bg-main);
+  background: var(--bg-subtle);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--border-strong);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.3);
+  background: #94A3B8;
 }
 
 /* ───────── 기능별 탭 네비게이션 ───────── */
@@ -203,7 +215,7 @@ body {
   z-index: 90;
   width: 100%;
   padding: 8px 12px;
-  background: rgba(11, 14, 20, 0.95);
+  background: #FFFFFF;
   border-bottom: 1px solid var(--border-color);
 }
 .app-tabbar-list {
@@ -218,9 +230,7 @@ body {
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
   gap: 4px;
-  background: rgba(17, 24, 39, 0.92);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--bg-subtle);
   padding: 4px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-color);
@@ -241,13 +251,13 @@ body {
   min-height: 44px; /* 터치 타깃 */
   font-family: inherit;
 }
-.app-tab:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.05); }
+.app-tab:hover { color: var(--text-primary); background: #FFFFFF; }
 .app-tab.is-active {
   background: linear-gradient(135deg, #6366F1, #EC4899);
   color: #FFFFFF;
 }
 .app-tab:focus-visible {
-  outline: 2px solid #FBBF24;
+  outline: 2px solid #4F46E5;
   outline-offset: 2px;
 }
 .app-tab-icon { font-size: 1.05rem; line-height: 1; }
@@ -258,7 +268,7 @@ body {
   gap: 4px;
   padding: 4px;
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--bg-subtle);
   border: 1px solid var(--border-color);
   align-self: flex-start;
 }
@@ -274,11 +284,11 @@ body {
   cursor: pointer;
   min-height: 36px;
 }
-.app-subtab[aria-pressed='true'] { background: rgba(99, 102, 241, 0.35); color: #FFFFFF; }
-.app-subtab:focus-visible { outline: 2px solid #FBBF24; outline-offset: 2px; }
+.app-subtab[aria-pressed='true'] { background: rgba(99, 102, 241, 0.14); color: #4338CA; box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.45); }
+.app-subtab:focus-visible { outline: 2px solid #4F46E5; outline-offset: 2px; }
 
 .app-tabpanel:focus { outline: none; }
-.app-tabpanel:focus-visible { outline: 2px dashed rgba(251, 191, 36, 0.6); outline-offset: 4px; }
+.app-tabpanel:focus-visible { outline: 2px dashed rgba(79, 70, 229, 0.6); outline-offset: 4px; }
 
 /* 모바일: 하단 고정 탭바 */
 @media (max-width: 768px) {
@@ -290,7 +300,10 @@ body {
     right: 0;
     border-bottom: none;
     padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-    background: rgba(11, 14, 20, 0.96);
+    /* 하단 고정 탭바는 불투명하게: 반투명이면 탭바 뒤로 지나가는 섹션 제목(「내 기록 관리」 등)이
+       비쳐 보여 글자가 잘린 것처럼 읽힌다. 라이트 테마에서도 흰색 불투명 배경을 유지한다. */
+    background: #FFFFFF;
+    box-shadow: 0 -6px 18px -14px rgba(16, 24, 40, 0.45);
     border-top: 1px solid var(--border-color);
   }
   .app-tabbar-list { background: transparent; border: none; padding: 0; backdrop-filter: none; }
@@ -359,13 +372,13 @@ body {
   transition: background 0.12s ease, border-color 0.12s ease, transform 0.12s ease;
 }
 .touch-star-slot:not(:disabled):hover {
-  background: rgba(245, 158, 11, 0.1) !important;
-  border-color: rgba(245, 158, 11, 0.6) !important;
+  background: rgba(245, 158, 11, 0.14) !important;
+  border-color: rgba(217, 119, 6, 0.6) !important;
 }
 .touch-star-slot:not(:disabled):active {
   transform: scale(0.96);
 }
 .touch-star-slot:focus-visible {
-  outline: 2px solid #FBBF24;
+  outline: 2px solid #4F46E5;
   outline-offset: 2px;
 }

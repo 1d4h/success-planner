@@ -32,7 +32,7 @@ export default function RewardStore({ userPoints, benefits, missions, t }) {
       <div className="glass-card" style={{
         padding: '16px 18px',
         background: 'linear-gradient(135deg, rgba(236, 72, 153, 0.15) 0%, rgba(139, 92, 246, 0.1) 100%)',
-        borderColor: 'rgba(236, 72, 153, 0.3)',
+        borderColor: 'rgba(219, 39, 119, 0.25)',
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
@@ -54,7 +54,7 @@ export default function RewardStore({ userPoints, benefits, missions, t }) {
             <Sparkles size={24} color="#FFFFFF" />
           </div>
           <div>
-            <h2 style={{ fontSize: '1.2rem', fontWeight: 800, whiteSpace: 'nowrap', background: 'linear-gradient(90deg, #F472B6, #A78BFA)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+            <h2 style={{ fontSize: '1.2rem', fontWeight: 800, whiteSpace: 'nowrap', background: 'linear-gradient(90deg, #BE185D, #6D28D9)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
               🎁 포인트 혜택
             </h2>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.75rem', marginTop: '2px' }}>
@@ -65,8 +65,8 @@ export default function RewardStore({ userPoints, benefits, missions, t }) {
 
         {/* 보유 포인트 */}
         <div style={{
-          background: 'rgba(236, 72, 153, 0.15)',
-          border: '1px solid rgba(236, 72, 153, 0.4)',
+          background: 'rgba(236, 72, 153, 0.08)',
+          border: '1px solid rgba(219, 39, 119, 0.22)',
           padding: '8px 14px',
           borderRadius: 'var(--radius-md)',
           display: 'flex',
@@ -74,10 +74,10 @@ export default function RewardStore({ userPoints, benefits, missions, t }) {
           gap: '8px',
           width: '100%'
         }}>
-          <Award size={20} color="#EC4899" />
+          <Award size={20} color="#DB2777" />
           <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
             <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{t.myPoints}</span>
-            <span style={{ fontSize: '1.1rem', fontWeight: 800, color: '#F472B6' }}>
+            <span style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--accent-pink-text)' }}>
               {userPoints.toLocaleString()} P
             </span>
           </div>
@@ -93,12 +93,12 @@ export default function RewardStore({ userPoints, benefits, missions, t }) {
         display: 'flex',
         flexDirection: 'column',
         gap: '8px',
-        borderColor: 'rgba(245, 158, 11, 0.35)',
-        background: 'rgba(245, 158, 11, 0.08)'
+        borderColor: 'rgba(217, 119, 6, 0.3)',
+        background: 'rgba(245, 158, 11, 0.07)'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <ShieldCheck size={18} color="#F59E0B" aria-hidden="true" />
-          <h3 style={{ fontSize: '0.95rem', fontWeight: 800, color: '#F59E0B' }}>포인트 사용 범위 안내</h3>
+          <ShieldCheck size={18} color="#D97706" aria-hidden="true" />
+          <h3 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--accent-amber-text)' }}>포인트 사용 범위 안내</h3>
         </div>
         <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
           포인트는 <strong>앱 안에서만 쓰는 비금전 리워드</strong>입니다.
@@ -146,7 +146,7 @@ export default function RewardStore({ userPoints, benefits, missions, t }) {
                   <div style={{
                     height: '64px',
                     borderRadius: '8px',
-                    background: item.imgBg || 'rgba(255,255,255,0.05)',
+                    background: item.imgBg || 'var(--bg-subtle)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -154,7 +154,7 @@ export default function RewardStore({ userPoints, benefits, missions, t }) {
                   }}>
                     <Icon size={26} color="#FFFFFF" aria-hidden="true" />
                   </div>
-                  <span style={{ fontSize: '0.68rem', color: '#EC4899', fontWeight: 700 }}>
+                  <span style={{ fontSize: '0.68rem', color: 'var(--accent-pink-text)', fontWeight: 700 }}>
                     {CATEGORY_LABELS[item.category] || '앱 내'} · 비금전
                   </span>
                   <h4 style={{ fontSize: '0.84rem', fontWeight: 700, margin: '2px 0 4px 0', lineHeight: '1.3' }}>
@@ -166,14 +166,14 @@ export default function RewardStore({ userPoints, benefits, missions, t }) {
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                  <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#FFD700' }}>
+                  <span style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--accent-amber-text)' }}>
                     {item.cost.toLocaleString()} P
                   </span>
                   <span style={{
                     fontSize: '0.7rem',
                     fontWeight: 700,
                     color: 'var(--text-muted)',
-                    background: 'rgba(255,255,255,0.06)',
+                    background: 'var(--bg-subtle)',
                     border: '1px solid var(--border-color)',
                     borderRadius: '999px',
                     padding: '3px 8px',

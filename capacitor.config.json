@@ -1,0 +1,11 @@
+{
+  "appId": "com.d4h.successplanner",
+  "appName": "성공플래너",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

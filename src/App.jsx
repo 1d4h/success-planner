@@ -19,7 +19,8 @@ import {
   claimWeeklyBonus,
   WEEKLY_DENY_MESSAGES,
 } from './lib/weeklyAttendance';
-import { showRewardedAd, isNativePlatform, getAdConfig } from './lib/admob';
+import { showRewardedAd, isNativePlatform, getAdConfig, initAdMob } from './lib/admob';
+import { getDeviceUserId } from './lib/deviceId';
 import { requestRewardGrant } from './lib/rewardServer';
 import { runRewardFlow, runAdGatedClaim } from './lib/rewardFlow';
 import StepMissionCard from './components/StepMissionCard';
@@ -110,6 +111,12 @@ export default function App() {
     const saved = localStorage.getItem('sp_goals_tree');
     return saved ? JSON.parse(saved) : INITIAL_GOALS_TREE;
   });
+
+  // AdMob SDK 초기화(네이티브 전용, 1회) — 첫 광고 요청이 느려지지 않게 앱 시작 시 준비한다.
+  useEffect(() => {
+    if (!isNativePlatform()) return;
+    initAdMob().catch(() => {});
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('sp_lang', lang);
@@ -411,7 +418,9 @@ export default function App() {
           webSimResolverRef.current = resolve;
           setAdModal({ id: Date.now(), phase: 'watching' });
         }),
+        // SSV: customData=보상 종류, userId=이 기기의 앱 식별자(서버 검증·중복 방지용)
         customData: kind,
+        userId: getDeviceUserId(),
       }),
       requestGrant: (ad) => requestRewardGrant(ad, { kind }),
       onVerifying: () => setAdModal(prev => ({ id: prev?.id ?? Date.now(), phase: 'verifying' })),
@@ -434,7 +443,7 @@ export default function App() {
     if (adModal) return;
     const result = await runAdGatedClaim({
       precheck,
-      showAd: () => showRewardedAd({ presentWebSimulation, customData: kind }),
+      showAd: () => showRewardedAd({ presentWebSimulation, customData: kind, userId: getDeviceUserId() }),
       requestGrant: (ad) => requestRewardGrant(ad, { kind }),
       claim,
       onVerifying: () => setAdModal(prev => ({ id: prev?.id ?? Date.now(), phase: 'verifying' })),
@@ -612,7 +621,7 @@ export default function App() {
       <div className="app-top" style={{ position: 'sticky', top: 0, zIndex: 100 }}>
       {/* Header Bar */}
       <header className="app-header" style={{
-        background: 'rgba(11, 14, 20, 0.95)',
+        background: 'rgba(255, 255, 255, 0.94)',
         backdropFilter: 'blur(12px)',
         borderBottom: '1px solid var(--border-color)',
         padding: '10px 14px'
@@ -632,11 +641,11 @@ export default function App() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                boxShadow: '0 4px 12px rgba(99, 102, 241, 0.4)'
+                boxShadow: '0 4px 12px rgba(99, 102, 241, 0.35)'
               }}>
                 <Sparkles size={18} color="#FFFFFF" />
               </div>
-              <h1 className="app-title" style={{ fontSize: '1.15rem', fontWeight: 800, background: 'linear-gradient(90deg, #FFFFFF, #9CA3AF)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', letterSpacing: '-0.5px' }}>
+              <h1 className="app-title" style={{ fontSize: '1.15rem', fontWeight: 800, background: 'linear-gradient(90deg, #1E293B, #6366F1)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', letterSpacing: '-0.5px' }}>
                 {t.appTitle}
               </h1>
               {phase2 && (
@@ -645,8 +654,8 @@ export default function App() {
                   fontWeight: 800,
                   padding: '2px 6px',
                   borderRadius: '6px',
-                  background: user.plan === 'master' ? 'linear-gradient(135deg, #8B5CF6, #EC4899)' : user.plan === 'pro' ? '#3B82F6' : 'rgba(255,255,255,0.1)',
-                  color: '#FFF'
+                  background: user.plan === 'master' ? 'linear-gradient(135deg, #8B5CF6, #EC4899)' : user.plan === 'pro' ? '#2563EB' : '#EEF2FF',
+                  color: user.plan === 'master' || user.plan === 'pro' ? '#FFF' : '#4338CA'
                 }}>
                   {user.plan.toUpperCase()}
                 </span>
@@ -663,11 +672,11 @@ export default function App() {
                 title={pushEnabled ? t.pushNoticeActive : t.pushNoticeEnable}
                 aria-label={pushEnabled ? t.pushNoticeActive : t.pushNoticeEnable}
                 style={{
-                  background: pushEnabled ? 'rgba(16, 185, 129, 0.15)' : 'rgba(255,255,255,0.06)',
+                  background: pushEnabled ? 'rgba(16, 185, 129, 0.12)' : 'var(--bg-subtle)',
                   border: pushEnabled ? '1px solid #10B981' : '1px solid var(--border-color)',
                   borderRadius: '10px',
                   padding: '4px 8px',
-                  color: pushEnabled ? '#10B981' : 'var(--text-muted)',
+                  color: pushEnabled ? '#047857' : 'var(--text-muted)',
                   cursor: 'pointer',
                   fontSize: '0.72rem',
                   display: 'flex',
@@ -686,7 +695,7 @@ export default function App() {
                   value={lang}
                   onChange={(e) => setLang(e.target.value)}
                   style={{
-                    background: 'rgba(255,255,255,0.06)',
+                    background: 'var(--bg-subtle)',
                     border: '1px solid var(--border-color)',
                     borderRadius: '10px',
                     color: 'var(--text-primary)',
@@ -696,9 +705,9 @@ export default function App() {
                     cursor: 'pointer'
                   }}
                 >
-                  <option value="ko" style={{ background: '#111' }}>🇰🇷 한국어</option>
-                  <option value="en" style={{ background: '#111' }}>🇺🇸 English</option>
-                  <option value="ja" style={{ background: '#111' }}>🇯🇵 日本語</option>
+                  <option value="ko" style={{ background: '#FFFFFF' }}>🇰🇷 한국어</option>
+                  <option value="en" style={{ background: '#FFFFFF' }}>🇺🇸 English</option>
+                  <option value="ja" style={{ background: '#FFFFFF' }}>🇯🇵 日本語</option>
                 </select>
               </div>
 
@@ -713,8 +722,8 @@ export default function App() {
                     display: 'flex',
                     alignItems: 'center',
                     gap: '4px',
-                    background: 'rgba(236, 72, 153, 0.15)',
-                    border: '1px solid rgba(236, 72, 153, 0.3)',
+                    background: 'rgba(236, 72, 153, 0.09)',
+                    border: '1px solid rgba(236, 72, 153, 0.28)',
                     padding: '3px 10px',
                     borderRadius: '14px',
                     cursor: 'pointer',
@@ -722,8 +731,8 @@ export default function App() {
                     font: 'inherit'
                   }}
                 >
-                  <Award size={14} color="#EC4899" />
-                  <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#F472B6' }}>
+                  <Award size={14} color="#DB2777" />
+                  <span style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--accent-pink-text)' }}>
                     {user.points.toLocaleString()} P
                   </span>
                 </button>
@@ -735,14 +744,14 @@ export default function App() {
                     display: 'flex',
                     alignItems: 'center',
                     gap: '4px',
-                    background: 'rgba(236, 72, 153, 0.12)',
-                    border: '1px solid rgba(236, 72, 153, 0.25)',
+                    background: 'rgba(236, 72, 153, 0.08)',
+                    border: '1px solid rgba(236, 72, 153, 0.24)',
                     padding: '3px 10px',
                     borderRadius: '14px',
                   }}
                 >
-                  <Award size={14} color="#EC4899" aria-hidden="true" />
-                  <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#F472B6' }}>
+                  <Award size={14} color="#DB2777" aria-hidden="true" />
+                  <span style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--accent-pink-text)' }}>
                     {user.points.toLocaleString()} P
                   </span>
                 </span>
@@ -794,7 +803,7 @@ export default function App() {
             borderRadius: 'var(--radius-md)', fontSize: '0.8rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px',
             background: paymentNotice.tone === 'success' ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.12)',
             border: `1px solid ${paymentNotice.tone === 'success' ? 'rgba(16, 185, 129, 0.4)' : 'rgba(245, 158, 11, 0.4)'}`,
-            color: paymentNotice.tone === 'success' ? '#10B981' : '#FBBF24'
+            color: paymentNotice.tone === 'success' ? 'var(--accent-green-text)' : 'var(--accent-amber-text)'
           }}
         >
           <span>{paymentNotice.tone === 'success' ? '✅' : '⚠️'} {paymentNotice.message}</span>
@@ -971,7 +980,7 @@ export default function App() {
         }}
       >
         {toast && (
-          <div style={{ background: 'rgba(17, 24, 39, 0.95)', border: '1px solid rgba(16, 185, 129, 0.5)', color: '#E5E7EB', padding: '10px 16px', borderRadius: '12px', fontSize: '0.82rem', fontWeight: 600, boxShadow: '0 8px 24px rgba(0,0,0,0.4)' }}>
+          <div style={{ background: '#FFFFFF', border: '1px solid rgba(16, 185, 129, 0.45)', color: 'var(--text-primary)', padding: '10px 16px', borderRadius: '12px', fontSize: '0.82rem', fontWeight: 600, boxShadow: '0 10px 26px -12px rgba(16, 24, 40, 0.35)' }}>
             {toast}
           </div>
         )}

@@ -139,8 +139,9 @@ describe('1차 출시 탭 구성 (실제 동작하는 핵심 기능만)', () => 
       expect(body).not.toContain(gone);
     }
     await act(async () => tab('목표·기록').click());
-    expect(container.textContent).not.toContain('광고');
-    expect(container.textContent).not.toContain('멤버십');
+    // 푸터에는 정책 링크(광고·포인트 정책)가 있으므로, 탭 내용(패널)만 본다.
+    expect(panel().textContent).not.toContain('광고');
+    expect(panel().textContent).not.toContain('멤버십');
   });
 
   it('헤더 포인트 배지는 리워드 탭이 없으므로 이동 버튼이 아니라 보유 포인트 표시다', async () => {
@@ -539,7 +540,9 @@ describe('출석체크는 루틴 탭 한 곳에만 (목표·기록 탭 중복 �
 
       // 목표·기록 탭에는 같은 날 또 적립할 수단이 없고, 기록만 이어진다
       await act(async () => tab('목표·기록').click());
-      expect(text()).toContain('1 일 연속 목표 달성 중!');
+      expect(text()).toContain('1일 연속 목표 달성 중!');
+      // 숫자와 단위는 붙여 쓴다(「1 일 연속」처럼 띄우지 않는다)
+      expect(text()).not.toContain('1 일');
       const todayCell = panel().querySelector('button[aria-current="date"]');
       expect(todayCell.getAttribute('aria-label')).toContain('달성');
       await act(async () => findButton('체크인')?.click());
