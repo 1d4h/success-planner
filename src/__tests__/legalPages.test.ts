@@ -1,0 +1,67 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, resolve } from 'node:path';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const read = (p: string) => readFileSync(resolve(root, p), 'utf8');
+
+/**
+ * 정책·법무 페이지 묶음 점검.
+ *
+ * 스토어 등록에는 개인정보 처리방침 URL이 필수이고, 앱 안의 푸터는 이용약관·광고 정책을 링크한다.
+ * 페이지 하나가 빠지거나 링크가 alert() 로 끝나면 스토어 심사·정책 고지에서 바로 문제가 되므로,
+ *  - 네 페이지가 모두 public/ 에 있는지
+ *  - 서로를 실제 링크로 가리키는지
+ *  - 포인트의 비금전 리워드 원칙(현금·기프티콘 교환 없음)이 약관에도 적혀 있는지
+ * 를 테스트로 고정한다.
+ */
+describe('정책·법무 페이지', () => {
+  const pages = ['public/privacy.html', 'public/terms.html', 'public/account-deletion.html', 'public/reward-policy.html'];
+
+  it('네 페이지가 모두 존재하고 제목·시행일을 갖는다', () => {
+    for (const p of pages) {
+      const html = read(p);
+      expect(html).toMatch(/<h1>/);
+      expect(html).toMatch(/시행일/);
+      expect(html).toMatch(/성공플래너/);
+    }
+  });
+
+  it('서비스 이용약관이 포인트의 비금전 리워드 원칙을 담는다', () => {
+    const terms = read('public/terms.html');
+    expect(terms).toContain('현금, 상품권, 기프트카드, 기프티콘');
+    expect(terms).toContain('금전적 가치가 없습니다');
+    expect(terms).toContain('끝까지 시청하고 검증을 통과했을 때만');
+    expect(terms).toContain('/reward-policy.html');
+    expect(terms).toContain('/privacy.html');
+    expect(terms).toContain('/account-deletion.html');
+  });
+
+  it('개인정보·삭제·광고 정책 페이지가 약관과 서로를 링크한다', () => {
+    for (const p of ['public/privacy.html', 'public/account-deletion.html', 'public/reward-policy.html']) {
+      expect(read(p), p).toContain('href="/terms.html"');
+    }
+    for (const p of ['public/privacy.html', 'public/account-deletion.html', 'public/terms.html']) {
+      expect(read(p), p).toContain('href="/reward-policy.html"');
+    }
+    expect(read('public/privacy.html')).toContain('href="/account-deletion.html"');
+    expect(read('public/account-deletion.html')).toContain('href="/privacy.html"');
+  });
+
+  it('앱 푸터가 이용약관·광고 정책을 실제 링크로 건다(alert 대체)', () => {
+    const footer = read('src/components/FooterMeta.jsx');
+    expect(footer).toContain('href="/terms.html"');
+    expect(footer).toContain('href="/reward-policy.html"');
+    expect(footer).not.toMatch(/이용약관[\s\S]{0,200}alert\(/);
+  });
+
+  it('짧은 주소(/terms, /reward-policy)도 .html 로 연결된다', () => {
+    const vercel = JSON.parse(read('vercel.json')) as { rewrites: { source: string; destination: string }[] };
+    const map = new Map(vercel.rewrites.map((r) => [r.source, r.destination]));
+    expect(map.get('/terms')).toBe('/terms.html');
+    expect(map.get('/reward-policy')).toBe('/reward-policy.html');
+    expect(map.get('/privacy')).toBe('/privacy.html');
+    expect(map.get('/delete-account')).toBe('/account-deletion.html');
+  });
+});

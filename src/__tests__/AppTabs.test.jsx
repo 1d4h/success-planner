@@ -139,8 +139,9 @@ describe('1차 출시 탭 구성 (실제 동작하는 핵심 기능만)', () => 
       expect(body).not.toContain(gone);
     }
     await act(async () => tab('목표·기록').click());
-    expect(container.textContent).not.toContain('광고');
-    expect(container.textContent).not.toContain('멤버십');
+    // 푸터에는 정책 링크(광고·포인트 정책)가 있으므로, 탭 내용(패널)만 본다.
+    expect(panel().textContent).not.toContain('광고');
+    expect(panel().textContent).not.toContain('멤버십');
   });
 
   it('헤더 포인트 배지는 리워드 탭이 없으므로 이동 버튼이 아니라 보유 포인트 표시다', async () => {

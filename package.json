@@ -8,7 +8,9 @@
     "build": "node scripts/copy-file.mjs index.source.html index.html && vite build && node scripts/copy-file.mjs dist/index.html index.html app.html",
     "lint": "oxlint",
     "test": "vitest run",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "cap:sync": "npm run build && cap sync android",
+    "cap:add:android": "cap add android"
   },
   "dependencies": {
     "@tosspayments/payment-sdk": "^1.9.3",
@@ -18,6 +20,9 @@
     "react-dom": "^19.2.7"
   },
   "devDependencies": {
+    "@capacitor/android": "^8.5.0",
+    "@capacitor/cli": "^8.5.0",
+    "@capacitor/core": "^8.5.0",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.3",
