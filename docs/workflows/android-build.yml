@@ -38,7 +38,7 @@ on:
         description: 'versionCode (정수, 비우면 실행 번호 사용)'
         default: ''
       admob_app_id:
-        description: 'AdMob Android App ID (비우면 Google 테스트 ID)'
+        description: 'AdMob Android App ID (비우면 app/build.gradle 의 기본값=실제 앱 ID)'
         default: ''
 
 permissions:
