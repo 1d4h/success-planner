@@ -13,6 +13,7 @@
  * 단위 테스트(api/__tests__/*.test.js)가 같은 코드를 쓴다.
  */
 import { createPublicKey, verify as cryptoVerify } from 'node:crypto';
+import { FALLBACK_VERIFIER_KEYS } from './verifier-keys-fallback.js';
 
 export const VERIFIER_KEYS_URL = 'https://www.gstatic.com/admob/reward/verifier-keys.json';
 
@@ -101,6 +102,10 @@ export function createVerifierKeyCache(options = {}) {
     ttlMs = 12 * 60 * 60 * 1000,
     timeoutMs = 5000,
     now = () => Date.now(),
+    // 원본 조회가 한 번도 성공하지 못한 환경(프록시·egress 제한)에서도 검증이 가능하도록
+    // 마지막 수단으로 쓰는 오프라인 사본. 운영에서는 원본이 항상 우선이다.
+    fallback = FALLBACK_VERIFIER_KEYS,
+    onError = (err) => console.warn('[ssv] verifier-keys fetch failed:', err?.message ?? err),
   } = options;
 
   let cached = null; // { keys, fetchedAt }
@@ -121,6 +126,13 @@ export function createVerifierKeyCache(options = {}) {
     }
   }
 
+  let fallbackParsed = null;
+  const fallbackKeys = () => {
+    if (!fallback?.length) return [];
+    if (!fallbackParsed) fallbackParsed = parseVerifierKeys({ keys: fallback });
+    return fallbackParsed;
+  };
+
   return {
     async get() {
       if (cached && now() - cached.fetchedAt < ttlMs) return cached.keys;
@@ -131,9 +143,15 @@ export function createVerifierKeyCache(options = {}) {
       }
       try {
         return await inflight;
-      } catch {
-        return cached?.keys ?? [];
+      } catch (err) {
+        onError(err);
+        // 1순위: 마지막 성공 목록 → 2순위: 오프라인 사본 → 3순위: 없음(fail-closed)
+        return cached?.keys ?? fallbackKeys();
       }
+    },
+    /** 사본 사용 여부(헬스체크·로그용) */
+    usingFallback() {
+      return !cached && fallbackKeys().length > 0;
     },
     /** 테스트용: 캐시 비우기 */
     clear() {

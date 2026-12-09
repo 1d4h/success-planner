@@ -56,6 +56,9 @@ export default async function handler(req, res) {
   }
 
   if (result.ok) {
+    if (typeof keyCache.usingFallback === 'function' && keyCache.usingFallback()) {
+      console.warn(JSON.stringify({ evt: 'ssv_keys_fallback', note: 'Google 공개키 원본 조회 실패 — 오프라인 사본으로 검증' }));
+    }
     console.log(
       JSON.stringify({
         evt: 'ssv_ok',

@@ -137,8 +137,19 @@ describe('createVerifierKeyCache', () => {
     expect(calls).toBe(2);
   });
 
-  it('한 번도 성공하지 못하면 빈 배열(검증 불가 → fail-closed)', async () => {
-    const cache = createVerifierKeyCache({ fetchImpl: async () => { throw new Error('offline'); } });
+  it('한 번도 성공하지 못하면 오프라인 사본 키로 검증을 이어간다', async () => {
+    const cache = createVerifierKeyCache({ fetchImpl: async () => { throw new Error('offline'); }, onError: () => {} });
+    const keys = await cache.get();
+    expect(keys.length).toBeGreaterThan(0);
+    expect(cache.usingFallback()).toBe(true);
+  });
+
+  it('사본도 없으면 빈 배열(검증 불가 → fail-closed)', async () => {
+    const cache = createVerifierKeyCache({
+      fetchImpl: async () => { throw new Error('offline'); },
+      fallback: [],
+      onError: () => {},
+    });
     expect(await cache.get()).toEqual([]);
   });
 });
