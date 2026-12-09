@@ -26,7 +26,10 @@ function send(res, status, body) {
   res.setHeader('content-type', 'text/plain; charset=utf-8');
   res.setHeader('cache-control', 'no-store');
   // 운영 진단용: Google 공개키 원본을 읽었는지(live) 비상 사본을 썼는지(fallback)
-  res.setHeader('x-ssv-keys', typeof keyCache.usingFallback === 'function' && keyCache.usingFallback() ? 'fallback' : 'live');
+  const usingFallback = typeof keyCache.usingFallback === 'function' && keyCache.usingFallback();
+  res.setHeader('x-ssv-keys', usingFallback ? 'fallback' : 'live');
+  const keyErr = typeof keyCache.lastError === 'function' ? keyCache.lastError() : null;
+  if (usingFallback && keyErr) res.setHeader('x-ssv-keys-error', keyErr);
   res.end(body);
 }
 

@@ -109,6 +109,7 @@ export function createVerifierKeyCache(options = {}) {
   } = options;
 
   let cached = null; // { keys, fetchedAt }
+  let lastError = null;
   let inflight = null;
 
   async function refresh() {
@@ -144,10 +145,15 @@ export function createVerifierKeyCache(options = {}) {
       try {
         return await inflight;
       } catch (err) {
+        lastError = String(err?.message ?? err).slice(0, 120);
         onError(err);
         // 1순위: 마지막 성공 목록 → 2순위: 오프라인 사본 → 3순위: 없음(fail-closed)
         return cached?.keys ?? fallbackKeys();
       }
+    },
+    /** 마지막 원본 조회 실패 사유(진단용, 비밀 아님) */
+    lastError() {
+      return lastError;
     },
     /** 사본 사용 여부(헬스체크·로그용) */
     usingFallback() {
