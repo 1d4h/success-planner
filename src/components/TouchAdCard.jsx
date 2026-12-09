@@ -1,5 +1,5 @@
 import React from 'react';
-import { Star, Tv, Clock, ShieldCheck } from 'lucide-react';
+import { Star, Tv, Clock } from 'lucide-react';
 import { MISSION_REWARD_MAX, MISSION_REWARD_MIN, DENY_MESSAGES, formatCooldown } from '../lib/adMissions';
 
 /**
@@ -12,6 +12,7 @@ import { MISSION_REWARD_MAX, MISSION_REWARD_MIN, DENY_MESSAGES, formatCooldown }
  *    (Google AdMob: 광고 클릭 유도·보상 금지 / 쿠팡 파트너스: 광고 시청·클릭 보상 제공 매체 등록 불가)
  *  - 포인트는 보상형 광고 시청 완료 + 서버 검증을 통과했을 때만 지급한다.
  *  - 게재 전에 보상 범위(1~50P, 회당 최대 +50P)를 명확히 고지한다(AdMob 사전 고지 의무).
+ *  세부 확률·정책 문구는 화면에 늘어놓지 않고 `/reward-policy.html` 로 모은다(다른 앱테크처럼 간결하게).
  */
 export default function TouchAdCard({ status, onTouch, busy, demoMode }) {
   const disabled = !status.canWatch || busy;
@@ -38,11 +39,6 @@ export default function TouchAdCard({ status, onTouch, busy, demoMode }) {
           <span style={{ fontSize: '0.61rem', fontWeight: 700, color: 'var(--text-muted)' }}>({MISSION_REWARD_MIN}~{MISSION_REWARD_MAX}P 랜덤)</span>
         </span>
       </div>
-
-      <p style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.45 }}>
-        별을 터치하면 오늘의 추천 카드가 열려요. 카드에서 <strong style={{ color: 'var(--text-primary)' }}>보상형 광고를 끝까지 보면</strong>{' '}
-        <strong style={{ color: 'var(--accent-pink-text)' }}>{MISSION_REWARD_MIN}~{MISSION_REWARD_MAX}P</strong>가 랜덤 적립됩니다.
-      </p>
 
       <div
         role="group"
@@ -120,11 +116,6 @@ export default function TouchAdCard({ status, onTouch, busy, demoMode }) {
       </button>
 
       {status.reason && <p style={{ fontSize: '0.7rem', color: 'var(--text-muted)', margin: 0 }}>{DENY_MESSAGES[status.reason]}</p>}
-
-      <p style={{ fontSize: '0.66rem', color: 'var(--text-muted)', margin: 0, display: 'flex', alignItems: 'flex-start', gap: '5px', lineHeight: 1.4 }}>
-        <ShieldCheck size={12} color="#059669" aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
-        추천 카드·랜딩 클릭은 포인트와 무관합니다. 포인트는 보상형 광고 시청 완료 시에만 지급됩니다.
-      </p>
 
       {demoMode && (
         <p style={{ fontSize: '0.66rem', color: 'var(--accent-amber-text)', margin: 0 }}>

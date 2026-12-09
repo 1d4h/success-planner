@@ -41,7 +41,7 @@ describe('2차 오픈 플래그 빌드', () => {
     root = createRoot(container);
     await act(async () => { root.render(<App />); });
 
-    expect(tabs().map((t) => t.textContent)).toEqual(['☀️루틴', '👟만보기', '🎯목표·기록', '🎁리워드', '💎멤버십']);
+    expect(tabs().map((t) => t.textContent)).toEqual(['☀️루틴', '👟만보기', '🎯목표·달력', '🎁리워드', '💎멤버십']);
 
     // 루틴: 「데일리 초간단 미션」 카드는 삭제됐고, 광고 보고 포인트 적립은 리워드 탭에 있다
     expect(panel().textContent).not.toContain('데일리 초간단 미션');

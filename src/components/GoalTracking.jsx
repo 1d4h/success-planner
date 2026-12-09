@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { Flame, Target, ChevronDown, ChevronRight, ChevronLeft, CheckSquare, Square, Plus, Calendar, Save, FileText, Check, Trash2 } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { Flame, Target, ChevronDown, ChevronRight, ChevronLeft, CheckSquare, Square, Plus, Calendar, Trash2, CircleDot } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import {
   toLocalDateKey,
@@ -44,10 +44,86 @@ const rowToggleStyle = {
   minWidth: 0,
 };
 
+// 단계 뱃지 — YEAR / MONTH / DAY 를 같은 모양, 단계별 색으로 보여 준다.
+const LEVEL_STYLE = {
+  YEAR: { background: 'linear-gradient(135deg, #6366F1, #8B5CF6)', color: '#FFFFFF', border: '1px solid transparent' },
+  MONTH: { background: 'rgba(245, 158, 11, 0.18)', color: 'var(--accent-amber-text)', border: '1px solid rgba(245, 158, 11, 0.35)' },
+  DAY: { background: 'rgba(16, 185, 129, 0.16)', color: 'var(--accent-green-text)', border: '1px solid rgba(16, 185, 129, 0.32)' },
+};
+
+const LevelBadge = ({ level }) => (
+  <span
+    style={{
+      ...LEVEL_STYLE[level],
+      padding: '1px 5px',
+      borderRadius: '5px',
+      fontSize: '0.63rem',
+      fontWeight: 800,
+      letterSpacing: '0.02em',
+      whiteSpace: 'nowrap',
+      flexShrink: 0,
+    }}
+  >
+    {level}
+  </span>
+);
+
+// 하위 단계 묶음 — 왼쪽 세로 연결선으로 상위 목표와 이어져 있음을 보여 준다.
+const Branch = ({ color, children }) => (
+  <div
+    style={{
+      marginLeft: '12px',
+      paddingLeft: '14px',
+      borderLeft: `2px solid ${color}`,
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '8px',
+      marginTop: '8px',
+    }}
+  >
+    {children}
+  </div>
+);
+
+// 목표가 없을 때도 년 → 월 → 일 구조가 어떻게 이어지는지 한눈에 보여 주는 예시 트리.
+const EmptyTreeExample = () => {
+  const rows = [
+    { level: 'YEAR', text: '2027년, 매일 아침 7시에 일어나기', tint: 'rgba(99, 102, 241, 0.08)' },
+    { level: 'MONTH', text: '1월, 아침 루틴 30분 만들기', tint: 'rgba(245, 158, 11, 0.08)' },
+    { level: 'DAY', text: '일어나서 물 한 잔 · 스트레칭 10분', tint: 'rgba(16, 185, 129, 0.08)' },
+  ];
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+      {rows.map((row, i) => (
+        <div key={row.level} style={{ marginLeft: i === 0 ? 0 : `${i * 16}px` }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '8px 10px',
+              borderRadius: 'var(--radius-sm)',
+              background: row.tint,
+              border: '1px dashed var(--border-color)',
+            }}
+          >
+            <LevelBadge level={row.level} />
+            <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{row.text}</span>
+          </div>
+        </div>
+      ))}
+      <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', margin: '4px 0 0' }}>
+        이렇게 이어져요. 위에 연간 목표를 적으면 그 아래에 월간 → 일일 실행을 붙일 수 있어요.
+      </p>
+    </div>
+  );
+};
+
 export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInHistory = [], todayKey, t }) {
   const today = todayKey || toLocalDateKey();
-  const [expandedYears, setExpandedYears] = useState({ y1: true, y2: true });
-  const [expandedMonths, setExpandedMonths] = useState({ m1: true, m3: true });
+  // 접힘 상태만 기억한다 — 저장된 목표든 새로 만든 목표든 기본은 펼침이라 구조가 한눈에 보인다.
+  const [collapsedYears, setCollapsedYears] = useState({});
+  const [collapsedMonths, setCollapsedMonths] = useState({});
 
   const [newYearGoal, setNewYearGoal] = useState('');
   const [newMonthGoal, setNewMonthGoal] = useState({});
@@ -56,12 +132,6 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
   // 진행률은 저장된 값이 아니라 하위 실행 항목으로부터 계산한다.
   const tree = useMemo(() => recalcTree(goalsTree), [goalsTree]);
 
-  // Daily Records State (Habit Tracker Calendar Note Storage) — 키: 'YYYY-MM-DD'
-  const [dailyRecords, setDailyRecords] = useState(() => {
-    const saved = localStorage.getItem('sp_daily_records');
-    return saved ? JSON.parse(saved) : {};
-  });
-
   // 달력에 표시 중인 연/월
   const [view, setView] = useState(() => {
     const d = parseDateKey(today);
@@ -69,23 +139,13 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
   });
 
   const [selectedKey, setSelectedKey] = useState(today);
-  const [recordInput, setRecordInput] = useState(() => dailyRecords[today]?.note || '');
-  const [savedNotice, setSavedNotice] = useState(false);
-
-  useEffect(() => {
-    localStorage.setItem('sp_daily_records', JSON.stringify(dailyRecords));
-  }, [dailyRecords]);
 
   const historySet = useMemo(() => new Set(checkInHistory), [checkInHistory]);
   const { leadingBlanks, days: monthDays } = getMonthGrid(view.year, view.monthIndex);
   const monthStats = getMonthStats(checkInHistory, view.year, view.monthIndex, today);
   const longestStreak = computeLongestStreak(checkInHistory);
 
-  const handleSelectDay = (key) => {
-    setSelectedKey(key);
-    setRecordInput(dailyRecords[key]?.note || '');
-    setSavedNotice(false);
-  };
+  const handleSelectDay = (key) => setSelectedKey(key);
 
   const handleShiftMonth = (delta) => {
     setView((prev) => shiftMonth(prev.year, prev.monthIndex, delta));
@@ -94,35 +154,11 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
   const handleGoToday = () => {
     const d = parseDateKey(today);
     setView({ year: d.getFullYear(), monthIndex: d.getMonth() });
-    handleSelectDay(today);
+    setSelectedKey(today);
   };
 
-  const handleSaveRecord = () => {
-    if (!selectedKey) return;
-    const existing = dailyRecords[selectedKey] || {};
-    setDailyRecords({
-      ...dailyRecords,
-      [selectedKey]: {
-        ...existing,
-        note: recordInput.trim(),
-        updatedAt: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }),
-      },
-    });
-    setSavedNotice(true);
-    confetti({ particleCount: 35, spread: 55, origin: { y: 0.6 } });
-    setTimeout(() => setSavedNotice(false), 2500);
-  };
-
-  const handleDeleteRecord = () => {
-    if (!selectedKey) return;
-    const updated = { ...dailyRecords };
-    delete updated[selectedKey];
-    setDailyRecords(updated);
-    setRecordInput('');
-  };
-
-  const toggleYear = (id) => setExpandedYears((prev) => ({ ...prev, [id]: !prev[id] }));
-  const toggleMonth = (id) => setExpandedMonths((prev) => ({ ...prev, [id]: !prev[id] }));
+  const toggleYear = (id) => setCollapsedYears((prev) => ({ ...prev, [id]: !prev[id] }));
+  const toggleMonth = (id) => setCollapsedMonths((prev) => ({ ...prev, [id]: !prev[id] }));
 
   const handleToggleTask = (yearId, monthId, day) => {
     if (!day.completed) confetti({ particleCount: 30, spread: 50, origin: { y: 0.6 } });
@@ -134,7 +170,6 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
     if (!newYearGoal.trim()) return;
     const id = `y_${Date.now()}`;
     setGoalsTree(addYear(tree, newYearGoal, id));
-    setExpandedYears((prev) => ({ ...prev, [id]: true }));
     setNewYearGoal('');
   };
 
@@ -144,7 +179,6 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
     if (!text.trim()) return;
     const id = `m_${Date.now()}`;
     setGoalsTree(addMonth(tree, yearId, text, id));
-    setExpandedMonths((prev) => ({ ...prev, [id]: true }));
     setNewMonthGoal({ ...newMonthGoal, [yearId]: '' });
   };
 
@@ -170,8 +204,17 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
     setGoalsTree(removeTask(tree, yearId, monthId, day.id));
   };
 
-  const selectedRecord = dailyRecords[selectedKey];
   const selectedLabel = formatKoreanDate(selectedKey);
+  const selectedDone = historySet.has(selectedKey);
+  const selectedFuture = selectedKey > today;
+  const selectedStatus = selectedDone ? '달성' : selectedFuture ? '예정' : '미달성';
+  const selectedMessage = selectedDone
+    ? '이 날은 출석체크로 달성 기록이 남아 있어요.'
+    : selectedFuture
+      ? '아직 오지 않은 날이에요.'
+      : selectedKey === today
+        ? '오늘 출석체크는 ☀️ 루틴 탭에서 할 수 있어요.'
+        : '이 날은 출석 기록이 없어요.';
 
   return (
     <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -217,15 +260,216 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
         </p>
       </section>
 
-      {/* Monthly Habit Success Calendar Grid */}
+      {/* Goal Tree — 년 → 월 → 일. 탭을 열면 전체 단계가 펼쳐진 채로 보인다. */}
+      <section className="glass-card" aria-labelledby="goal-tree-title" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <Target size={20} color="#6366F1" aria-hidden="true" />
+          <div>
+            <h3 id="goal-tree-title" style={{ fontSize: '1.05rem', fontWeight: 800 }}>{t.goalTreeTitle}</h3>
+            <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+              연간 목표 → 월간 목표 → 일일 실행으로 이어집니다. 체크한 만큼 진행률이 자동으로 계산돼요.
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleAddYear} style={{ display: 'flex', gap: '6px', width: '100%' }}>
+          <input
+            type="text"
+            className="glass-input"
+            value={newYearGoal}
+            onChange={(e) => setNewYearGoal(e.target.value)}
+            placeholder={t.yearPlaceholder}
+            aria-label="새 연간 목표"
+            style={{ flex: 1, fontSize: '0.8rem', padding: '6px 10px', minWidth: 0 }}
+          />
+          <button type="submit" className="glass-button" style={{ padding: '6px 10px', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
+            <Plus size={14} aria-hidden="true" /> 연간
+          </button>
+        </form>
+
+        {tree.length === 0 && <EmptyTreeExample />}
+
+        <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '10px', margin: 0, padding: 0 }}>
+          {tree.map((year) => {
+            const isYearExpanded = !collapsedYears[year.id];
+            const yearPanelId = `year-panel-${year.id}`;
+            return (
+              <li
+                key={year.id}
+                style={{
+                  background: '#FCFDFF',
+                  border: '1px solid var(--border-color)',
+                  borderRadius: 'var(--radius-md)',
+                  overflow: 'hidden'
+                }}
+              >
+                {/* Year Goal Row */}
+                <div style={{
+                  padding: '12px 14px',
+                  background: 'rgba(99, 102, 241, 0.08)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px'
+                }}>
+                  <button
+                    type="button"
+                    onClick={() => toggleYear(year.id)}
+                    aria-expanded={isYearExpanded}
+                    aria-controls={yearPanelId}
+                    style={{ ...rowToggleStyle, gap: '8px' }}
+                  >
+                    {isYearExpanded ? <ChevronDown size={16} color="#6366F1" aria-hidden="true" /> : <ChevronRight size={16} color="#6366F1" aria-hidden="true" />}
+                    <LevelBadge level="YEAR" />
+                    <span style={{ fontSize: '0.92rem', fontWeight: 700, lineHeight: 1.3, wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>{year.title}</span>
+                  </button>
+                  <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--accent-violet-text)' }} aria-label={`진행률 ${year.progress}%`}>{year.progress}%</span>
+                  <button type="button" onClick={() => handleRemoveYear(year)} aria-label={`연간 목표 "${year.title}" 삭제`} title="삭제" style={iconButtonStyle}>
+                    <Trash2 size={14} aria-hidden="true" />
+                  </button>
+                </div>
+
+                {/* Sub-Months */}
+                {isYearExpanded && (
+                  <div id={yearPanelId} style={{ padding: '10px 14px 12px 12px', borderTop: '1px solid var(--border-color)' }}>
+                    <Branch color="rgba(99, 102, 241, 0.35)">
+                      <form onSubmit={(e) => handleAddMonth(e, year.id)} style={{ display: 'flex', gap: '6px', width: '100%' }}>
+                        <input
+                          type="text"
+                          className="glass-input"
+                          placeholder="월간 목표 추가..."
+                          aria-label={`"${year.title}"에 월간 목표 추가`}
+                          value={newMonthGoal[year.id] || ''}
+                          onChange={(e) => setNewMonthGoal({ ...newMonthGoal, [year.id]: e.target.value })}
+                          style={{ padding: '6px 10px', fontSize: '0.78rem', flex: 1, minWidth: 0 }}
+                        />
+                        <button type="submit" className="glass-button" style={{ padding: '6px 10px', fontSize: '0.78rem', whiteSpace: 'nowrap' }}>
+                          + 월간
+                        </button>
+                      </form>
+
+                      {year.months.length === 0 && (
+                        <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', margin: 0 }}>
+                          이 연간 목표의 첫 월간 목표를 적어 보세요.
+                        </p>
+                      )}
+
+                      <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        {year.months.map((month) => {
+                          const isMonthExpanded = !collapsedMonths[month.id];
+                          const monthPanelId = `month-panel-${month.id}`;
+                          return (
+                            <li
+                              key={month.id}
+                              style={{
+                                background: 'var(--bg-subtle)',
+                                border: '1px solid #E4EAF2',
+                                borderRadius: 'var(--radius-sm)',
+                                padding: '8px 10px'
+                              }}
+                            >
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <button
+                                  type="button"
+                                  onClick={() => toggleMonth(month.id)}
+                                  aria-expanded={isMonthExpanded}
+                                  aria-controls={monthPanelId}
+                                  style={{ ...rowToggleStyle, gap: '6px' }}
+                                >
+                                  {isMonthExpanded ? <ChevronDown size={15} color="#D97706" aria-hidden="true" /> : <ChevronRight size={15} color="#D97706" aria-hidden="true" />}
+                                  <LevelBadge level="MONTH" />
+                                  <span style={{ fontSize: '0.85rem', fontWeight: 600, lineHeight: 1.3, wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>{month.title}</span>
+                                </button>
+                                <span style={{ fontSize: '0.75rem', color: 'var(--accent-amber-text)', fontWeight: 600, whiteSpace: 'nowrap' }} aria-label={`진행률 ${month.progress}%`}>{month.progress}%</span>
+                                <button type="button" onClick={() => handleRemoveMonth(year.id, month)} aria-label={`월간 목표 "${month.title}" 삭제`} title="삭제" style={iconButtonStyle}>
+                                  <Trash2 size={13} aria-hidden="true" />
+                                </button>
+                              </div>
+
+                              {/* Sub-Days */}
+                              {isMonthExpanded && (
+                                <div id={monthPanelId} style={{ marginTop: '8px' }}>
+                                  <Branch color="rgba(245, 158, 11, 0.4)">
+                                    <form onSubmit={(e) => handleAddTask(e, year.id, month.id)} style={{ display: 'flex', gap: '6px', width: '100%' }}>
+                                      <input
+                                        type="text"
+                                        className="glass-input"
+                                        placeholder="일일 실행 항목 추가..."
+                                        aria-label={`"${month.title}"에 일일 실행 항목 추가`}
+                                        value={newDayGoal[month.id] || ''}
+                                        onChange={(e) => setNewDayGoal({ ...newDayGoal, [month.id]: e.target.value })}
+                                        style={{ padding: '5px 8px', fontSize: '0.75rem', flex: 1, minWidth: 0 }}
+                                      />
+                                      <button type="submit" className="glass-button" style={{ padding: '5px 8px', fontSize: '0.75rem', whiteSpace: 'nowrap' }}>
+                                        + 일일
+                                      </button>
+                                    </form>
+
+                                    {month.days.length === 0 && (
+                                      <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', margin: 0 }}>실행 항목을 추가하면 진행률이 계산됩니다.</p>
+                                    )}
+
+                                    <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                                      {month.days.map((day) => (
+                                        <li
+                                          key={day.id}
+                                          style={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '4px',
+                                            padding: '4px 6px',
+                                            background: day.completed ? 'rgba(16, 185, 129, 0.08)' : 'var(--bg-subtle)',
+                                            borderRadius: '6px',
+                                            border: day.completed ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid transparent'
+                                          }}
+                                        >
+                                          <CircleDot size={11} color="#10B981" aria-hidden="true" style={{ flexShrink: 0 }} />
+                                          <button
+                                            type="button"
+                                            role="checkbox"
+                                            aria-checked={!!day.completed}
+                                            onClick={() => handleToggleTask(year.id, month.id, day)}
+                                            style={{ ...rowToggleStyle, gap: '7px', padding: '2px 0' }}
+                                          >
+                                            {day.completed
+                                              ? <CheckSquare size={14} color="#10B981" aria-hidden="true" />
+                                              : <Square size={14} color="var(--text-muted)" aria-hidden="true" />}
+                                            <span style={{
+                                              fontSize: '0.8rem',
+                                              color: day.completed ? 'var(--text-muted)' : 'var(--text-primary)',
+                                              textDecoration: day.completed ? 'line-through' : 'none'
+                                            }}>
+                                              {day.title}
+                                            </span>
+                                          </button>
+                                          <button type="button" onClick={() => handleRemoveTask(year.id, month.id, day)} aria-label={`일일 실행 항목 "${day.title}" 삭제`} title="삭제" style={iconButtonStyle}>
+                                            <Trash2 size={12} aria-hidden="true" />
+                                          </button>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </Branch>
+                                </div>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </Branch>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      {/* Monthly Habit Success Calendar Grid — 목표 트리 아래 */}
       <section className="glass-card" aria-labelledby="habit-calendar-title" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Calendar size={20} color="#10B981" aria-hidden="true" />
-            <div>
-              <h3 id="habit-calendar-title" style={{ fontSize: '1.05rem', fontWeight: 800 }}>{t.monthlyCalendarTitle}</h3>
-              <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>초록색은 실제로 체크인한 날입니다. 날짜를 눌러 그날의 기록을 저장·조회하세요.</p>
-            </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <Calendar size={20} color="#10B981" aria-hidden="true" />
+          <div>
+            <h3 id="habit-calendar-title" style={{ fontSize: '1.05rem', fontWeight: 800 }}>{t.monthlyCalendarTitle}</h3>
+            <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>초록색은 실제로 체크인한 날입니다. 날짜를 누르면 그날의 달성 현황을 볼 수 있어요.</p>
           </div>
         </div>
 
@@ -276,7 +520,6 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
             const isToday = key === today;
             const isFuture = key > today;
             const isSelected = selectedKey === key;
-            const hasRecord = !!dailyRecords[key]?.note;
             const status = isCompleted ? '달성' : isFuture ? '예정' : '미달성';
 
             return (
@@ -286,8 +529,8 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
                 onClick={() => handleSelectDay(key)}
                 aria-pressed={isSelected}
                 aria-current={isToday ? 'date' : undefined}
-                aria-label={`${formatKoreanDate(key)} ${status}${hasRecord ? ', 기록 있음' : ''}`}
-                title={`${formatKoreanDate(key)}: ${status}${hasRecord ? ' (기록 있음)' : ''}`}
+                aria-label={`${formatKoreanDate(key)} ${status}`}
+                title={`${formatKoreanDate(key)}: ${status}`}
                 style={{
                   height: '32px',
                   borderRadius: '6px',
@@ -296,7 +539,6 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
                   justifyContent: 'center',
                   fontWeight: 700,
                   fontSize: '0.78rem',
-                  position: 'relative',
                   cursor: 'pointer',
                   background: isSelected
                     ? 'linear-gradient(135deg, #6366F1, #8B5CF6)'
@@ -317,339 +559,46 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
                 }}
               >
                 {dayNum}
-                {hasRecord && (
-                  <span aria-hidden="true" style={{
-                    position: 'absolute',
-                    top: '2px',
-                    right: '3px',
-                    width: '6px',
-                    height: '6px',
-                    borderRadius: '50%',
-                    background: '#D97706',
-                    boxShadow: '0 0 0 2px #FEF3C7'
-                  }} />
-                )}
               </button>
             );
           })}
         </div>
 
-        {/* Selected Day Record Input & View Box */}
+        {/* 선택한 날짜의 달성 현황 (일기 입력 없음) */}
         {selectedKey && (
-          <div style={{
-            marginTop: '8px',
-            background: '#FCFDFF',
-            border: '1px solid rgba(109, 40, 217, 0.22)',
-            borderRadius: 'var(--radius-md)',
-            padding: '14px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '10px'
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <FileText size={18} color="#6D28D9" aria-hidden="true" />
-                <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--accent-violet-text)' }}>
-                  <label htmlFor="daily-record-input">{selectedLabel} 일기 & 습관 회고</label>
-                </h4>
-                <span style={{ fontSize: '0.7rem', fontWeight: 700, color: historySet.has(selectedKey) ? 'var(--accent-green-text)' : 'var(--text-muted)' }}>
-                  {historySet.has(selectedKey) ? '✔ 체크인함' : '체크인 없음'}
-                </span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }} aria-live="polite">
-                {selectedRecord?.updatedAt && (
-                  <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                    마지막 수정: {selectedRecord.updatedAt}
-                  </span>
-                )}
-                {savedNotice && (
-                  <span style={{ fontSize: '0.75rem', color: 'var(--accent-green-text)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '3px' }}>
-                    <Check size={14} aria-hidden="true" /> 저장 완료!
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <textarea
-              id="daily-record-input"
-              className="glass-input"
-              rows={3}
-              value={recordInput}
-              onChange={(e) => setRecordInput(e.target.value)}
-              placeholder={`${selectedLabel}에 무엇을 성취하셨나요? 생각, 성과, 회고를 적어 저장하세요.`}
-              style={{
-                fontSize: '0.85rem',
-                padding: '10px',
-                lineHeight: '1.5',
-                width: '100%'
-              }}
-            />
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-              {selectedRecord?.note && (
-                <button
-                  type="button"
-                  onClick={handleDeleteRecord}
-                  style={{
-                    background: 'rgba(239, 68, 68, 0.15)',
-                    border: '1px solid rgba(239, 68, 68, 0.3)',
-                    color: 'var(--accent-red-text)',
-                    padding: '6px 12px',
-                    borderRadius: 'var(--radius-sm)',
-                    fontSize: '0.78rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '4px'
-                  }}
-                >
-                  <Trash2 size={14} aria-hidden="true" /> 삭제
-                </button>
-              )}
-
-              <button
-                type="button"
-                className="glass-button"
-                onClick={handleSaveRecord}
+          <div
+            aria-live="polite"
+            style={{
+              background: '#FCFDFF',
+              border: '1px solid rgba(16, 185, 129, 0.3)',
+              borderRadius: 'var(--radius-md)',
+              padding: '12px 14px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '8px'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <h4 style={{ fontSize: '0.9rem', fontWeight: 800, color: 'var(--text-primary)' }}>{selectedLabel} 달성 현황</h4>
+              <span
                 style={{
-                  background: 'linear-gradient(135deg, #10B981, #059669)',
-                  color: '#FFFFFF',
-                  padding: '6px 14px',
-                  fontSize: '0.8rem',
+                  fontSize: '0.7rem',
                   fontWeight: 800,
-                  whiteSpace: 'nowrap'
+                  padding: '2px 8px',
+                  borderRadius: '10px',
+                  background: selectedDone ? 'rgba(16, 185, 129, 0.14)' : selectedFuture ? 'var(--bg-subtle)' : 'rgba(148, 163, 184, 0.18)',
+                  color: selectedDone ? 'var(--accent-green-text)' : 'var(--text-muted)'
                 }}
               >
-                <Save size={14} aria-hidden="true" /> {selectedLabel} 기록 저장
-              </button>
+                {selectedStatus}
+              </span>
             </div>
+            <p style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', margin: 0 }}>{selectedMessage}</p>
           </div>
         )}
 
-      </section>
-
-      {/* Goal Tree */}
-      <section className="glass-card" aria-labelledby="goal-tree-title" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Target size={20} color="#6366F1" aria-hidden="true" />
-            <div>
-              <h3 id="goal-tree-title" style={{ fontSize: '1.05rem', fontWeight: 700 }}>{t.goalTreeTitle}</h3>
-              <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-                Year ➔ Month ➔ Day 트리 구조 액션 플랜 · 진행률은 일일 실행 항목 완료율로 자동 계산됩니다
-              </p>
-            </div>
-          </div>
-
-          <form onSubmit={handleAddYear} style={{ display: 'flex', gap: '6px', width: '100%' }}>
-            <input
-              type="text"
-              className="glass-input"
-              value={newYearGoal}
-              onChange={(e) => setNewYearGoal(e.target.value)}
-              placeholder={t.yearPlaceholder}
-              aria-label="새 연간 목표"
-              style={{ flex: 1, fontSize: '0.8rem', padding: '6px 10px' }}
-            />
-            <button type="submit" className="glass-button" style={{ padding: '6px 10px', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
-              <Plus size={14} aria-hidden="true" /> 연간
-            </button>
-          </form>
-        </div>
-
-        {tree.length === 0 && (
-          <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textAlign: 'center', padding: '12px 0' }}>
-            아직 목표가 없습니다. 위 입력창에 첫 연간 목표를 추가해보세요.
-          </p>
-        )}
-
-        {/* Tree Container */}
-        <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '4px', padding: 0 }}>
-          {tree.map((year) => {
-            const isYearExpanded = !!expandedYears[year.id];
-            const yearPanelId = `year-panel-${year.id}`;
-            return (
-              <li
-                key={year.id}
-                style={{
-                  background: '#FCFDFF',
-                  border: '1px solid var(--border-color)',
-                  borderRadius: 'var(--radius-md)',
-                  overflow: 'hidden'
-                }}
-              >
-                {/* Year Goal Row */}
-                <div style={{
-                  padding: '12px 14px',
-                  background: 'rgba(99, 102, 241, 0.08)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px'
-                }}>
-                  <button
-                    type="button"
-                    onClick={() => toggleYear(year.id)}
-                    aria-expanded={isYearExpanded}
-                    aria-controls={yearPanelId}
-                    style={{ ...rowToggleStyle, gap: '8px' }}
-                  >
-                    {isYearExpanded ? <ChevronDown size={16} color="#6366F1" aria-hidden="true" /> : <ChevronRight size={16} color="#6366F1" aria-hidden="true" />}
-                    <span style={{
-                      background: 'linear-gradient(135deg, #6366F1, #8B5CF6)',
-                      padding: '2px 6px',
-                      borderRadius: '6px',
-                      fontSize: '0.68rem',
-                      fontWeight: 700,
-                      color: 'white',
-                      whiteSpace: 'nowrap'
-                    }}>
-                      YEAR
-                    </span>
-                    <span style={{ fontSize: '0.92rem', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{year.title}</span>
-                  </button>
-                  <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--accent-violet-text)' }} aria-label={`진행률 ${year.progress}%`}>{year.progress}%</span>
-                  <button type="button" onClick={() => handleRemoveYear(year)} aria-label={`연간 목표 "${year.title}" 삭제`} title="삭제" style={iconButtonStyle}>
-                    <Trash2 size={14} aria-hidden="true" />
-                  </button>
-                </div>
-
-                {/* Sub-Months */}
-                {isYearExpanded && (
-                  <div id={yearPanelId} style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '10px', borderTop: '1px solid var(--border-color)' }}>
-
-                    <form onSubmit={(e) => handleAddMonth(e, year.id)} style={{ display: 'flex', gap: '6px', width: '100%' }}>
-                      <input
-                        type="text"
-                        className="glass-input"
-                        placeholder="월간 목표 추가..."
-                        aria-label={`"${year.title}"에 월간 목표 추가`}
-                        value={newMonthGoal[year.id] || ''}
-                        onChange={(e) => setNewMonthGoal({ ...newMonthGoal, [year.id]: e.target.value })}
-                        style={{ padding: '6px 10px', fontSize: '0.78rem', flex: 1 }}
-                      />
-                      <button type="submit" className="glass-button" style={{ padding: '6px 10px', fontSize: '0.78rem', whiteSpace: 'nowrap' }}>
-                        + 월간
-                      </button>
-                    </form>
-
-                    <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                      {year.months.map((month) => {
-                        const isMonthExpanded = !!expandedMonths[month.id];
-                        const monthPanelId = `month-panel-${month.id}`;
-                        return (
-                          <li
-                            key={month.id}
-                            style={{
-                              background: 'var(--bg-subtle)',
-                              border: '1px solid #E4EAF2',
-                              borderRadius: 'var(--radius-sm)',
-                              padding: '10px'
-                            }}
-                          >
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                              <button
-                                type="button"
-                                onClick={() => toggleMonth(month.id)}
-                                aria-expanded={isMonthExpanded}
-                                aria-controls={monthPanelId}
-                                style={{ ...rowToggleStyle, gap: '6px' }}
-                              >
-                                {isMonthExpanded ? <ChevronDown size={15} color="#F59E0B" aria-hidden="true" /> : <ChevronRight size={15} color="#F59E0B" aria-hidden="true" />}
-                                <span style={{
-                                  background: 'rgba(245, 158, 11, 0.2)',
-                                  color: 'var(--accent-amber-text)',
-                                  border: '1px solid rgba(245, 158, 11, 0.35)',
-                                  padding: '1px 5px',
-                                  borderRadius: '4px',
-                                  fontSize: '0.65rem',
-                                  fontWeight: 700,
-                                  whiteSpace: 'nowrap'
-                                }}>
-                                  MONTH
-                                </span>
-                                <span style={{ fontSize: '0.85rem', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{month.title}</span>
-                              </button>
-                              <span style={{ fontSize: '0.75rem', color: 'var(--accent-amber-text)', fontWeight: 600, whiteSpace: 'nowrap' }} aria-label={`진행률 ${month.progress}%`}>{month.progress}%</span>
-                              <button type="button" onClick={() => handleRemoveMonth(year.id, month)} aria-label={`월간 목표 "${month.title}" 삭제`} title="삭제" style={iconButtonStyle}>
-                                <Trash2 size={13} aria-hidden="true" />
-                              </button>
-                            </div>
-
-                            {/* Sub-Days */}
-                            {isMonthExpanded && (
-                              <div id={monthPanelId} style={{ marginTop: '10px', paddingLeft: '12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-
-                                <form onSubmit={(e) => handleAddTask(e, year.id, month.id)} style={{ display: 'flex', gap: '6px', width: '100%', marginBottom: '4px' }}>
-                                  <input
-                                    type="text"
-                                    className="glass-input"
-                                    placeholder="일일 실행 항목 추가..."
-                                    aria-label={`"${month.title}"에 일일 실행 항목 추가`}
-                                    value={newDayGoal[month.id] || ''}
-                                    onChange={(e) => setNewDayGoal({ ...newDayGoal, [month.id]: e.target.value })}
-                                    style={{ padding: '4px 8px', fontSize: '0.75rem', flex: 1 }}
-                                  />
-                                  <button type="submit" className="glass-button" style={{ padding: '4px 8px', fontSize: '0.75rem', whiteSpace: 'nowrap' }}>
-                                    + 일일
-                                  </button>
-                                </form>
-
-                                {month.days.length === 0 && (
-                                  <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>실행 항목을 추가하면 진행률이 계산됩니다.</p>
-                                )}
-
-                                <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                                  {month.days.map((day) => (
-                                    <li
-                                      key={day.id}
-                                      style={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: '4px',
-                                        padding: '4px 6px 4px 10px',
-                                        background: day.completed ? 'rgba(16, 185, 129, 0.08)' : 'var(--bg-subtle)',
-                                        borderRadius: '6px',
-                                        border: day.completed ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid transparent'
-                                      }}
-                                    >
-                                      <button
-                                        type="button"
-                                        role="checkbox"
-                                        aria-checked={!!day.completed}
-                                        onClick={() => handleToggleTask(year.id, month.id, day)}
-                                        style={{ ...rowToggleStyle, gap: '8px', padding: '2px 0' }}
-                                      >
-                                        {day.completed
-                                          ? <CheckSquare size={14} color="#10B981" aria-hidden="true" />
-                                          : <Square size={14} color="var(--text-muted)" aria-hidden="true" />}
-                                        <span style={{
-                                          fontSize: '0.8rem',
-                                          color: day.completed ? 'var(--text-muted)' : 'var(--text-primary)',
-                                          textDecoration: day.completed ? 'line-through' : 'none'
-                                        }}>
-                                          {day.title}
-                                        </span>
-                                      </button>
-                                      <button type="button" onClick={() => handleRemoveTask(year.id, month.id, day)} aria-label={`일일 실행 항목 "${day.title}" 삭제`} title="삭제" style={iconButtonStyle}>
-                                        <Trash2 size={12} aria-hidden="true" />
-                                      </button>
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
       </section>
 
     </div>

@@ -1,6 +1,6 @@
 // 기능별 탭 정의 & URL 해시 ↔ 탭 매핑 (순수 함수)
 //
-// 1차 출시(Play 심사)에는 실제로 동작하는 두 탭(루틴·목표/기록)만 노출한다.
+// 1차 출시(Play 심사)에는 실제로 동작하는 두 탭(루틴·목표/달력)만 노출한다.
 // 만보기·리워드·멤버십은 미구현 상태(센서 미연동·광고 미동작·결제 서버 없음)라
 // `ENABLE_PHASE2_COMMERCE` 플래그로 함께 숨긴다 — 정의와 화면 코드는 그대로 두고 목록에서만 뺀다.
 import { ENABLE_PHASE2_COMMERCE } from './featureFlags';
@@ -8,7 +8,7 @@ import { ENABLE_PHASE2_COMMERCE } from './featureFlags';
 export const ALL_TABS = [
   { id: 'routine', label: '루틴', icon: '☀️' },
   { id: 'steps', label: '만보기', icon: '👟' },
-  { id: 'goals', label: '목표·기록', icon: '🎯' },
+  { id: 'goals', label: '목표·달력', icon: '🎯' },
   { id: 'rewards', label: '리워드', icon: '🎁' },
   { id: 'membership', label: '멤버십', icon: '💎' },
 ] as const;

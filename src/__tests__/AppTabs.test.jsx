@@ -39,14 +39,14 @@ afterEach(async () => {
 });
 
 describe('1차 출시 탭 구성 (실제 동작하는 핵심 기능만)', () => {
-  it('탭은 루틴·목표/기록 2개이고 기본은 루틴 탭(aria-selected)', async () => {
+  it('탭은 루틴·목표/달력 2개이고 기본은 루틴 탭(aria-selected)', async () => {
     await renderApp();
     expect(container.querySelector('[role="tablist"]')).not.toBeNull();
-    expect(tabs().map((t) => t.textContent)).toEqual(['☀️루틴', '🎯목표·기록']);
+    expect(tabs().map((t) => t.textContent)).toEqual(['☀️루틴', '🎯목표·달력']);
     expect(tab('루틴').getAttribute('aria-selected')).toBe('true');
     expect(tabs().filter((t) => t.getAttribute('aria-selected') === 'true')).toHaveLength(1);
     expect(tab('루틴').tabIndex).toBe(0);
-    expect(tab('목표·기록').tabIndex).toBe(-1);
+    expect(tab('목표·달력').tabIndex).toBe(-1);
     expect(panel().getAttribute('aria-labelledby')).toBe('tab-routine');
   });
 
@@ -59,8 +59,8 @@ describe('1차 출시 탭 구성 (실제 동작하는 핵심 기능만)', () => 
 
   it('클릭으로 탭 전환 시 aria-selected·패널·URL 해시가 바뀐다', async () => {
     await renderApp();
-    await act(async () => tab('목표·기록').click());
-    expect(tab('목표·기록').getAttribute('aria-selected')).toBe('true');
+    await act(async () => tab('목표·달력').click());
+    expect(tab('목표·달력').getAttribute('aria-selected')).toBe('true');
     expect(tab('루틴').getAttribute('aria-selected')).toBe('false');
     expect(panel().id).toBe('panel-goals');
     expect(window.location.hash).toBe('#goals');
@@ -71,10 +71,10 @@ describe('1차 출시 탭 구성 (실제 동작하는 핵심 기능만)', () => 
     const list = container.querySelector('[role="tablist"]');
     tab('루틴').focus();
     await act(async () => list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })));
-    expect(tab('목표·기록').getAttribute('aria-selected')).toBe('true');
-    expect(document.activeElement).toBe(tab('목표·기록'));
+    expect(tab('목표·달력').getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(tab('목표·달력'));
     await act(async () => list.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })));
-    expect(tab('목표·기록').getAttribute('aria-selected')).toBe('true');
+    expect(tab('목표·달력').getAttribute('aria-selected')).toBe('true');
     await act(async () => list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })));
     expect(tab('루틴').getAttribute('aria-selected')).toBe('true');
     expect(window.location.hash).toBe('#routine');
@@ -82,7 +82,7 @@ describe('1차 출시 탭 구성 (실제 동작하는 핵심 기능만)', () => 
 
   it('URL 해시로 탭 복원하고, 숨긴 탭 해시는 루틴으로 되돌린다', async () => {
     await renderApp('#goals');
-    expect(tab('목표·기록').getAttribute('aria-selected')).toBe('true');
+    expect(tab('목표·달력').getAttribute('aria-selected')).toBe('true');
     await act(async () => root.unmount());
     container.remove();
 
@@ -106,7 +106,7 @@ describe('1차 출시 탭 구성 (실제 동작하는 핵심 기능만)', () => 
       window.location.hash = '#goals';
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
-    expect(tab('목표·기록').getAttribute('aria-selected')).toBe('true');
+    expect(tab('목표·달력').getAttribute('aria-selected')).toBe('true');
   });
 
   it('각 탭에 해당 기능이 렌더링된다', async () => {
@@ -122,7 +122,7 @@ describe('1차 출시 탭 구성 (실제 동작하는 핵심 기능만)', () => 
     expect(text()).not.toContain('이브닝');
     expect(text()).not.toContain('오늘의 만보기 미션');
 
-    await act(async () => tab('목표·기록').click());
+    await act(async () => tab('목표·달력').click());
     expect(container.querySelector('#goal-tree-title')).not.toBeNull();
     expect(container.querySelector('#habit-calendar-title')).not.toBeNull();
     expect(text()).not.toContain('오늘의 터치 3번');
@@ -138,7 +138,7 @@ describe('1차 출시 탭 구성 (실제 동작하는 핵심 기능만)', () => 
     ]) {
       expect(body).not.toContain(gone);
     }
-    await act(async () => tab('목표·기록').click());
+    await act(async () => tab('목표·달력').click());
     // 푸터에는 정책 링크(광고·포인트 정책)가 있으므로, 탭 내용(패널)만 본다.
     expect(panel().textContent).not.toContain('광고');
     expect(panel().textContent).not.toContain('멤버십');
@@ -257,7 +257,7 @@ describe('출석체크 · 미라클모닝 분리 적립', () => {
 
 describe('오늘의 터치 3번 — 터치 → 추천 카드 → 보상형 광고 시청 완료 시에만 적립(웹은 5초 데모)', () => {
   const findButton = (label) => [...panel().querySelectorAll('button')].find((b) => b.textContent.includes(label));
-  const dialogButton = (label) => [...container.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent.includes(label));
+  const dialogButton = (label) => [...container.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent.includes(label) || (b.getAttribute('aria-label') || '').includes(label));
   const points = () => JSON.parse(localStorage.getItem('sp_user') || '{}').points;
 
   it('루틴 탭 카드에 오늘 회차(0/3)와 「터치하고 1~50P 받기」 버튼·보상 범위가 보인다', async () => {
@@ -336,15 +336,21 @@ describe('오늘의 터치 3번 — 터치 → 추천 카드 → 보상형 광�
     }
   });
 
-  it('터치하면 추천 카드 모달이 열리고, 카드 클릭은 포인트와 무관하다고 알린다', async () => {
+  it('터치하면 추천 카드 모달이 열리고, 상세 정책 문구 없이 카드와 광고 버튼만 보인다', async () => {
     await renderApp('#routine');
     await act(async () => findButton('터치하고 1~50P 받기').click());
     const dialog = container.querySelector('[role="dialog"]');
     expect(dialog).not.toBeNull();
     expect(dialog.textContent).toContain('오늘의 추천 카드');
-    expect(dialog.textContent).toContain('광고 · 추천');
-    expect(dialog.textContent).toContain('카드를 눌러 이동해도 포인트는 적립되지 않아요');
-    expect(dialog.textContent).toContain('광고 클릭·랜딩 이동에는 포인트를 지급하지 않습니다');
+    expect(dialog.textContent).toContain('광고 보고 1~50P 받기');
+    // 다른 앱테크처럼 간결하게 — 확률 비중·장문 정책·오퍼월 준비 문구는 모달에 두지 않는다
+    expect(dialog.textContent).not.toContain('적립 확률');
+    expect(dialog.textContent).not.toContain('80%');
+    expect(dialog.textContent).not.toContain('오퍼월');
+    expect(dialog.textContent).not.toContain('Google AdMob·쿠팡 파트너스 정책');
+    expect(dialog.textContent).not.toContain('카드를 눌러 이동해도');
+    // 상세 고지는 /reward-policy.html 한 줄 링크로만 알린다
+    expect(dialog.querySelector('a[href="/reward-policy.html"]')).not.toBeNull();
     // 모달을 닫으면 카드가 그대로 0/3회다
     await act(async () => dialogButton('닫기').click());
     expect(points()).toBe(0);
@@ -430,7 +436,7 @@ describe('오늘의 터치 3번 — 터치 → 추천 카드 → 보상형 광�
 
 describe('주간 출석 7일 완주 — 8번째 보너스 칸(보상형 광고 시청 완료 시 +100P)', () => {
   const findButton = (label) => [...panel().querySelectorAll('button')].find((b) => b.textContent.includes(label));
-  const dialogButton = (label) => [...container.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent.includes(label));
+  const dialogButton = (label) => [...container.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent.includes(label) || (b.getAttribute('aria-label') || '').includes(label));
   const points = () => JSON.parse(localStorage.getItem('sp_user') || '{}').points;
   const WEEK = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13'];
 
@@ -439,7 +445,7 @@ describe('주간 출석 7일 완주 — 8번째 보너스 칸(보상형 광고 �
     expect(text()).toContain('0/7일');
     expect(container.querySelector('[aria-label="8번째 보너스 칸 잠김"]')).not.toBeNull();
     expect(findButton('보상형 광고 보고')).toBeUndefined();
-    expect(text()).toContain('7일을 모두 출석하면 8번째 보너스 칸이 열려요');
+    expect(text()).toContain('7일을 모두 채우면 보너스 칸이 열려요');
   });
 
   it('요일 스탬프는 오늘의 출석체크 기록을 그대로 비춘다(따로 적립하지 않는다)', async () => {
@@ -505,14 +511,14 @@ describe('주간 출석 7일 완주 — 8번째 보너스 칸(보상형 광고 �
   });
 });
 
-describe('출석체크는 루틴 탭 한 곳에만 (목표·기록 탭 중복 제거)', () => {
+describe('출석체크는 루틴 탭 한 곳에만 (목표·달력 탭 중복 제거)', () => {
   const findButton = (label) => [...panel().querySelectorAll('button')].find((b) => b.textContent.includes(label));
   const routine = () => JSON.parse(localStorage.getItem('sp_routine_data') || '{}');
   const points = () => JSON.parse(localStorage.getItem('sp_user') || '{}').points;
 
-  it('목표·기록 탭에는 출석체크 버튼·포인트 적립 카드가 없다', async () => {
+  it('목표·달력 탭에는 출석체크 버튼·포인트 적립 카드가 없다', async () => {
     await renderApp('#goals');
-    // 목표·기록 탭은 목표 트리·달력·기록에 집중한다
+    // 목표·달력 탭은 목표 트리·달력·기록에 집중한다
     expect(container.querySelector('#goal-tree-title')).not.toBeNull();
     expect(container.querySelector('#habit-calendar-title')).not.toBeNull();
     // 예전의 '오늘 완벽 출석 체크인 (+10P)' 버튼과 그 문구는 남아 있지 않다
@@ -538,8 +544,8 @@ describe('출석체크는 루틴 탭 한 곳에만 (목표·기록 탭 중복 �
       expect(routine().checkInHistory).toEqual(['2026-12-01']);
       expect(routine().streak).toBe(1);
 
-      // 목표·기록 탭에는 같은 날 또 적립할 수단이 없고, 기록만 이어진다
-      await act(async () => tab('목표·기록').click());
+      // 목표·달력 탭에는 같은 날 또 적립할 수단이 없고, 기록만 이어진다
+      await act(async () => tab('목표·달력').click());
       expect(text()).toContain('1일 연속 목표 달성 중!');
       // 숫자와 단위는 붙여 쓴다(「1 일 연속」처럼 띄우지 않는다)
       expect(text()).not.toContain('1 일');
@@ -665,7 +671,7 @@ describe('내 데이터 초기화 (로컬 기록 초기화)', () => {
     }
   });
 
-  it('목표·기록 탭에서도, 앱을 다시 열어도 초기화 버튼에 닿을 수 있다', async () => {
+  it('목표·달력 탭에서도, 앱을 다시 열어도 초기화 버튼에 닿을 수 있다', async () => {
     await renderApp('#goals');
     expect(container.querySelector('[aria-labelledby="data-reset-title"]')).not.toBeNull();
     await act(async () => root.unmount());

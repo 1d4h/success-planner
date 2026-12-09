@@ -113,10 +113,10 @@ export default function WeeklyAttendanceCard({ board, onClaimBonus, busy, demoMo
 
       <p style={{ fontSize: '0.68rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.45 }}>
         {bonusState === 'open'
-          ? `8번째 보너스 칸이 열렸어요! 보상형 광고를 끝까지 보면 +${WEEKLY_BONUS_POINTS}P (주 1회).`
+          ? `보너스 칸이 열렸어요! 광고를 끝까지 보면 +${WEEKLY_BONUS_POINTS}P (주 1회).`
           : bonusState === 'claimed'
-            ? '이 주의 7일 완주 보너스를 받았어요. 다음 주에도 이어가 보세요!'
-            : `7일을 모두 출석하면 8번째 보너스 칸이 열려요. 지금 ${board.checkedCount}/7일 · 요일 스탬프는 위의 「오늘의 출석체크」로 찍힙니다.`}
+            ? '이 주의 완주 보너스를 받았어요. 다음 주에도 이어가 보세요!'
+            : `7일을 모두 채우면 보너스 칸이 열려요. 지금 ${board.checkedCount}/7일 · 스탬프는 루틴 탭 출석체크로 찍혀요.`}
       </p>
 
       {demoMode && (

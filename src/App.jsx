@@ -380,7 +380,7 @@ export default function App() {
 
   // 📌 오늘의 출석체크 — 하루 중 언제든 하루 1회 독립 적립(+5P)
   //    출석체크는 루틴 탭 한 곳에서만 한다. 연속 기록(streak)·성취 달력도 이 체크인 하나로만 쌓아
-  //    목표·기록 탭에서 같은 이름으로 한 번 더 적립되지 않게 했다(기존 기록 데이터는 그대로 보존).
+  //    목표·달력 탭에서 같은 이름으로 한 번 더 적립되지 않게 했다(기존 기록 데이터는 그대로 보존).
   const handleCheckInDaily = () => {
     const todayStr = toLocalDateKey();
     const claim = claimDailyCheckIn(routineData, {
@@ -886,7 +886,7 @@ export default function App() {
               />
             )}
 
-            {/* 🎯 목표·기록: 목표 트리 + 체크인 캘린더 + 최장 스트릭 (출석체크는 루틴 탭 한 곳) */}
+            {/* 🎯 목표·달력: 목표 트리 + 체크인 캘린더 + 최장 스트릭 (출석체크는 루틴 탭 한 곳) */}
             {activeTab === 'goals' && (
               <GoalTracking
                 goalsTree={goalsTree}
