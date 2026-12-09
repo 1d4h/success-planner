@@ -290,7 +290,9 @@ body {
     right: 0;
     border-bottom: none;
     padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-    background: rgba(11, 14, 20, 0.96);
+    /* 하단 고정 탭바는 불투명하게: 반투명이면 탭바 뒤로 지나가는 섹션 제목(「내 기록 관리」 등)이
+       비쳐 보여 글자가 잘린 것처럼 읽힌다. */
+    background: #0b0e14;
     border-top: 1px solid var(--border-color);
   }
   .app-tabbar-list { background: transparent; border: none; padding: 0; backdrop-filter: none; }
