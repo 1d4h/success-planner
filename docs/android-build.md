@@ -118,6 +118,20 @@ APK 메타데이터(`aapt2 dump badging`): `package=com.d4h.successplanner`, `ve
 
 > GitHub Actions 러너에서의 실제 실행은 워크플로 설치 후 `Run workflow`로 확인해야 한다.
 
+### 목표 탭 개편·추천 카드 모달 간소화 후 재빌드 (2026-12-10, `265ed4b`)
+
+| 단계 | 결과 |
+|---|---|
+| `npm test` | 292/292 통과 (목표 탭 레이아웃 7건 신설, 모달 간소화 스펙 갱신) |
+| `npm run build` | 통과 — `dist/index.html` 에 「목표·달력」·「목표 설정 (년 → 월 → 일)」 포함, 「일기 & 습관 회고」 0건 |
+| 웹 자산 동기화 | `npx cap sync` 는 `os.userInfo()` ENOENT 로 실패 → `dist/` 를 `android/app/src/main/assets/public/` 에 직접 덮어쓰기(플러그인 구성은 12-09 동기화 그대로) |
+| `./gradlew assembleDebug --offline` | **BUILD SUCCESSFUL** → `app-debug.apk` 14,998,363B |
+| `./gradlew bundleRelease --offline` | **BUILD SUCCESSFUL** → `app-release.aab` 9,864,663B (unsigned) |
+| APK 자산 확인 | `assets/public/index.html` 에 「목표·달력」 포함·「일기 & 습관 회고」 없음(zipfile 로 확인) |
+
+산출물: `downloads/success_planner_android/성공플래너-debug-goal-calendar-1.0-2026-12-10.apk`,
+`downloads/success_planner_android/성공플래너-release-goal-calendar-1.0-2026-12-10-unsigned.aab`.
+
 ## 아직 남은 것 (출시 전)
 
 1. **AdMob 콘솔 SSV 콜백 URL 등록(사용자 1회)** — `https://success-planner-sand.vercel.app/api/admob-ssv`
