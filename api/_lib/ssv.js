@@ -47,6 +47,23 @@ export const DEFAULT_FUTURE_SKEW_MS = 5 * 60 * 1000; // 5분
  * 콜백 URL(또는 쿼리 문자열)을 파싱한다.
  * `&signature=` 는 message 에 포함하지 않는다 — Google 이 서명한 원문 그대로여야 한다.
  */
+/**
+ * 서명 검증 후보 메시지들.
+ *
+ * Google 은 자기가 보낸 **원문 쿼리 문자열 그대로** 서명한다. 프록시·플랫폼이 쿼리를 디코드/재인코드하면
+ * 원문이 달라져 서명이 깨질 수 있으므로, 1) 받은 원문 → 2) 파라미터를 Google 방식(encodeURIComponent)으로
+ * 다시 조립한 문자열 순으로 검증한다. 두 후보 모두 같은 파라미터에서 나오므로 위조 여지는 없다.
+ */
+export function candidateMessages(rawQuery, params) {
+  const list = [rawQuery];
+  const rebuilt = Object.entries(params)
+    .filter(([k]) => k !== 'signature')
+    .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
+    .join('&');
+  if (rebuilt && rebuilt !== rawQuery) list.push(rebuilt);
+  return list;
+}
+
 export function parseSsvQuery(urlOrQuery) {
   const raw = String(urlOrQuery ?? '');
   const query = raw.includes('?') ? raw.slice(raw.indexOf('?') + 1) : raw;
@@ -242,12 +259,14 @@ export async function verifySsvCallback(urlOrQuery, deps) {
   if (!keys.length) return { ok: false, reason: SSV_REJECT.KEYS_UNAVAILABLE };
   if (!keys.some((k) => String(k.keyId) === String(params.key_id))) return { ok: false, reason: SSV_REJECT.UNKNOWN_KEY };
 
-  const signatureOk = await verifySignature({
-    message,
-    signature: params.signature,
-    keyId: params.key_id,
-    getKeys: async () => keys,
-  });
+  let signatureOk = false;
+  for (const candidate of candidateMessages(message, params)) {
+    // eslint-disable-next-line no-await-in-loop
+    if (await verifySignature({ message: candidate, signature: params.signature, keyId: params.key_id, getKeys: async () => keys })) {
+      signatureOk = true;
+      break;
+    }
+  }
   if (!signatureOk) return { ok: false, reason: SSV_REJECT.BAD_SIGNATURE };
 
   // 2) 시각 — 재전송 방지

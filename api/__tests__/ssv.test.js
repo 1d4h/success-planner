@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { generateKeyPairSync, sign as cryptoSign } from 'node:crypto';
 import {
   ALLOWED_REWARD_KINDS,
+  candidateMessages,
   SSV_REJECT,
   createVerifierKeyCache,
   parseSsvQuery,
@@ -196,6 +197,22 @@ describe('verifySsvCallback', () => {
     const tampered = query.replace('custom_data=weekly-bonus', 'custom_data=mission');
     const result = await verifySsvCallback(tampered, deps());
     expect(result).toEqual({ ok: false, reason: SSV_REJECT.BAD_SIGNATURE });
+  });
+
+  it('플랫폼이 쿼리를 디코드해도(서명 원문이 재인코딩 형태여도) 검증에 성공한다', async () => {
+    // Google 이 URL 인코딩한 원문으로 서명했는데, 프록시가 디코드해서 넘겨준 상황을 흉내낸다.
+    const encoded = makeQuery(); // ad_unit 이 %2F 로 인코딩된 원문
+    const decoded = encoded.replace('%2F', '/');
+    const result = await verifySsvCallback(decoded, deps());
+    expect(result.ok).toBe(true);
+  });
+
+  it('candidateMessages 는 원문과 재조립 문자열 두 후보를 준다', () => {
+    const { params, message } = parseSsvQuery('a=1&ad_unit=x%2Fy&signature=S');
+    const list = candidateMessages(message, params);
+    expect(list).toEqual(['a=1&ad_unit=x%2Fy']);
+    const { params: p2, message: m2 } = parseSsvQuery('a=1&ad_unit=x/y&signature=S');
+    expect(candidateMessages(m2, p2)).toEqual(['a=1&ad_unit=x/y', 'a=1&ad_unit=x%2Fy']);
   });
 
   it('모르는 key_id 는 UNKNOWN_KEY', async () => {
