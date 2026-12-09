@@ -51,6 +51,14 @@
   --shadow-main: 0 10px 26px -20px rgba(16, 24, 40, 0.38);
   --shadow-glow: 0 10px 26px -18px rgba(99, 102, 241, 0.45);
   --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* 모바일 하단 고정 탭바가 마지막 내용(푸터 저작권 줄)을 가리지 않도록
+     본문 컨테이너(.app-content)가 비워 두는 하단 여백.
+     탭바 실제 높이(패딩 6+6 + 탭 44 = 56px) + safe-area + 여유 28px.
+     ★ 이 값을 쓰는 곳은 반드시 padding-bottom 전용으로 두어야 한다.
+        `padding: 10px !important` 같은 축약형이 뒤에서 이 값을 덮어써
+        푸터 마지막 줄이 탭바 뒤로 6px 들어가던 문제가 있었다(2026-12-10). */
+  --tabbar-clearance: calc(84px + env(safe-area-inset-bottom));
 }
 
 * {
@@ -307,7 +315,7 @@ body {
     border-top: 1px solid var(--border-color);
   }
   .app-tabbar-list { background: transparent; border: none; padding: 0; backdrop-filter: none; }
-  .app-content { padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important; }
+  .app-content { padding-bottom: var(--tabbar-clearance) !important; }
 }
 
 /* ───────── 모바일 간결화 (≤480px · 390×844 기준) ───────── */
@@ -337,8 +345,9 @@ body {
   .app-user-name-text { display: none; }
   .app-user-name { font-size: 0.8rem !important; }
 
-  /* 본문 여백 압축 · 카드 간격 축소 */
-  .app-content { padding: 10px 10px !important; gap: 12px !important; }
+  /* 본문 여백 압축 · 카드 간격 축소
+     ★ 하단은 축약형으로 덮지 말 것 — 고정 탭바 여백(--tabbar-clearance)을 그대로 남긴다. */
+  .app-content { padding: 10px 10px var(--tabbar-clearance) !important; gap: 12px !important; }
   .app-tabpanel { gap: 10px !important; }
   .mm-card { padding: 12px 14px !important; border-radius: 16px !important; }
   .app-subtabs { align-self: stretch !important; display: flex !important; }
