@@ -102,6 +102,22 @@ APK 메타데이터(`aapt2 dump badging`): `package=com.d4h.successplanner`, `ve
 > 로컬 컨테이너에서 `npx cap sync` 는 `os.userInfo()` ENOENT 로 실패할 수 있다(패스워드 엔트리 없는 환경).
 > CI(GitHub Actions)에서는 정상이며, 로컬에서는 `NODE_OPTIONS=--require <os.userInfo 패치>` 로 우회했다(저장소에 커밋하지 않음).
 
+### 큰글씨·간결 UI 개편 후 재빌드 (2026-12-10, `6c738c2`)
+
+| 단계 | 결과 |
+|---|---|
+| `npm test` · `npm run lint` | **292/292 통과**, 0 errors (7 warnings) |
+| `npm run build` | 통과 — 기준 글자 16px·문구 축소 번들 |
+| 웹 자산 동기화 | `npx cap sync` 는 이 컨테이너에서 `os.userInfo()` ENOENT 로 실패 → `dist/` 를 `android/app/src/main/assets/public/` 에 직접 복사(플러그인 구성은 12-09 동기화 그대로) |
+| `./gradlew --offline assembleDebug` | **BUILD SUCCESSFUL** → `app-debug.apk` 14,998,363B |
+| `./gradlew --offline bundleRelease` | **BUILD SUCCESSFUL** → `app-release.aab` 9,864,285B (unsigned, `jarsigner -verify` → `jar is unsigned`) |
+| APK/AAB 자산 확인 | `assets/public/index.html` 에 `05~06시 +10P`·`모닝 인증 (+7P)`·`7일 채우면 +100P` 포함 = 새 UI 가 실제로 들어갔음 |
+| APK 메타데이터 | `com.d4h.successplanner` · versionCode 1 · versionName 1.0 · minSdk 24 · targetSdk 36 |
+
+산출물: `downloads/success_planner_android/성공플래너-debug-large-1.0-2026-12-10.apk`,
+`downloads/success_planner_android/성공플래너-release-large-1.0-2026-12-10-unsigned.aab`.
+직전 빌드(목표 탭 개편본)는 같은 폴더의 `...-goal-calendar-1.0-2026-12-10.apk` 로 보관.
+
 ### 라이트 테마 전환 후 재빌드 (2026-12-10, `580fbf9`)
 
 | 단계 | 결과 |

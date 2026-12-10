@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Sparkles, UserCheck, LogOut, Award, Globe, Bell, BellOff } from 'lucide-react';
+import { Sparkles, UserRound, Award, Globe, Bell, BellOff } from 'lucide-react';
 import MorningRoutine from './components/MorningRoutine';
 import GoalTracking from './components/GoalTracking';
 import RewardStore from './components/RewardStore';
 import SubscriptionPricing from './components/SubscriptionPricing';
-import AuthModal from './components/AuthModal';
+import AuthHome from './components/AuthHome';
+import AccountSheet from './components/AccountSheet';
 import FooterMeta from './components/FooterMeta';
 import RewardedAdModal from './components/RewardedAdModal';
 import CheckInAdBonus from './components/CheckInAdBonus';
@@ -32,7 +33,6 @@ import LuckyBoxCard from './components/LuckyBoxCard';
 import InviteCard from './components/InviteCard';
 import TabNav from './components/TabNav';
 import MembershipStatus from './components/MembershipStatus';
-import DataResetPanel from './components/DataResetPanel';
 import { parseTabHash, tabToHash, TABS } from './lib/tabs';
 // 1차 출시(Play 심사) 범위 플래그 — 만보기·리워드·멤버십(광고/결제) UI 는 이 값이 false 면 렌더하지 않는다.
 import { ENABLE_PHASE2_COMMERCE } from './lib/featureFlags';
@@ -45,6 +45,16 @@ import { translations } from './i18n';
 import confetti from 'canvas-confetti';
 import { toLocalDateKey, getCheckInHistory, addCheckIn, computeCurrentStreak } from './lib/habitHistory';
 import { getMorningWindow, claimDailyCheckIn, claimMorningCheckIn, isDailyCheckedIn, isMorningCheckedIn } from './lib/checkIn';
+import {
+  readSession,
+  writeSession,
+  ensureFreshSession,
+  signOut as signOutSupabase,
+  pullRemoteState,
+  pushRemoteState,
+} from './lib/supabaseAuth';
+import { buildRemoteBundle, mergeBundles, piecesFromRemote } from './lib/syncState';
+import { deleteAccount } from './lib/accountDelete';
 
 // 이 기기에만 저장되는 앱 데이터 키. '내 데이터 초기화'는 이 목록을 지운다.
 const APP_STORAGE_KEYS = [
@@ -82,7 +92,23 @@ export default function App() {
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
-  const [isAuthOpen, setIsAuthOpen] = useState(false);
+  // ───────── 계정(로그인) 상태 ─────────
+  //  비로그인 첫 화면은 로그인·회원가입 홈(AuthHome)이다. '로그인 없이 체험'을 고른 기기는 sp_guest_mode 로 기억한다.
+  const [authSession, setAuthSession] = useState(null); // { accessToken, refreshToken, expiresAt, userId, email, name }
+  const [authReady, setAuthReady] = useState(false); // 저장된 세션 복원 시도 완료 여부
+  const [guestMode, setGuestMode] = useState(() => {
+    try { return localStorage.getItem('sp_guest_mode') === 'true'; } catch { return false; }
+  });
+  const [hydrated, setHydrated] = useState(false); // 계정 기록 병합 완료(자동 저장 시작 조건)
+  const [syncStatus, setSyncStatus] = useState('off'); // off | syncing | synced | error
+  const [lastSyncedAt, setLastSyncedAt] = useState(null);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [authNotice, setAuthNotice] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  // 최신 로컬 상태를 이벤트·비동기 함수에서 읽기 위한 참조
+  const localStateRef = useRef(null);
+
   const [pushEnabled, setPushEnabled] = useState(() => {
     return localStorage.getItem('sp_push_enabled') === 'true';
   });
@@ -571,13 +597,10 @@ export default function App() {
     }));
   };
 
-  const handleLogout = () => {
-    setUser({ name: 'Guest', email: '', points: 0, plan: 'free', isLoggedIn: false });
-  };
-
-  // 🗂️ 내 데이터 초기화 — 이 기기에 저장된 기록을 모두 지우고 첫 실행 상태로 되돌린다.
-  //    (서버에 사본이 없으므로 되돌리기/복구 경로도 없다. 확인 모달을 거쳐야 한다.)
-  const handleResetData = () => {
+  // 🗂️ 내 데이터 초기화 — 기기에 저장된 기록을 모두 지우고 첫 실행 상태로 되돌린다.
+  //    계정 로그인 상태라면 계정의 동기화 사본도 같은 초기 상태로 맞춘다
+  //    (기기만 지우고 계정을 그대로 두면 다음 로그인에 지운 기록이 되살아나서 더 혼란스럽다).
+  const clearLocalData = () => {
     APP_STORAGE_KEYS.forEach((key) => {
       try { localStorage.removeItem(key); } catch { /* 저장소를 막아 둔 브라우저는 무시 */ }
     });
@@ -597,7 +620,226 @@ export default function App() {
     setPushEnabled(false);
     setLang('ko');
     setActiveTab('routine');
-    showToast('이 기기의 모든 기록을 초기화했어요.');
+  };
+
+  const handleResetData = () => {
+    clearLocalData();
+    if (authSession) {
+      const fresh = buildRemoteBundle({
+        name: FRESH_USER.name,
+        email: authSession.email,
+        lang: 'ko',
+        pushEnabled: false,
+        routineData: INITIAL_ROUTINE_DATA,
+        goalsTree: INITIAL_GOALS_TREE,
+        adState: normalizeAdState(null),
+        weeklyState: normalizeWeeklyState(null),
+        ledger: normalizeLedger(null),
+        stepLog: {},
+        invite: normalizeInviteState(null),
+        points: 0,
+      });
+      pushRemoteState(authSession, { state: fresh, points: 0 }).then((res) => {
+        if (res.ok) { setSyncStatus('synced'); setLastSyncedAt(Date.now()); }
+      });
+    }
+    showToast('기록을 초기화했어요.');
+  };
+
+  // ───────── 계정 기록 동기화(로그인 시 서버 사본과 병합) ─────────
+  // 렌더마다 최신 로컬 상태를 참조에 담아 둔다(비동기 복원·저장에서 사용).
+  localStateRef.current = { user, lang, pushEnabled, routineData, goalsTree, adState, weeklyState, ledger, stepLog, invite };
+  const saveTimerRef = useRef(null);
+  const lastSavedRef = useRef('');
+
+  const localBundle = (email) => {
+    const s = localStateRef.current || {};
+    return buildRemoteBundle({
+      name: s.user?.name || '',
+      email: email || '',
+      lang: s.lang || 'ko',
+      pushEnabled: Boolean(s.pushEnabled),
+      routineData: s.routineData || {},
+      goalsTree: s.goalsTree || [],
+      adState: s.adState || {},
+      weeklyState: s.weeklyState || {},
+      ledger: s.ledger || {},
+      stepLog: s.stepLog || {},
+      invite: s.invite || {},
+      points: Number(s.user?.points) || 0,
+    });
+  };
+
+  const applyRemotePieces = (pieces) => {
+    if (pieces.routineData && typeof pieces.routineData === 'object') setRoutineData(pieces.routineData);
+    if (Array.isArray(pieces.goalsTree)) setGoalsTree(pieces.goalsTree);
+    if (pieces.adState) setAdState(normalizeAdState(pieces.adState));
+    if (pieces.weeklyState) setWeeklyState(normalizeWeeklyState(pieces.weeklyState));
+    if (pieces.ledger) setLedger(normalizeLedger(pieces.ledger));
+    if (pieces.stepLog) setStepLog(normalizeStepLog(pieces.stepLog));
+    if (pieces.invite) setInvite(normalizeInviteState(pieces.invite));
+    if (pieces.lang) setLang(pieces.lang);
+    if (typeof pieces.pushEnabled === 'boolean') setPushEnabled(pieces.pushEnabled);
+    if (pieces.name) setUser(prev => ({ ...prev, name: pieces.name }));
+  };
+
+  const handleSessionExpired = () => {
+    writeSession(null);
+    setAuthSession(null);
+    setSyncStatus('off');
+    setAuthNotice('로그인이 만료되었어요. 계정 메뉴에서 다시 로그인해 주세요.');
+  };
+
+  const hydrateFromRemote = async (session) => {
+    setSyncStatus('syncing');
+    try {
+      const remote = await pullRemoteState(session);
+      const merged = mergeBundles(
+        localBundle(session.email),
+        remote ? { ...(remote.state || {}), points: remote.points } : null,
+        { todayKey: toLocalDateKey() },
+      );
+      applyRemotePieces(piecesFromRemote(merged.state));
+      // 회원가입 때 입력한 이름이 계정의 표시 이름이다(기기 기본값 '성공 러너'를 덮어쓴다).
+      const accountName = (session.name || '').trim();
+      if (accountName) merged.state.name = accountName;
+      setUser(prev => ({
+        ...prev,
+        name: accountName || merged.state.name || prev.name,
+        email: session.email || prev.email,
+        points: merged.points,
+      }));
+      const res = await pushRemoteState(session, { state: merged.state, points: merged.points });
+      if (res.ok) {
+        setSyncStatus('synced');
+        setLastSyncedAt(Date.now());
+        lastSavedRef.current = JSON.stringify(merged.state);
+      } else if (res.code === 'SESSION_EXPIRED') {
+        handleSessionExpired();
+      } else {
+        setSyncStatus('error');
+      }
+      if (merged.migrated) setAuthNotice('이 기기에 있던 기록을 계정으로 옮겼어요.');
+      else if (merged.addedCheckIns > 0) setAuthNotice(`이 기기 기록 ${merged.addedCheckIns}일을 계정 기록과 합쳤어요.`);
+    } catch (err) {
+      if (err && err.message === 'SESSION_EXPIRED') handleSessionExpired();
+      else setSyncStatus('error');
+    } finally {
+      setHydrated(true);
+    }
+  };
+
+  // 앱 시작: 저장된 로그인 세션 복원 → (만료됐으면 갱신) → 계정 기록과 병합
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const saved = readSession();
+      if (!saved) {
+        setAuthReady(true);
+        setHydrated(true);
+        return;
+      }
+      setSyncStatus('syncing');
+      const fresh = await ensureFreshSession(saved);
+      if (cancelled) return;
+      if (!fresh) {
+        writeSession(null);
+        setSyncStatus('off');
+        setAuthReady(true);
+        setHydrated(true);
+        return;
+      }
+      writeSession(fresh);
+      setAuthSession(fresh);
+      await hydrateFromRemote(fresh);
+      if (!cancelled) setAuthReady(true);
+    })();
+    return () => { cancelled = true; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 로그인 상태: 로컬 기록이 바뀌면 1.5초 쉬는 동안 모았다가 서버에 저장한다.
+  useEffect(() => {
+    if (!authSession || !hydrated) return undefined;
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = setTimeout(async () => {
+      const bundle = localBundle(authSession.email);
+      const signature = JSON.stringify(bundle);
+      if (signature === lastSavedRef.current) return;
+      setSyncStatus('syncing');
+      const res = await pushRemoteState(authSession, {
+        state: bundle,
+        points: Number(localStateRef.current?.user?.points) || 0,
+      });
+      if (res.ok) {
+        lastSavedRef.current = signature;
+        setSyncStatus('synced');
+        setLastSyncedAt(Date.now());
+      } else if (res.code === 'SESSION_EXPIRED') {
+        handleSessionExpired();
+      } else {
+        setSyncStatus('error');
+      }
+    }, 1500);
+    return () => { if (saveTimerRef.current) clearTimeout(saveTimerRef.current); };
+  }, [authSession, hydrated, user, lang, pushEnabled, routineData, goalsTree, adState, weeklyState, ledger, stepLog, invite]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleAuthenticated = async (session) => {
+    writeSession(session);
+    setAuthSession(session);
+    setGuestMode(false);
+    try { localStorage.setItem('sp_guest_mode', 'false'); } catch { /* 무시 */ }
+    setAuthNotice('');
+    setHydrated(false);
+    await hydrateFromRemote(session);
+    showToast(`${session.name || session.email} 계정으로 로그인했어요.`);
+  };
+
+  const handleGuestStart = () => {
+    try { localStorage.setItem('sp_guest_mode', 'true'); } catch { /* 무시 */ }
+    setGuestMode(true);
+    setAuthNotice('');
+  };
+
+  const handleOpenLogin = () => {
+    try { localStorage.setItem('sp_guest_mode', 'false'); } catch { /* 무시 */ }
+    setAccountOpen(false);
+    setGuestMode(false);
+  };
+
+  const handleLogout = async () => {
+    const current = authSession;
+    setAccountOpen(false);
+    await signOutSupabase(current);
+    writeSession(null);
+    setAuthSession(null);
+    setSyncStatus('off');
+    setLastSyncedAt(null);
+    setHydrated(true);
+    try { localStorage.setItem('sp_guest_mode', 'true'); } catch { /* 무시 */ }
+    setGuestMode(true);
+    showToast('로그아웃했어요. 이 기기 기록은 그대로 남아 있어요.');
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!authSession) return;
+    setDeleting(true);
+    setDeleteError('');
+    const res = await deleteAccount(authSession);
+    setDeleting(false);
+    if (!res.ok) {
+      setDeleteError(res.message || '계정을 삭제하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+      return;
+    }
+    // 서버 계정과 기록이 지워졌으니 이 기기에 남은 같은 기록도 지운다.
+    clearLocalData();
+    writeSession(null);
+    setAuthSession(null);
+    setSyncStatus('off');
+    setLastSyncedAt(null);
+    setAccountOpen(false);
+    try { localStorage.setItem('sp_guest_mode', 'false'); } catch { /* 무시 */ }
+    setGuestMode(false);
+    setAuthNotice('계정과 기록을 삭제했어요. 이용해 주셔서 감사합니다.');
   };
 
   const todayStr = toLocalDateKey();
@@ -613,6 +855,24 @@ export default function App() {
   const stepStatus = getStepMissionStatus(getStepsForDay(stepLog, todayStr), ledger, todayStr);
   const streakFreezeStatus = getStreakFreezeStatus(checkInHistory, todayStr, ledger);
   const luckyStatus = getLuckyBoxStatus(ledger, todayStr, morningDone || isDailyCheckedInToday);
+
+  // 첫 화면: 세션 복원 전에는 짧은 로딩 화면, 로그인도 게스트도 아니면 로그인·회원가입 홈
+  if (!authReady) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#F6F8FC', color: 'var(--text-secondary)', fontSize: '1.0625rem', fontWeight: 700 }}>
+        불러오는 중…
+      </div>
+    );
+  }
+  if (!authSession && !guestMode) {
+    return (
+      <AuthHome
+        onAuthenticated={handleAuthenticated}
+        onGuest={handleGuestStart}
+        initialNotice={authNotice}
+      />
+    );
+  }
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -759,31 +1019,30 @@ export default function App() {
                 </span>
               )}
 
-              {/* Login/Profile Logout Status */}
-              {user.isLoggedIn ? (
-                <div className="app-user" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span className="app-user-name" style={{ fontSize: '0.9375rem', fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
-                    👤 <span className="app-user-name-text">{user.name}</span>
-                  </span>
-                  <button
-                    className="app-logout"
-                    onClick={handleLogout}
-                    title={t.logout}
-                    aria-label={t.logout}
-                    style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '4px' }}
-                  >
-                    <LogOut size={17} />
-                  </button>
-                </div>
-              ) : (
-                <button
-                  className="glass-button"
-                  onClick={() => setIsAuthOpen(true)}
-                  style={{ padding: '6px 10px', fontSize: '0.9375rem' }}
-                >
-                  <UserCheck size={15} /> {t.login}
-                </button>
-              )}
+              {/* 계정 메뉴 (프로필·동기화 상태·로그아웃·기록 초기화·계정 삭제) */}
+              <button
+                type="button"
+                className="app-user app-account"
+                onClick={() => setAccountOpen(true)}
+                aria-label={authSession ? `계정 메뉴 열기 — ${user.name}` : '계정 메뉴 열기 — 게스트'}
+                title="내 계정"
+                style={{
+                  display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer',
+                  background: authSession ? 'rgba(99, 102, 241, 0.08)' : 'var(--bg-subtle)',
+                  border: `1px solid ${authSession ? 'rgba(99, 102, 241, 0.28)' : 'var(--border-color)'}`,
+                  borderRadius: '12px', padding: '5px 9px', color: 'var(--text-primary)',
+                }}
+              >
+                <UserRound size={17} color={authSession ? '#4338CA' : 'var(--text-muted)'} aria-hidden="true" />
+                <span className="app-user-name" style={{ fontSize: '0.9375rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                  {authSession
+                    ? <span className="app-user-name-text">{user.name || '내 계정'}</span>
+                    : <span>로그인</span>}
+                </span>
+                {authSession && syncStatus === 'error' && (
+                  <span aria-label="동기화 대기 중" style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#F59E0B' }} />
+                )}
+              </button>
 
             </div>
           </div>
@@ -941,9 +1200,8 @@ export default function App() {
           </section>
         </main>
 
-        {/* Footer Info — 1차 출시에도 모든 탭에서 닿는 '내 기록 관리(초기화)' */}
+        {/* Footer Info — 기록 초기화·계정 관리는 상단 계정 메뉴로 옮겼다(실수 방지). */}
         <footer style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '12px' }}>
-          <DataResetPanel onReset={handleResetData} />
           <FooterMeta t={t} />
         </footer>
       </div>
@@ -988,15 +1246,20 @@ export default function App() {
         )}
       </div>
 
-      {/* Auth Login Modal */}
-      <AuthModal
-        isOpen={isAuthOpen}
-        onClose={() => setIsAuthOpen(false)}
-        onLoginSuccess={(userData) => {
-          setUser(userData);
-          setIsAuthOpen(false);
-        }}
-        t={t}
+      {/* 계정 메뉴(프로필·동기화·로그아웃·기록 초기화·계정 삭제) — 푸터의 초기화 카드를 이 안으로 옮겼다 */}
+      <AccountSheet
+        open={accountOpen}
+        onClose={() => setAccountOpen(false)}
+        user={user}
+        isSignedIn={!!authSession}
+        syncStatus={syncStatus}
+        lastSyncedAt={lastSyncedAt}
+        onLogin={handleOpenLogin}
+        onLogout={handleLogout}
+        onReset={handleResetData}
+        onDeleteAccount={handleDeleteAccount}
+        deleting={deleting}
+        deleteError={deleteError}
       />
 
     </div>

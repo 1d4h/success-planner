@@ -29,6 +29,9 @@ const text = () => panel().textContent;
 
 beforeEach(() => {
   localStorage.clear();
+  // 이 파일들은 앱(탭) 화면 자체를 검증한다 — 로그인 홈을 건너뛰고 게스트로 들어간 상태로 본다.
+  // (로그인 홈 우선 노출은 AuthHome.test.jsx 에서 따로 검증한다.)
+  localStorage.setItem('sp_guest_mode', 'true');
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, json: async () => ({}) })));
 });
 
@@ -619,11 +622,12 @@ describe('미라클 모닝 단일화 (이브닝 탭·전환 토글 제거)', () 
   });
 });
 
-describe('내 데이터 초기화 (로컬 기록 초기화)', () => {
-  const footerButton = (label) => [...container.querySelectorAll('button')].find((b) => b.textContent.includes(label));
-  const resetSection = () => container.querySelector('[aria-labelledby="data-reset-title"]');
+describe('내 데이터 초기화 — 계정 메뉴 안 2단계 확인', () => {
+  const accountButton = () => container.querySelector('.app-account');
+  const buttonByText = (label) => [...container.querySelectorAll('button')].find((b) => b.textContent.trim() === label);
+  const resetEntry = () => [...container.querySelectorAll('button')].find((b) => b.textContent.includes('내 기록 초기화'));
 
-  it('푸터의 내 기록 관리에 초기화 버튼이 있고, 확인 모달을 거쳐야만 실행된다', async () => {
+  it('푸터에는 초기화 카드가 없고, 계정 메뉴에서 2단계 확인을 거쳐야 실행된다', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(new Date(2026, 11, 8, 14, 0, 0));
     try {
@@ -632,25 +636,31 @@ describe('내 데이터 초기화 (로컬 기록 초기화)', () => {
       localStorage.setItem('sp_goals_tree', JSON.stringify([{ id: 'y1', title: '연간 목표', children: [] }]));
       await renderApp('#routine');
 
-      expect(resetSection()).not.toBeNull();
-      const openBtn = footerButton('로컬 기록 초기화');
-      expect(openBtn).toBeDefined();
-      await act(async () => openBtn.click());
+      // (1) 일반 화면(푸터)에는 초기화 카드가 더 이상 없다 — 실수로 누를 일이 없다
+      expect(container.querySelector('[aria-labelledby="data-reset-title"]')).toBeNull();
+      expect([...container.querySelectorAll('footer button')].some((b) => b.textContent.includes('초기화'))).toBe(false);
 
-      // 확인 모달이 열리고, 취소하면 아무것도 지워지지 않는다
-      const dialog = container.querySelector('[role="dialog"]');
-      expect(dialog).not.toBeNull();
-      expect(dialog.getAttribute('aria-modal')).toBe('true');
-      expect(dialog.textContent).toContain('되돌릴 수 없습니다');
-      await act(async () => footerButton('취소').click());
-      expect(container.querySelector('[role="dialog"]')).toBeNull();
+      // (2) 상단 계정 메뉴 안에 있다
+      expect(accountButton()).not.toBeNull();
+      await act(async () => accountButton().click());
+      const entry = resetEntry();
+      expect(entry).toBeDefined();
+
+      // (3) 1단계: 경고 화면 → 취소하면 아무것도 지워지지 않는다
+      await act(async () => entry.click());
+      expect(container.textContent).toContain('이 기기 기록을 초기화할까요?');
+      await act(async () => buttonByText('취소').click());
       expect(JSON.parse(localStorage.getItem('sp_routine_data')).streak).toBe(2);
 
-      // 초기화를 확인하면 이 기기의 기록이 모두 지워지고 첫 실행 상태가 된다
-      await act(async () => footerButton('로컬 기록 초기화').click());
-      const confirmBtn = [...container.querySelector('[role="dialog"]').querySelectorAll('button')]
-        .find((b) => b.textContent.trim() === '초기화');
-      await act(async () => confirmBtn.click());
+      // (4) 2단계: 확인 체크 전에는 실행 버튼이 잠겨 있다
+      await act(async () => resetEntry().click());
+      await act(async () => buttonByText('계속').click());
+      expect(buttonByText('초기화').disabled).toBe(true);
+
+      // (5) 체크 후 실행하면 이 기기의 기록이 모두 지워지고 첫 실행 상태가 된다
+      const checkbox = container.querySelector('input[type="checkbox"]');
+      await act(async () => checkbox.click());
+      await act(async () => buttonByText('초기화').click());
       await act(async () => {});
 
       const user = JSON.parse(localStorage.getItem('sp_user'));
@@ -661,21 +671,20 @@ describe('내 데이터 초기화 (로컬 기록 초기화)', () => {
       expect(routine.streak).toBe(0);
       expect(routine.checkInHistory).toEqual([]);
       expect(goals).toEqual([]);
-      // 화면도 첫 상태(포인트 0P)로 다시 그려진다
       expect(panel().textContent).toContain('미라클모닝 인증');
       expect(container.querySelector('header .app-points').textContent).toContain('0 P');
-      expect(container.querySelector('[role="dialog"]')).toBeNull();
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it('목표·달력 탭에서도, 앱을 다시 열어도 초기화 버튼에 닿을 수 있다', async () => {
+  it('목표·달력 탭에서도, 앱을 다시 열어도 계정 메뉴(초기화 입구)에 닿을 수 있다', async () => {
     await renderApp('#goals');
-    expect(container.querySelector('[aria-labelledby="data-reset-title"]')).not.toBeNull();
+    expect(accountButton()).not.toBeNull();
+    expect(container.querySelector('[aria-labelledby="data-reset-title"]')).toBeNull();
     await act(async () => root.unmount());
     container.remove();
     await renderApp('#routine');
-    expect(container.querySelector('[aria-labelledby="data-reset-title"]')).not.toBeNull();
+    expect(accountButton()).not.toBeNull();
   });
 });
