@@ -169,6 +169,27 @@ APK 메타데이터(`aapt2 dump badging`): `package=com.d4h.successplanner`, `ve
 > 함께 게스트 모드로만 동작한다. APK 에는 빌드 시점 값이 그대로 들어가므로, 값을 바꾸면 APK 를 다시 빌드해야 한다.
 > 계정 삭제 API(`/api/account/delete`)는 서버의 `SUPABASE_URL`·`SUPABASE_SERVICE_ROLE_KEY` 를 쓴다.
 
+### 이용약관 v1.1·개인정보 처리방침 v1.3 반영 재빌드 (2026-12-10, `1ca5463`)
+
+앱 JSX·로직은 바뀌지 않고 **정적 정책 페이지(`public/terms.html`·`public/privacy.html`)·테스트·문서만** 바뀌었지만,
+Capacitor 앱은 `assets/public/` 의 정책 페이지를 webview 로 직접 열기 때문에(앱 푸터·계정 시트의 `/terms.html`·`/privacy.html` 링크)
+APK 안의 약관·처리방침도 새 판이어야 한다. 그래서 웹 자산을 다시 동기화하고 두 산출물을 재빌드했다.
+
+| 단계 | 결과 |
+|---|---|
+| `npm test` · `npm run lint` | **359/359 통과**, 0 errors (6 warnings) |
+| `npm run build` | 통과 — 앱 번들은 그대로, `dist/terms.html`(v1.1)·`dist/privacy.html`(v1.3) 포함 |
+| 웹 자산 동기화 | `NODE_OPTIONS=--require /workspace/scratch/userinfo-shim.cjs node node_modules/.bin/cap sync android` → **성공**(1 플러그인: admob 8.5.1) |
+| `gradle assembleDebug --no-daemon --max-workers=1 -Xmx1400m` | **BUILD SUCCESSFUL** (2m58s) → `app-debug.apk` **15,814,134B** |
+| `gradle bundleRelease ... -x lintVitalRelease` | **BUILD SUCCESSFUL** (1m26s) → `app-release.aab` **10,412,945B** (unsigned) |
+| APK/AAB 자산 확인 | `assets/public/terms.html` 에 `버전 1.1`, `privacy.html` 에 `버전 1.3`·`timeapi.io` 포함 |
+| APK 메타데이터 | `com.d4h.successplanner` · versionCode 1 · versionName 1.0 · minSdk 24 · targetSdk 36 |
+
+산출물: `downloads/success_planner_android/성공플래너-debug-legal-1.0-2026-12-10.apk`,
+`downloads/success_planner_android/성공플래너-release-legal-1.0-2026-12-10-unsigned.aab`.
+MD5 — debug `3debf8301eaebe6257a6250242389b67`, AAB `38e550fd8f2e769610f8a79200f84ff2`.
+직전 로그인 홈 빌드(`...-debug-auth-...apk`·`...-release-auth-...aab`)는 같은 폴더에 그대로 보관.
+
 ## 아직 남은 것 (출시 전)
 
 1. **AdMob 콘솔 SSV 콜백 URL 등록(사용자 1회)** — `https://success-planner-sand.vercel.app/api/admob-ssv`
@@ -184,5 +205,5 @@ APK 메타데이터(`aapt2 dump badging`): `package=com.d4h.successplanner`, `ve
 7. **Play 데이터 보안 신고** — 광고 ID 만이 아니라 **GA4 분석 항목까지** 신고한다:
    앱 활동>앱 내 상호작용(분석), 기기 또는 기타 ID(광고 ID·GA4 클라이언트 ID·SSV 기기 앱 식별자, 광고+분석),
    대략적 위치(IP 기반, 분석+광고). 항목별 표는 `work/success-planner-store-package/store-listing-ko.md` §4-1.
-   개인정보 처리방침 v1.1(2026-12-09)이 GA4·광고·SSV 조항을 담고 있어 그 표와 일치시킨다.
+   개인정보 처리방침 v1.3(2026-12-10)이 GA4·광고·SSV 조항과 시간 동기화 외부 호출을 담고 있어 그 표와 일치시킨다.
 8. **업로드 키 서명 AAB** — 현재 AAB 는 unsigned. Play 업로드 전 `ANDROID_KEYSTORE_*` Secrets 필요.
