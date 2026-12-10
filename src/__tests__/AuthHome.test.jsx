@@ -196,8 +196,11 @@ describe('SNS 간편로그인(카카오·Google)', () => {
       google.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await Promise.resolve();
     });
+    // 승인 주소 준비는 비동기다 — 저장소에 verifier 가 기록될 때까지 기다린다
+    await vi.waitFor(() => {
+      expect(JSON.parse(localStorage.getItem('sp_oauth_pending') || '{}').provider).toBe('google');
+    });
     const pending = JSON.parse(localStorage.getItem('sp_oauth_pending') || '{}');
-    expect(pending.provider).toBe('google');
     expect(pending.verifier.length).toBeGreaterThan(20);
     // 승인 주소를 만드는 데는 네트워크가 필요 없다
     expect(fetchMock).not.toHaveBeenCalled();
