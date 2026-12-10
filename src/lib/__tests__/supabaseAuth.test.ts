@@ -5,7 +5,9 @@ import {
   signUp,
   signInWithPassword,
   refreshSession,
+  refreshSessionDetailed,
   ensureFreshSession,
+  ensureFreshSessionDetailed,
   requestPasswordReset,
   readSession,
   writeSession,
@@ -16,6 +18,7 @@ import {
   AUTH_STORAGE_KEY,
   authErrorMessage,
   readRecoveryRedirect,
+  readRecoveryError,
   updatePassword,
 } from '../supabaseAuth';
 
@@ -109,12 +112,17 @@ describe('회원가입', () => {
 describe('로그인', () => {
   it('성공하면 세션을 만든다', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(200, {
-      access_token: 'at', refresh_token: 'rt', expires_at: 4_000_000_000,
+      access_token: 'at', refresh_token: 'rt', expires_in: 3600,
       user: { id: 'u-1', email: 'me@example.com', user_metadata: { name: '진웅' } },
     })));
+    const before = Date.now();
     const res = await signInWithPassword({ email: 'me@example.com', password: 'password1' }, cfg);
     expect(res.ok).toBe(true);
-    if (res.ok) expect(res.session.expiresAt).toBe(4_000_000_000_000);
+    // expires_at(절대 시각) 대신 expires_in(상대값) 으로 만료 시각을 잡는다 — 기기 시계가 틀려도 동작하게
+    if (res.ok) {
+      expect(res.session.expiresAt).toBeGreaterThanOrEqual(before + 3_600_000 - 5_000);
+      expect(res.session.expiresAt).toBeLessThanOrEqual(Date.now() + 3_600_000 + 5_000);
+    }
   });
 
   it('비밀번호가 틀리면 invalid_credentials 안내', async () => {
@@ -149,6 +157,50 @@ describe('세션 갱신', () => {
   it('refresh 가 실패하면 null(로그아웃 처리)', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(400, { error_code: 'refresh_token_not_found' })));
     expect(await refreshSession(session, cfg)).toBeNull();
+  });
+
+  it('refresh token 이 무효면 원인을 auth 로 구분한다', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(400, { error_code: 'invalid_grant' })));
+    const res = await refreshSessionDetailed(session, cfg);
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.reason).toBe('auth');
+  });
+
+  it('오프라인·서버 일시 오류는 auth 가 아니라 network 로 구분한다(세션 유지)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
+    const offline = await refreshSessionDetailed(session, cfg);
+    expect(offline.ok).toBe(false);
+    if (!offline.ok) expect(offline.reason).toBe('network');
+
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(503, {})));
+    const serverDown = await refreshSessionDetailed(session, cfg);
+    expect(serverDown.ok).toBe(false);
+    if (!serverDown.ok) expect(serverDown.reason).toBe('network');
+  });
+
+  it('만료 임박 + 오프라인이면 로그아웃(expired)이 아니라 offline 으로 알린다', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
+    const check = await ensureFreshSessionDetailed({ ...session, expiresAt: Date.now() - 1000 }, Date.now(), cfg);
+    expect(check.status).toBe('offline');
+  });
+
+  it('만료 임박 + refresh 거부면 expired(다시 로그인)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(400, { error_code: 'refresh_token_not_found' })));
+    const check = await ensureFreshSessionDetailed({ ...session, expiresAt: Date.now() - 1000 }, Date.now(), cfg);
+    expect(check.status).toBe('expired');
+  });
+
+  it('만료 임박 + 갱신 성공이면 새 세션을 돌려준다', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(200, {
+      access_token: 'at2', refresh_token: 'rt2', expires_in: 3600,
+      user: { id: 'u-1', email: 'me@example.com' },
+    })));
+    const check = await ensureFreshSessionDetailed({ ...session, expiresAt: Date.now() - 1000 }, Date.now(), cfg);
+    expect(check.status).toBe('ok');
+    if (check.status === 'ok') {
+      expect(check.session.accessToken).toBe('at2');
+      expect(check.session.refreshToken).toBe('rt2');
+    }
   });
 });
 
@@ -227,6 +279,21 @@ describe('계정 기록(동기화)', () => {
     expect(res.ok).toBe(false);
     expect(res.code).toBe('SESSION_EXPIRED');
   });
+
+  it('pull 중 네트워크 오류는 SESSION_EXPIRED 가 아니라 NETWORK 로 구분한다', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
+    await expect(pullRemoteState(session, cfg)).rejects.toThrow('NETWORK');
+  });
+
+  it('pull 중 서버 오류(5xx)도 NETWORK(일시 오류)로 본다', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(503, {})));
+    await expect(pullRemoteState(session, cfg)).rejects.toThrow('NETWORK');
+  });
+
+  it('pull 중 401 은 SESSION_EXPIRED 로 알린다', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(401, { message: 'JWT expired' })));
+    await expect(pullRemoteState(session, cfg)).rejects.toThrow('SESSION_EXPIRED');
+  });
 });
 
 describe('오류 문장', () => {
@@ -248,6 +315,13 @@ describe('비밀번호 재설정 링크', () => {
     expect(readRecoveryRedirect('')).toBeNull();
     expect(readRecoveryRedirect('#routine')).toBeNull();
     expect(readRecoveryRedirect('#access_token=at&type=signup')).toBeNull();
+  });
+
+  it('만료된 재설정 링크의 오류 해시를 알아본다', () => {
+    const hash = '#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired';
+    expect(readRecoveryError(hash)).toBe('expired');
+    expect(readRecoveryError('#routine')).toBe('');
+    expect(readRecoveryError('')).toBe('');
   });
 
   it('새 비밀번호를 저장한다(PUT /auth/v1/user)', async () => {

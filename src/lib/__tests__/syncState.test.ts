@@ -1,6 +1,6 @@
 // 계정 기록 병합 규칙 — 기기 기록과 계정 기록이 만났을 때 사용자에게 약속한 동작을 고정한다.
 import { describe, it, expect } from 'vitest';
-import { buildRemoteBundle, mergeBundles, remoteBundleIsEmpty, piecesFromRemote } from '../syncState';
+import { buildRemoteBundle, localSnapshot, mergeBundles, remoteBundleIsEmpty, piecesFromRemote } from '../syncState';
 
 const localBase = (over = {}) => ({
   name: '기기 사용자',
@@ -115,6 +115,72 @@ describe('mergeBundles — 계정 기록이 있을 때', () => {
     const result = mergeBundles(localBase(), remoteBase());
     expect(result.state.adMissions.missionCount).toBe(3);
     expect(result.state.pushEnabled).toBe(true);
+  });
+});
+
+describe('localSnapshot — 게스트 기록이 회원가입에서 살아남는지(2026-12-10 리뷰 #1)', () => {
+  const guestScreenState = {
+    user: { name: '성공 러너', points: 135 },
+    lang: 'ko',
+    pushEnabled: false,
+    routineData: { checkInHistory: ['2026-12-09', '2026-12-10'], streak: 2, affirmation: '오늘도' },
+    goalsTree: [{ id: 'g-local', title: '게스트 목표' }],
+    adState: { date: '2026-12-10', missionCount: 2 },
+    weeklyState: { claimedWeeks: [] },
+    ledger: { used: ['touch'] },
+    stepLog: {},
+    invite: {},
+  };
+
+  it('화면 상태를 병합 입력(LocalBundle) 모양으로 바꾼다', () => {
+    const snap = localSnapshot(guestScreenState, 'me@example.com');
+    expect(snap.routineData.checkInHistory).toEqual(['2026-12-09', '2026-12-10']);
+    expect(snap.goalsTree).toEqual([{ id: 'g-local', title: '게스트 목표' }]);
+    expect(snap.points).toBe(135);
+    expect(snap.email).toBe('me@example.com');
+    // 서버 키로 바뀌지 않는다(병합이 undefined 를 읽던 원인)
+    expect('routine' in snap).toBe(false);
+  });
+
+  it('서버 사본이 없는 첫 회원가입에 기기 기록·포인트가 그대로 올라간다', () => {
+    const result = mergeBundles(localSnapshot(guestScreenState, 'me@example.com'), null, { todayKey: '2026-12-10' });
+    expect(result.migrated).toBe(true);
+    expect(result.points).toBe(135);
+    expect(result.state.routine.checkInHistory).toEqual(['2026-12-09', '2026-12-10']);
+    expect(result.state.goals).toEqual([{ id: 'g-local', title: '게스트 목표' }]);
+    expect(result.state.adMissions.missionCount).toBe(2);
+    expect(result.state.routine.affirmation).toBe('오늘도');
+  });
+
+  it('기존 계정 로그인 때도 기기 체크인이 합집합으로 들어간다', () => {
+    const result = mergeBundles(localSnapshot(guestScreenState, 'me@example.com'), remoteBase(), { todayKey: '2026-12-10' });
+    expect(result.state.routine.checkInHistory).toEqual(['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10']);
+    expect(result.addedCheckIns).toBe(1);
+  });
+
+  it('모양이 다른 객체(서버 키)가 들어와도 기록을 잃지 않는다', () => {
+    // 예전 호출부처럼 buildRemoteBundle 결과를 첫 인자로 넣은 경우
+    const wrongShape = buildRemoteBundle(localSnapshot(guestScreenState, 'me@example.com'));
+    const result = mergeBundles(wrongShape as any, remoteBase({ goals: [] }), { todayKey: '2026-12-10' });
+    expect(result.state.goals).toEqual([{ id: 'g-local', title: '게스트 목표' }]); // 기기 목표가 살아 있음
+    expect(result.migratedGoals).toBe(true);
+    expect(result.state.routine.checkInHistory).toEqual(['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10']);
+    expect(result.state.routine.streak).toBe(4);
+    // 포인트는 state 안이 아니라 서버 행의 points 컬럼에 있다 → 이 경로에서는 0
+    expect(mergeBundles(wrongShape as any, null).points).toBe(0);
+  });
+});
+
+describe('mergeBundles — 포인트 기준값(pointsBase)', () => {
+  it('이 기기가 같은 계정을 쓰던 기기면 기기 포인트가 최신이다(쓴 포인트가 되살아나지 않음)', () => {
+    // 서버에는 100P 가 남아 있지만 이 기기에서 20P 를 써서 80P 가 된 경우
+    const result = mergeBundles(localBase({ points: 80 }), remoteBase({ points: 100 }), { pointsBase: 100 });
+    expect(result.points).toBe(80);
+  });
+
+  it('처음 올리는 기기(게스트·새 기기)는 둘 중 큰 값을 쓴다', () => {
+    expect(mergeBundles(localBase({ points: 80 }), remoteBase({ points: 100 }), { pointsBase: null }).points).toBe(100);
+    expect(mergeBundles(localBase({ points: 150 }), remoteBase({ points: 100 })).points).toBe(150);
   });
 });
 

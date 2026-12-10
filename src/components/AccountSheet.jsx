@@ -55,8 +55,7 @@ export default function AccountSheet({
 }) {
   const [step, setStep] = useState('main'); // main | reset1 | reset2 | delete1 | delete2
   const [confirmed, setConfirmed] = useState(false);
-  const closeRef = useRef(null);
-  // onClose 는 부모가 매 렌더마다 새로 만든다. 그대로 의존성에 넣으면 배경 동기화 상태가 바뀔 때마다
+  const closeRef = useRef(null);  // onClose 는 부모가 매 렌더마다 새로 만든다. 그대로 의존성에 넣으면 배경 동기화 상태가 바뀔 때마다
   // 효과가 다시 돌아 단계가 main 으로 되돌아간다(초기화 확인 도중 튕기는 원인).
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -79,11 +78,13 @@ export default function AccountSheet({
       ? '동기화 중…'
       : syncStatus === 'error'
         ? '동기화 대기 중 (연결을 확인해 주세요)'
-        : syncStatus === 'synced'
-          ? `동기화됨 · ${formatAgo(lastSyncedAt)}`
-          : '동기화 준비 중';
+        : syncStatus === 'offline'
+          ? '오프라인 · 연결되면 이어서 동기화해요'
+          : syncStatus === 'synced'
+            ? `동기화됨 · ${formatAgo(lastSyncedAt)}`
+            : '동기화 준비 중';
 
-  const SyncIcon = !isSignedIn || syncStatus === 'error' ? CloudOff : CloudCheck;
+  const SyncIcon = !isSignedIn || syncStatus === 'error' || syncStatus === 'offline' ? CloudOff : CloudCheck;
 
   return (
     <div style={sheetWrap} onClick={(e) => { if (e.target === e.currentTarget) onClose?.(); }}>
@@ -180,11 +181,13 @@ export default function AccountSheet({
         {step === 'reset1' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             <h3 style={{ margin: 0, fontSize: '1.1875rem', fontWeight: 900, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <AlertTriangle size={20} color="#B91C1C" aria-hidden="true" /> 이 기기 기록을 초기화할까요?
+              <AlertTriangle size={20} color="#B91C1C" aria-hidden="true" /> {isSignedIn ? '기록을 초기화할까요?' : '이 기기 기록을 초기화할까요?'}
             </h3>
             <p style={{ margin: 0, fontSize: '1rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
               이 기기에 저장된 아래 기록이 처음 설치한 상태로 돌아갑니다.
-              {isSignedIn ? ' 계정에 동기화된 기록은 서버에 남아 있어, 다음에 로그인하면 되살아납니다.' : ' 서버 사본이 없어 되돌릴 수 없습니다.'}
+              {isSignedIn
+                ? ' 로그인 중이라 계정에 동기화된 기록도 같은 초기 상태로 함께 맞춥니다. 계정(이메일·비밀번호)은 그대로 남고, 계정 자체를 지우려면 아래 [계정 삭제]를 써 주세요.'
+                : ' 서버 사본이 없어 되돌릴 수 없습니다.'}
             </p>
             <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '0.9375rem', color: 'var(--text-secondary)', lineHeight: 1.7 }}>
               <li>미라클 모닝·출석 기록과 연속 기록</li>
@@ -211,7 +214,7 @@ export default function AccountSheet({
                 onChange={(e) => setConfirmed(e.target.checked)}
                 style={{ width: '22px', height: '22px', flexShrink: 0, marginTop: '2px', accentColor: '#EF4444' }}
               />
-              <span>초기화하면 이 기기의 기록이 지워지는 것을 확인했어요.</span>
+              <span>{isSignedIn ? '초기화하면 이 기기와 계정의 기록이 함께 처음 상태가 되는 것을 확인했어요.' : '초기화하면 이 기기의 기록이 지워지는 것을 확인했어요.'}</span>
             </label>
             <div style={{ display: 'flex', gap: '10px' }}>
               <button type="button" className="glass-button" style={{ flex: 1, minHeight: '52px', fontSize: '1.0625rem', fontWeight: 800 }} onClick={() => { setConfirmed(false); setStep('main'); }}>취소</button>

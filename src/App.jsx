@@ -48,12 +48,14 @@ import { getMorningWindow, claimDailyCheckIn, claimMorningCheckIn, isDailyChecke
 import {
   readSession,
   writeSession,
-  ensureFreshSession,
+  ensureFreshSessionDetailed,
+  refreshSessionDetailed,
   signOut as signOutSupabase,
   pullRemoteState,
   pushRemoteState,
 } from './lib/supabaseAuth';
-import { buildRemoteBundle, mergeBundles, piecesFromRemote } from './lib/syncState';
+import { buildRemoteBundle, localSnapshot, mergeBundles, piecesFromRemote } from './lib/syncState';
+import { readSyncMeta, writeSyncMeta, resolveLocalScope, pickLocalSnapshot, removeAccountStash } from './lib/accountScope';
 import { deleteAccount } from './lib/accountDelete';
 
 // 이 기기에만 저장되는 앱 데이터 키. '내 데이터 초기화'는 이 목록을 지운다.
@@ -625,8 +627,8 @@ export default function App() {
   const handleResetData = () => {
     clearLocalData();
     if (authSession) {
-      const fresh = buildRemoteBundle({
-        name: FRESH_USER.name,
+      const freshSnapshot = localSnapshot({
+        user: { name: FRESH_USER.name, points: 0 },
         email: authSession.email,
         lang: 'ko',
         pushEnabled: false,
@@ -637,10 +639,15 @@ export default function App() {
         ledger: normalizeLedger(null),
         stepLog: {},
         invite: normalizeInviteState(null),
-        points: 0,
-      });
-      pushRemoteState(authSession, { state: fresh, points: 0 }).then((res) => {
-        if (res.ok) { setSyncStatus('synced'); setLastSyncedAt(Date.now()); }
+      }, authSession.email);
+      lastSavedRef.current = '';
+      writeSyncMeta({ ownerId: authSession.userId, points: 0 });
+      pushWithFreshSession(authSession, { state: buildRemoteBundle(freshSnapshot), points: 0 }).then((res) => {
+        if (res.ok) {
+          lastSavedRef.current = snapshotSignature(freshSnapshot);
+          setSyncStatus('synced');
+          setLastSyncedAt(Date.now());
+        }
       });
     }
     showToast('기록을 초기화했어요.');
@@ -651,23 +658,48 @@ export default function App() {
   localStateRef.current = { user, lang, pushEnabled, routineData, goalsTree, adState, weeklyState, ledger, stepLog, invite };
   const saveTimerRef = useRef(null);
   const lastSavedRef = useRef('');
+  const hydrateRetryRef = useRef(null); // pull 실패 후 재시도 대기
+  const hydrateAttemptRef = useRef(0);
+  const hydratingRef = useRef(false);
+  const sessionRef = useRef(null);
+  sessionRef.current = authSession;
 
-  const localBundle = (email) => {
-    const s = localStateRef.current || {};
-    return buildRemoteBundle({
-      name: s.user?.name || '',
-      email: email || '',
-      lang: s.lang || 'ko',
-      pushEnabled: Boolean(s.pushEnabled),
-      routineData: s.routineData || {},
-      goalsTree: s.goalsTree || [],
-      adState: s.adState || {},
-      weeklyState: s.weeklyState || {},
-      ledger: s.ledger || {},
-      stepLog: s.stepLog || {},
-      invite: s.invite || {},
-      points: Number(s.user?.points) || 0,
-    });
+  /** 화면에 보이는 로컬 기록을 병합·저장 입력(LocalBundle)으로 만든다. */
+  const localSnapshotOf = (email) => localSnapshot(localStateRef.current, email);
+
+  /** 같은 내용을 반복 저장하지 않도록 쓰는 지문(저장 시각은 뺐다). */
+  const snapshotSignature = (snap) => JSON.stringify(snap);
+
+  /** 갱신된 세션을 화면·저장소에 반영한다. */
+  const adoptSession = (session) => {
+    writeSession(session);
+    sessionRef.current = session;
+    setAuthSession(session);
+  };
+
+  /** LocalBundle 을 화면 상태로 적용한다(계정 전환·보관 기록 복원 등에 사용). */
+  const applyLocalState = (snap) => {
+    setRoutineData({ ...INITIAL_ROUTINE_DATA, ...(snap.routineData || {}) });
+    setGoalsTree(Array.isArray(snap.goalsTree) && snap.goalsTree.length > 0 ? snap.goalsTree : [...INITIAL_GOALS_TREE]);
+    const nextAd = normalizeAdState(snap.adState);
+    setAdState(nextAd);
+    adStateRef.current = nextAd;
+    const nextWeekly = normalizeWeeklyState(snap.weeklyState);
+    setWeeklyState(nextWeekly);
+    weeklyStateRef.current = nextWeekly;
+    const nextLedger = normalizeLedger(snap.ledger);
+    setLedger(nextLedger);
+    ledgerRef.current = nextLedger;
+    setStepLog(normalizeStepLog(snap.stepLog));
+    setInvite(normalizeInviteState(snap.invite));
+    if (snap.lang) setLang(snap.lang);
+    setPushEnabled(Boolean(snap.pushEnabled));
+    setUser(prev => ({
+      ...prev,
+      name: snap.name || prev.name,
+      points: Math.max(0, Number(snap.points) || 0),
+      email: snap.email || prev.email,
+    }));
   };
 
   const applyRemotePieces = (pieces) => {
@@ -683,109 +715,241 @@ export default function App() {
     if (pieces.name) setUser(prev => ({ ...prev, name: pieces.name }));
   };
 
+  /** 정말 다시 로그인해야 할 때만 부른다(refresh token 무효). 네트워크 오류로는 부르지 않는다. */
   const handleSessionExpired = () => {
+    if (hydrateRetryRef.current) { clearTimeout(hydrateRetryRef.current); hydrateRetryRef.current = null; }
     writeSession(null);
+    sessionRef.current = null;
     setAuthSession(null);
     setSyncStatus('off');
-    setAuthNotice('로그인이 만료되었어요. 계정 메뉴에서 다시 로그인해 주세요.');
+    setHydrated(false);
+    setAuthNotice('로그인이 만료되었어요. 다시 로그인해 주세요.');
   };
 
-  const hydrateFromRemote = async (session) => {
-    setSyncStatus('syncing');
+  /**
+   * 저장(upsert) — 만료가 임박한 토큰은 먼저 갱신하고, 서버가 401 을 주면 한 번만 더 갱신해 재시도한다.
+   * 실패는 '세션이 무효(SESSION_EXPIRED)' / '지금 연결 안 됨(network·기타)' 으로 구분해 돌려준다.
+   */
+  const pushWithFreshSession = async (session, payload) => {
+    const check = await ensureFreshSessionDetailed(session);
+    if (check.status === 'expired') return { ok: false, code: 'SESSION_EXPIRED' };
+    if (check.status === 'offline') return { ok: false, code: 'network' };
+    const current = check.session;
+    if (current !== session) adoptSession(current);
+    let res = await pushRemoteState(current, payload);
+    if (!res.ok && res.code === 'SESSION_EXPIRED') {
+      const retry = await refreshSessionDetailed(current);
+      if (retry.ok) {
+        adoptSession(retry.session);
+        res = await pushRemoteState(retry.session, payload);
+      } else if (retry.reason === 'network') {
+        return { ok: false, code: 'network' };
+      }
+    }
+    return res;
+  };
+
+  /** 서버 기록 읽기(pull) — 401 이면 한 번 갱신해 재시도한다. */
+  const pullWithFreshSession = async (session) => {
     try {
-      const remote = await pullRemoteState(session);
+      return await pullRemoteState(session);
+    } catch (err) {
+      if (!err || err.message !== 'SESSION_EXPIRED') throw err;
+      const retry = await refreshSessionDetailed(session);
+      if (!retry.ok) throw new Error(retry.reason === 'network' ? 'NETWORK' : 'SESSION_EXPIRED');
+      adoptSession(retry.session);
+      return await pullRemoteState(retry.session);
+    }
+  };
+
+  /** 연결 문제로 병합·저장을 못 했을 때: 세션은 그대로 두고 점점 간격을 늘려 다시 시도한다. */
+  const scheduleHydrateRetry = () => {
+    setSyncStatus('offline');
+    if (hydrateRetryRef.current) clearTimeout(hydrateRetryRef.current);
+    const attempt = Math.min(hydrateAttemptRef.current + 1, 6);
+    hydrateAttemptRef.current = attempt;
+    const delay = Math.min(5000 * 2 ** (attempt - 1), 60000);
+    hydrateRetryRef.current = setTimeout(() => {
+      hydrateRetryRef.current = null;
+      const current = sessionRef.current;
+      if (current) hydrateFromRemote(current);
+    }, delay);
+  };
+
+  /** 로컬 기록을 서버에 올린다(자동 저장·앱 가려질 때 flush). */
+  const saveToServer = async (session) => {
+    const snap = localSnapshotOf(session.email);
+    const signature = snapshotSignature(snap);
+    if (signature === lastSavedRef.current) return;
+    setSyncStatus('syncing');
+    const res = await pushWithFreshSession(session, { state: buildRemoteBundle(snap), points: snap.points });
+    if (res.ok) {
+      lastSavedRef.current = signature;
+      writeSyncMeta({ ownerId: session.userId, points: snap.points });
+      setSyncStatus('synced');
+      setLastSyncedAt(Date.now());
+    } else if (res.code === 'SESSION_EXPIRED') {
+      handleSessionExpired();
+    } else {
+      // 네트워크·서버 일시 오류: 세션과 로컬 기록은 그대로 두고 연결되면 다시 올린다.
+      scheduleHydrateRetry();
+    }
+  };
+
+  /**
+   * 로그인 직후 병합.
+   *  - pull 이 성공해야만 자동 저장을 켠다(실패한 채 저장하면 다른 기기 기록을 통째로 덮어쓴다 — 리뷰 #4).
+   *  - 같은 기기의 다른 계정 기록은 섞지 않고 그 계정 앞으로 보관한다(리뷰 #7).
+   */
+  const hydrateFromRemote = async (session) => {
+    if (hydratingRef.current) return;
+    hydratingRef.current = true;
+    setSyncStatus('syncing');
+    let next = session;
+    try {
+      const check = await ensureFreshSessionDetailed(session);
+      if (check.status === 'expired') { handleSessionExpired(); return; }
+      if (check.status === 'offline') { scheduleHydrateRetry(); return; }
+      if (check.session !== session) {
+        next = check.session;
+        adoptSession(next);
+      }
+
+      const meta = readSyncMeta();
+      const scope = resolveLocalScope(meta.ownerId, next.userId);
+      // 같은 계정을 쓰던 기기라면 기기 포인트가 최신(쓴 포인트 반영) — 처음 올리는 기기만 큰 값
+      const pointsBase = meta.ownerId === next.userId ? meta.points : null;
+      const picked = pickLocalSnapshot({
+        scope,
+        ownerId: meta.ownerId,
+        current: localSnapshotOf(next.email),
+        userId: next.userId,
+      });
+      if (picked.stashedPrevious || picked.inheritedStash) applyLocalState(picked.snapshot);
+      // 계정 전환 직후 연결이 끊겨도 다시 '빈 기록'으로 덮어쓰지 않도록 주인을 먼저 이 계정으로 바꾼다.
+      if (scope !== 'same') writeSyncMeta({ ownerId: next.userId, points: pointsBase });
+      const snapshot = { ...picked.snapshot, email: next.email };
+
+      const remote = await pullWithFreshSession(next);
       const merged = mergeBundles(
-        localBundle(session.email),
+        snapshot,
         remote ? { ...(remote.state || {}), points: remote.points } : null,
-        { todayKey: toLocalDateKey() },
+        { todayKey: toLocalDateKey(), pointsBase },
       );
       applyRemotePieces(piecesFromRemote(merged.state));
       // 회원가입 때 입력한 이름이 계정의 표시 이름이다(기기 기본값 '성공 러너'를 덮어쓴다).
-      const accountName = (session.name || '').trim();
+      const accountName = (next.name || '').trim();
       if (accountName) merged.state.name = accountName;
       setUser(prev => ({
         ...prev,
         name: accountName || merged.state.name || prev.name,
-        email: session.email || prev.email,
+        email: next.email || prev.email,
         points: merged.points,
       }));
-      const res = await pushRemoteState(session, { state: merged.state, points: merged.points });
+
+      // 병합이 끝났으니 이 기기 기록의 주인을 이 계정으로 확정한다(이후 자동 저장 대상).
+      writeSyncMeta({ ownerId: next.userId, points: merged.points });
+      if (picked.inheritedStash) removeAccountStash(next.userId);
+      lastSavedRef.current = snapshotSignature(localSnapshot({
+        user: { name: accountName || merged.state.name || '', points: merged.points },
+        email: next.email,
+        lang: merged.state.lang,
+        pushEnabled: merged.state.pushEnabled,
+        routineData: merged.state.routine,
+        goalsTree: merged.state.goals,
+        adState: merged.state.adMissions,
+        weeklyState: merged.state.weekly,
+        ledger: merged.state.ledger,
+        stepLog: merged.state.stepLog,
+        invite: merged.state.invite,
+      }, next.email));
+      setHydrated(true);
+      hydrateAttemptRef.current = 0;
+
+      const res = await pushWithFreshSession(next, { state: merged.state, points: merged.points });
       if (res.ok) {
         setSyncStatus('synced');
         setLastSyncedAt(Date.now());
-        lastSavedRef.current = JSON.stringify(merged.state);
       } else if (res.code === 'SESSION_EXPIRED') {
         handleSessionExpired();
+        return;
       } else {
-        setSyncStatus('error');
+        setSyncStatus('offline');
       }
       if (merged.migrated) setAuthNotice('이 기기에 있던 기록을 계정으로 옮겼어요.');
       else if (merged.addedCheckIns > 0) setAuthNotice(`이 기기 기록 ${merged.addedCheckIns}일을 계정 기록과 합쳤어요.`);
     } catch (err) {
       if (err && err.message === 'SESSION_EXPIRED') handleSessionExpired();
-      else setSyncStatus('error');
+      // pull 실패: hydrated 를 켜지 않아 자동 저장(전체 덮어쓰기)을 막고, 연결되면 다시 병합한다.
+      else scheduleHydrateRetry();
     } finally {
-      setHydrated(true);
+      hydratingRef.current = false;
     }
   };
 
-  // 앱 시작: 저장된 로그인 세션 복원 → (만료됐으면 갱신) → 계정 기록과 병합
+  // 앱 시작: 저장된 세션 복원 → (무효면 로그인 홈) → 로컬 기록으로 먼저 화면을 열고 → 계정 기록과 병합
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const saved = readSession();
-      if (!saved) {
-        setAuthReady(true);
-        setHydrated(true);
-        return;
-      }
-      setSyncStatus('syncing');
-      const fresh = await ensureFreshSession(saved);
-      if (cancelled) return;
-      if (!fresh) {
-        writeSession(null);
-        setSyncStatus('off');
-        setAuthReady(true);
-        setHydrated(true);
-        return;
-      }
-      writeSession(fresh);
-      setAuthSession(fresh);
-      await hydrateFromRemote(fresh);
-      if (!cancelled) setAuthReady(true);
-    })();
-    return () => { cancelled = true; };
+    const saved = readSession();
+    if (!saved) {
+      setAuthReady(true);
+      setHydrated(true);
+      return undefined;
+    }
+    setAuthSession(saved);
+    sessionRef.current = saved;
+    setAuthReady(true);
+    setSyncStatus('syncing');
+    hydrateFromRemote(saved);
+    return undefined;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 로그인 상태: 로컬 기록이 바뀌면 1.5초 쉬는 동안 모았다가 서버에 저장한다.
+  // (pull 이 성공해 hydrated 가 켜진 뒤에만 저장한다 — 병합 전 덮어쓰기 방지)
   useEffect(() => {
     if (!authSession || !hydrated) return undefined;
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-    saveTimerRef.current = setTimeout(async () => {
-      const bundle = localBundle(authSession.email);
-      const signature = JSON.stringify(bundle);
-      if (signature === lastSavedRef.current) return;
-      setSyncStatus('syncing');
-      const res = await pushRemoteState(authSession, {
-        state: bundle,
-        points: Number(localStateRef.current?.user?.points) || 0,
-      });
-      if (res.ok) {
-        lastSavedRef.current = signature;
-        setSyncStatus('synced');
-        setLastSyncedAt(Date.now());
-      } else if (res.code === 'SESSION_EXPIRED') {
-        handleSessionExpired();
-      } else {
-        setSyncStatus('error');
-      }
+    saveTimerRef.current = setTimeout(() => {
+      saveTimerRef.current = null;
+      saveToServer(authSession);
     }, 1500);
     return () => { if (saveTimerRef.current) clearTimeout(saveTimerRef.current); };
   }, [authSession, hydrated, user, lang, pushEnabled, routineData, goalsTree, adState, weeklyState, ledger, stepLog, invite]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // 화면이 가려지거나 앱이 닫힐 때: 1.5초 대기 중인 변경을 바로 보낸다(마지막 입력 유실 방지).
+  useEffect(() => {
+    if (!authSession || !hydrated) return undefined;
+    const flush = () => {
+      if (saveTimerRef.current) { clearTimeout(saveTimerRef.current); saveTimerRef.current = null; }
+      const current = sessionRef.current;
+      if (current) saveToServer(current);
+    };
+    const onVisibility = () => { if (document.visibilityState === 'hidden') flush(); };
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [authSession, hydrated]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 다시 연결됐거나 앱으로 돌아왔을 때: 병합이 안 끝났거나 저장이 밀렸으면 다시 시도한다.
+  useEffect(() => {
+    const retry = () => {
+      const current = sessionRef.current;
+      if (!current) return;
+      if (!hydrated || syncStatus === 'offline') hydrateFromRemote(current);
+    };
+    const onVisibility = () => { if (document.visibilityState === 'visible') retry(); };
+    window.addEventListener('online', retry);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('online', retry);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [hydrated, syncStatus]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const handleAuthenticated = async (session) => {
-    writeSession(session);
-    setAuthSession(session);
+    adoptSession(session);
     setGuestMode(false);
     try { localStorage.setItem('sp_guest_mode', 'false'); } catch { /* 무시 */ }
     setAuthNotice('');
@@ -809,8 +973,14 @@ export default function App() {
   const handleLogout = async () => {
     const current = authSession;
     setAccountOpen(false);
+    // 로그아웃 직전에 밀린 변경을 먼저 올린다(1.5초 대기 중인 저장 유실 방지).
+    if (current && hydrated) {
+      try { await saveToServer(current); } catch { /* 오프라인이면 아래 로컬 로그아웃은 진행 */ }
+    }
+    if (saveTimerRef.current) { clearTimeout(saveTimerRef.current); saveTimerRef.current = null; }
     await signOutSupabase(current);
     writeSession(null);
+    sessionRef.current = null;
     setAuthSession(null);
     setSyncStatus('off');
     setLastSyncedAt(null);
@@ -832,10 +1002,15 @@ export default function App() {
     }
     // 서버 계정과 기록이 지워졌으니 이 기기에 남은 같은 기록도 지운다.
     clearLocalData();
+    removeAccountStash(authSession.userId);
+    writeSyncMeta({ ownerId: null, points: null });
+    if (hydrateRetryRef.current) { clearTimeout(hydrateRetryRef.current); hydrateRetryRef.current = null; }
     writeSession(null);
+    sessionRef.current = null;
     setAuthSession(null);
     setSyncStatus('off');
     setLastSyncedAt(null);
+    setHydrated(true);
     setAccountOpen(false);
     try { localStorage.setItem('sp_guest_mode', 'false'); } catch { /* 무시 */ }
     setGuestMode(false);
@@ -1039,7 +1214,7 @@ export default function App() {
                     ? <span className="app-user-name-text">{user.name || '내 계정'}</span>
                     : <span>로그인</span>}
                 </span>
-                {authSession && syncStatus === 'error' && (
+                {authSession && (syncStatus === 'error' || syncStatus === 'offline') && (
                   <span aria-label="동기화 대기 중" style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#F59E0B' }} />
                 )}
               </button>

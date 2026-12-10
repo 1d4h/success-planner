@@ -7,6 +7,7 @@
  *  - 되돌릴 수 없으므로 호출부(AccountSheet)에서 2단계 확인을 거친 뒤에만 부른다.
  */
 import type { AuthSession } from './supabaseAuth';
+import { apiUrl } from './appBaseUrl';
 
 export interface DeleteAccountResult {
   ok: boolean;
@@ -23,7 +24,8 @@ export const DELETE_ERROR_MESSAGES: Record<string, string> = {
 
 export async function deleteAccount(
   session: AuthSession | null,
-  endpoint: string = '/api/account/delete',
+  // Android 앱은 https://localhost 에서 동작해 상대경로가 깨진다 → 배포 도메인 절대 주소를 쓴다.
+  endpoint: string = apiUrl('/api/account/delete'),
 ): Promise<DeleteAccountResult> {
   if (!session?.accessToken) return { ok: false, code: 'SESSION_EXPIRED', message: DELETE_ERROR_MESSAGES.SESSION_EXPIRED };
   try {
