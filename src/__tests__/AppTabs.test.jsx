@@ -353,6 +353,11 @@ describe('오늘의 터치 3번 — 터치 → 추천 카드 → 보상형 광�
     expect(dialog.textContent).not.toContain('오퍼월');
     expect(dialog.textContent).not.toContain('Google AdMob·쿠팡 파트너스 정책');
     expect(dialog.textContent).not.toContain('카드를 눌러 이동해도');
+    // 모달 안의 「7일 완주 챌린지」 안내 박스는 없다(주간 출석은 루틴 탭 카드가 맡는다).
+    expect(dialog.textContent).not.toContain('7일 완주 챌린지');
+    expect(dialog.textContent).not.toContain('성공플래너 추천');
+    expect(dialog.textContent).not.toContain('주간 출석 보기');
+    expect(dialog.querySelector('article')).toBeNull();
     // 상세 고지는 /reward-policy.html 한 줄 링크로만 알린다
     expect(dialog.querySelector('a[href="/reward-policy.html"]')).not.toBeNull();
     // 모달을 닫으면 카드가 그대로 0/3회다

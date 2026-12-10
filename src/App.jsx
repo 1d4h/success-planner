@@ -1561,10 +1561,6 @@ export default function App() {
           startAdReward('mission');
         }}
         onClose={() => setTouchModalOpen(false)}
-        onGoWeekly={() => {
-          setTouchModalOpen(false);
-          setTimeout(() => document.getElementById('weekly-attendance-title')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 0);
-        }}
         busy={adBusy}
       />
 
