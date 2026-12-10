@@ -155,9 +155,9 @@ APK 메타데이터(`aapt2 dump badging`): `package=com.d4h.successplanner`, `ve
 | `npm test` · `npm run lint` | **350/350 통과**, 0 errors (6 warnings) |
 | `npm run build` | 통과 — 로그인 홈 번들(`로그인 없이 체험하기`·`auth-email`) + Supabase 공개 키 주입 |
 | 웹 자산 동기화 | `npx cap sync` 는 이 컨테이너에서 `os.userInfo()` ENOENT 로 실패 → `dist/` 를 `android/app/src/main/assets/public/` 에 직접 복사(플러그인 구성은 12-09 동기화 그대로) |
-| `./gradlew --offline assembleDebug` | **BUILD SUCCESSFUL** → `app-debug.apk` 15,657,823B |
-| `./gradlew --offline bundleRelease` | **BUILD SUCCESSFUL** → `app-release.aab` 10,410,922B (unsigned, `jarsigner -verify` → `jar is unsigned`) |
-| APK 자산 확인 | `assets/public/index.html` 에 `로그인 없이 체험하기`·`auth-email`·`내 기록 초기화`·`계정 삭제`·Supabase URL·공개 키 포함 = 새 화면이 실제로 들어갔음 |
+| `./gradlew --offline assembleDebug` | **BUILD SUCCESSFUL** → `app-debug.apk` 15,657,823B (a9d6cd6) → 최종 `8aeb0a6`(비밀번호 재설정 화면 추가) 재빌드 **15,814,285B** |
+| `./gradlew --offline bundleRelease` | **BUILD SUCCESSFUL** → `app-release.aab` 10,410,922B → 최종 `8aeb0a6` **10,411,571B** (unsigned, `jarsigner -verify` → `jar is unsigned`) |
+| APK 자산 확인 | `assets/public/index.html` 에 `로그인 없이 체험하기`·`auth-email`·`내 기록 초기화`·`계정 삭제`·`새 비밀번호 설정`·Supabase URL·공개 키 포함 = 새 화면이 실제로 들어갔음 |
 | APK 메타데이터 | `com.d4h.successplanner` · versionCode 1 · versionName 1.0 · minSdk 24 · targetSdk 36 |
 
 산출물: `downloads/success_planner_android/성공플래너-debug-auth-1.0-2026-12-10.apk`,
