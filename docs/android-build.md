@@ -240,3 +240,28 @@ MD5 — debug `8ab847455ec9c56dc645616a95be62a8`, AAB `0a6f3dc06f9f70d51a5ff3455
 산출물: `downloads/success_planner_android/성공플래너-debug-oauth-1.0-2026-12-10.apk`,
 `downloads/success_planner_android/성공플래너-release-oauth-1.0-2026-12-10-unsigned.aab`.
 설정·동작·남은 카카오 비즈 앱 조건은 `docs/oauth-login.md` 참고.
+
+### 홈 4단 디자인 개편 후 재빌드 (2026-12-11, `66673e1` · 앱 변경 `7d35b99`)
+
+루틴 탭 첫 화면을 「내 포인트 · 오늘 성공 · 오늘 할 일」 4단으로 재구성하고, 개인정보 처리방침을 v1.5 로 올린 판.
+정책 페이지가 바뀌었으므로(`privacy.html` v1.5, `terms.html` 푸터 버전 1.2 로 정정) APK 안의 정책 문서도 새 판으로 다시 넣었다.
+
+| 단계 | 결과 |
+|---|---|
+| `npm test` · `npm run lint` | **414/414 통과**(홈 3단 테스트 7건 신설), 0 errors (6 warnings — 모두 기존 경고) |
+| `npm run build` | 통과 — `dist/index.html` 485.21 kB(gzip 146.69 kB), `dist/privacy.html`(v1.5)·`dist/terms.html`(v1.2) 포함 |
+| `npx cap sync android` | 통과 — `NODE_OPTIONS=--require=/workspace/scratch/spfix/os-userinfo-patch.cjs` 로 `os.userInfo() ENOENT` 회피. 플러그인 3개(admob 8.5.1 · app 8.1.2 · browser 8.0.5) |
+| `./gradlew assembleDebug` | **BUILD SUCCESSFUL** → `app-debug.apk` **15,755,230B** (androidx.browser 1.9.0 캐시가 없어 `--offline` 불가 → 온라인 빌드. 첫 시도에서 `mergeDebugAssets` 가 이전 산출물을 못 지워 실패해 `app/build/intermediates/assets/debug/mergeDebugAssets` 를 지우고 재실행 → 성공) |
+| `./gradlew bundleRelease -x lintVitalRelease` | **BUILD SUCCESSFUL** → `app-release.aab` **10,440,326B** (unsigned — `META-INF/*.RSA·SF·DSA` 0건, `jarsigner -verify` → `no manifest`) |
+| APK 자산 확인 | `assets/public/index.html` 에 `오늘 성공`·`포인트 내역` 포함, `<meta name="sp-phase2-commerce">` **없음**(1차 2탭 빌드 확인), `privacy.html` **v1.5**·`terms.html` **v1.2**·`account-deletion.html` **v1.2** |
+| APK 메타데이터 | `com.d4h.successplanner` · versionCode 1 · versionName 1.0 · minSdk 24 · targetSdk 36 (변경 없음) |
+
+산출물: `downloads/success_planner_android/성공플래너-debug-home-1.0-2026-12-11.apk`,
+`downloads/success_planner_android/성공플래너-release-home-1.0-2026-12-11-unsigned.aab`.
+MD5 — debug `cc9140fd5d37dd5845d3f75282b25777`, AAB `98cab532e4fed113bf3d8795b51f2f11`.
+직전 카카오·Google 로그인 빌드(`...-debug-oauth-...apk`·`...-release-oauth-...aab`)는 같은 폴더에 그대로 보관.
+
+> **2차 5탭 미리보기 빌드 방법(2026-12-11 변경)**: 이 컨테이너의 `vite build` 는 `.env.production`·`process.env` 의 `VITE_*` 값을
+> `import.meta.env` 번들 객체에 넣지 않아, `VITE_ENABLE_PHASE2_COMMERCE=true` 만으로는 2탭으로 빌드됐다.
+> 그래서 `preview/phase2-5tabs` 브랜치의 `index.source.html` 에만 `<meta name="sp-phase2-commerce" content="true">` 를 두고
+> `featureFlags.ts` 가 그 meta 도 읽게 했다. main 에는 이 meta 가 없으므로 1차 2탭 빌드가 유지된다.
