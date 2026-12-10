@@ -40,6 +40,14 @@ describe('개인정보 처리방침 — 광고·SSV 고지', () => {
     expect(privacyHtml).toContain('Google LLC (Google AdMob)');
   });
 
+  it('시간 동기화 외부 호출(worldtimeapi.org·timeapi.io)을 §4 에 병기한다', () => {
+    expect(privacyHtml).toMatch(/버전 1\.[3-9]/);
+    expect(privacyHtml).toContain('worldtimeapi.org');
+    expect(privacyHtml).toContain('timeapi.io');
+    expect(privacyHtml).toContain('서버 기준 시각');
+    expect(privacyHtml).toContain('접속 IP');
+  });
+
   it('광고·포인트 정책과 같은 원칙(보상형만, 현금·기프티콘 교환 없음)을 말한다', () => {
     expect(privacyHtml).toContain('배너·전면 광고를 쓰지 않고');
     expect(rewardHtml).toContain('현금·기프티콘 등 금전적 항목으로 교환하지 않습니다');

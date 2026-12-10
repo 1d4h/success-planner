@@ -38,6 +38,19 @@ describe('정책·법무 페이지', () => {
     expect(terms).toContain('/account-deletion.html');
   });
 
+  it('이용약관이 계정·동기화·삭제의 실제 동작을 반영한다(v1.1)', () => {
+    const terms = read('public/terms.html');
+    expect(terms).toContain('버전 1.1');
+    expect(terms).toContain('Supabase Auth');
+    expect(terms).toContain('서울 리전');
+    expect(terms).toContain('계정 삭제');
+    expect(terms).toContain('내 기록 초기화');
+    // 실제와 어긋나는 옛 서술이 남아 있지 않은지 고정
+    expect(terms).not.toContain('별도의 회원 서버를 운영하지 않습니다');
+    expect(terms).not.toContain('서버 전송·검증 없음');
+    expect(terms).not.toContain('기록은 이용자의 기기 안에만 저장되며');
+  });
+
   it('개인정보·삭제·광고 정책 페이지가 약관과 서로를 링크한다', () => {
     for (const p of ['public/privacy.html', 'public/account-deletion.html', 'public/reward-policy.html']) {
       expect(read(p), p).toContain('href="/terms.html"');
