@@ -261,6 +261,26 @@ MD5 — debug `8ab847455ec9c56dc645616a95be62a8`, AAB `0a6f3dc06f9f70d51a5ff3455
 MD5 — debug `cc9140fd5d37dd5845d3f75282b25777`, AAB `98cab532e4fed113bf3d8795b51f2f11`.
 직전 카카오·Google 로그인 빌드(`...-debug-oauth-...apk`·`...-release-oauth-...aab`)는 같은 폴더에 그대로 보관.
 
+### 터치 모달 「7일 완주 챌린지」 박스 제거 · 이용약관 v1.3 후 재빌드 (2026-12-11, 앱 변경 `ef02630` · 약관 `2e2e020`)
+
+대표가 APK 를 직접 열어 「오늘의 추천 카드」 모달 안의 「7일 완주 챌린지」 안내 박스를 빼 달라고 한 판.
+같은 날 월억 측 교차 확인에서 나온 P1(약관 §3 「닉네임·프로필 사진」 → 「닉네임」)도 함께 반영했다.
+
+| 단계 | 결과 |
+|---|---|
+| `npm test` · `npm run lint` | **414/414 통과**(모달에 7일 완주·추천 카드·주간 출석 보기·`article` 이 없음을 고정, `legalPages` 는 약관 v1.3 기준), 0 errors (6 warnings — 모두 기존 경고) |
+| `npm run build` | 통과 — `dist/index.html` 484.19 kB(gzip 146.55 kB), `dist/terms.html` **v1.3** |
+| `npx cap sync android` | 통과 — `NODE_OPTIONS=--require=/workspace/scratch/spfix/os-userinfo-patch.cjs` 로 `os.userInfo() ENOENT` 회피. 플러그인 3개(admob 8.5.1 · app 8.1.2 · browser 8.0.5) |
+| `./gradlew assembleDebug` | **BUILD SUCCESSFUL** (1m 26s) → `app-debug.apk` **15,754,918B** |
+| `./gradlew bundleRelease -x lintVitalRelease` | **BUILD SUCCESSFUL** → `app-release.aab` **10,440,248B** (unsigned — `META-INF/*.RSA·SF·DSA` 0건, `jarsigner -verify` → `jar is unsigned`) |
+| APK 자산 확인 | `assets/public/index.html` 에 `7일 완주 챌린지` **0건**·`오늘 성공` 포함, `terms.html` **v1.3**(「프로필 사진은 요청하지 않습니다」 포함), `<meta name="sp-phase2-commerce">` **없음**(1차 2탭 빌드) |
+| APK 메타데이터 | `com.d4h.successplanner` · versionCode 1 · versionName 1.0 · minSdk 24 · targetSdk 36 · compileSdk 36 (변경 없음), debug 서명 `CN=Android Debug` |
+
+산출물: `downloads/success_planner_android/성공플래너-debug-modal-1.0-2026-12-11.apk`,
+`downloads/success_planner_android/성공플래너-release-modal-1.0-2026-12-11-unsigned.aab`.
+MD5 — debug `d5b6a4184fd70e49ea1c50733649ed3b`, AAB `6ec28313817fb0c2e32750f400802959`.
+직전 홈 4단 빌드(`...-debug-home-...apk`·`...-release-home-...aab`)는 같은 폴더에 그대로 보관.
+
 > **2차 5탭 미리보기 빌드 방법(2026-12-11 변경)**: 이 컨테이너의 `vite build` 는 `.env.production`·`process.env` 의 `VITE_*` 값을
 > `import.meta.env` 번들 객체에 넣지 않아, `VITE_ENABLE_PHASE2_COMMERCE=true` 만으로는 2탭으로 빌드됐다.
 > 그래서 `preview/phase2-5tabs` 브랜치의 `index.source.html` 에만 `<meta name="sp-phase2-commerce" content="true">` 를 두고
