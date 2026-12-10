@@ -161,3 +161,28 @@ describe('비밀번호 재설정 링크로 돌아왔을 때', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
+
+describe('SNS 간편로그인(카카오·Google)', () => {
+  it('카카오와 Google 버튼이 이메일 로그인과 함께 보인다', async () => {
+    await render();
+    expect(container.querySelector('[aria-label="카카오로 시작하기"]')).not.toBeNull();
+    expect(container.querySelector('[aria-label="Google로 시작하기"]')).not.toBeNull();
+    expect(container.textContent).toContain('또는 이메일로 로그인');
+  });
+
+  it('카카오 버튼을 누르면 카카오 승인 주소를 준비하고 이 기기에 verifier 를 남긴다', async () => {
+    await render();
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const kakao = container.querySelector('[aria-label="카카오로 시작하기"]');
+    await act(async () => {
+      kakao.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await Promise.resolve();
+    });
+    const pending = JSON.parse(localStorage.getItem('sp_oauth_pending') || '{}');
+    expect(pending.provider).toBe('kakao');
+    expect(pending.verifier.length).toBeGreaterThan(20);
+    // 승인 주소를 만드는 데는 네트워크가 필요 없다
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

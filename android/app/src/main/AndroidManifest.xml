@@ -38,6 +38,20 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!--
+              SNS 간편로그인 콜백 딥링크.
+              카카오·Google 로그인은 인앱 WebView 가 막혀 외부 브라우저(@capacitor/browser)에서 한다.
+              로그인 후 Supabase 가 이 스킴으로 돌려보내면 앱이 다시 열리고,
+              JS(@capacitor/app appUrlOpen → completeOAuthSignIn)가 세션을 마무리한다.
+              Supabase Authentication → URL Configuration 에도 같은 주소를 등록해야 한다.
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.d4h.successplanner" android:host="auth" android:pathPrefix="/callback" />
+            </intent-filter>
+
         </activity>
 
         <provider
