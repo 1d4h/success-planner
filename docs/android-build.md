@@ -190,6 +190,23 @@ APK 안의 약관·처리방침도 새 판이어야 한다. 그래서 웹 자산
 MD5 — debug `3debf8301eaebe6257a6250242389b67`, AAB `38e550fd8f2e769610f8a79200f84ff2`.
 직전 로그인 홈 빌드(`...-debug-auth-...apk`·`...-release-auth-...aab`)는 같은 폴더에 그대로 보관.
 
+## 인증·동기화 치명버그 수정 후 재빌드 (2026-12-10, `e6d4dd1`)
+
+| 단계 | 결과 |
+|---|---|
+| `npm test` · `npm run lint` | **390/390 통과**, 0 errors (6 warnings — 모두 기존 경고) |
+| `npm run build` | 통과 — `dist/index.html` 448.10 kB(gzip 136.54 kB), `dist/terms.html`·`privacy.html` 정정분 포함 |
+| 웹 자산 동기화 | `NODE_OPTIONS=--require /workspace/scratch/spfix/os-userinfo-patch.cjs npx cap sync android` → **성공**(1 플러그인: admob 8.5.1) |
+| `./gradlew --offline assembleDebug` | **BUILD SUCCESSFUL** (1m56s) → `app-debug.apk` **15,816,779B** |
+| `./gradlew --offline bundleRelease` | **BUILD SUCCESSFUL** (1m28s) → `app-release.aab` **10,415,383B** — `jarsigner -verify` → `jar is unsigned` |
+| APK 자산 확인 | `assets/public/index.html` 에 `계정에 동기화된 기록도 같은 초기 상태로`·`sp_sync_meta` 포함 = 수정된 번들이 실제로 들어갔음 |
+| APK 메타데이터 | `com.d4h.successplanner` · versionCode 1 · versionName 1.0 · minSdk 24 · targetSdk 36 · compileSdk 36 |
+
+산출물: `downloads/success_planner_android/성공플래너-debug-fix-1.0-2026-12-10.apk`,
+`downloads/success_planner_android/성공플래너-release-fix-1.0-2026-12-10-unsigned.aab`.
+MD5 — debug `8ab847455ec9c56dc645616a95be62a8`, AAB `0a6f3dc06f9f70d51a5ff3455abea0fe1`.
+직전 법무 문구 빌드(`...-debug-legal-...apk`·`...-release-legal-...aab`)는 같은 폴더에 그대로 보관.
+
 ## 아직 남은 것 (출시 전)
 
 1. **AdMob 콘솔 SSV 콜백 URL 등록(사용자 1회)** — `https://success-planner-sand.vercel.app/api/admob-ssv`
