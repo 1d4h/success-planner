@@ -6,15 +6,29 @@
   /* Bright & Positive Light Theme Palette (2026-12-10)
      — 어두운 다크 테마를 밝은 라이트 테마로 전환. 배경은 아주 옅은 하늘빛 회색,
        카드는 흰색, 글자는 잉크색으로 두어 WCAG 대비를 확보한다. */
-  --bg-main: #F6F8FC;
+  /* 2026-12-11 홈 디자인 개편 — 참고 화면(포인트 몬스터)처럼 연회색 바탕 + 순백 카드.
+     바탕을 살짝 회색으로 낮춰 흰 카드가 또렷하게 떠 보이게 했다(#F6F8FC → #F6F7F9). */
+  --bg-main: #F6F7F9;
   --bg-card: #FFFFFF;
   --bg-card-hover: #FFFFFF;
   --bg-input: #FFFFFF;
-  --bg-subtle: #F3F6FB;
-  --bg-subtle-2: #EAF0F8;
-  --border-color: #E3E9F2;
+  --bg-subtle: #F3F4F6;
+  --bg-subtle-2: #EAECEF;
+  --border-color: #E7E9EE;
   --border-strong: #CBD5E1;
-  --border-glow: rgba(99, 102, 241, 0.28);
+  --border-glow: rgba(45, 212, 191, 0.28);
+
+  /* 민트 포인트 — 홈 개편의 주 색. 버튼·진행 막대·완료 표시에 쓴다. */
+  --mint-50: #ECFDF9;
+  --mint-100: #CCFBF1;
+  --mint-300: #5EEAD4;
+  --mint-400: #2DD4BF;
+  --mint-500: #14B8A6;
+  --mint-600: #0D9488;
+  --mint-700: #0F766E;
+  --mint-grad: linear-gradient(135deg, #2DD4BF 0%, #0D9488 100%);
+  --badge-red: #EF4444;
+  --badge-green: #10B981;
   
   /* 글자 색은 눈이 편한 고대비로 — 주요 제목 #111827,
      보조 글씨도 흰 카드 위 7:1 안팎이 되게 어둡게 잡는다(2026-12-10 큰글씨 개편). */
@@ -75,10 +89,8 @@ body {
   color: var(--text-primary);
   min-height: 100vh;
   overflow-x: hidden;
-  background-image: 
-    radial-gradient(circle at 10% -6%, rgba(255, 202, 128, 0.38) 0%, transparent 38%),
-    radial-gradient(circle at 92% 0%, rgba(196, 208, 255, 0.55) 0%, transparent 42%),
-    radial-gradient(circle at 50% 108%, rgba(250, 205, 232, 0.32) 0%, transparent 55%);
+  /* 2026-12-11 개편: 색 번짐을 걷어 내고 위쪽에만 옅은 민트 기운을 남긴다(참고 화면의 담백한 바탕). */
+  background-image: radial-gradient(circle at 50% -12%, rgba(45, 212, 191, 0.12) 0%, transparent 46%);
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   word-break: keep-all;
@@ -265,8 +277,9 @@ body {
 }
 .app-tab:hover { color: var(--text-primary); background: #FFFFFF; }
 .app-tab.is-active {
-  background: linear-gradient(135deg, #6366F1, #EC4899);
+  background: var(--mint-grad);
   color: #FFFFFF;
+  box-shadow: 0 6px 14px -10px rgba(13, 148, 136, 0.9);
 }
 .app-tab:focus-visible {
   outline: 2px solid #4F46E5;
@@ -366,8 +379,184 @@ body {
   .app-subtab { flex: 1; padding: 6px 8px !important; }
 }
 
-/* 영문 제목은 넓은 화면에서만 */
+/* 영문 제목은 넓은 화면에서만 — 폰 화면(≤768px)에서는 한국어 이름을 보여 준다(2026-12-11). */
 .app-title-short { display: none; }
+@media (max-width: 768px) {
+  .app-title-full { display: none !important; }
+  .app-title-short { display: inline !important; }
+}
+
+/* ───────── 홈 3단 (내 포인트 · 오늘 성공 · 오늘 할 일) — 2026-12-11 ───────── */
+.pm-card {
+  background: #FFFFFF;
+  border: 1px solid #EDEFF3;
+  border-radius: 20px;
+  box-shadow: 0 2px 10px -6px rgba(16, 24, 40, 0.16), 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+
+/* ① 내 포인트 */
+.pm-points { padding: 18px 18px 0; }
+.pm-points-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.pm-points-title { font-size: 1rem; font-weight: 700; color: var(--text-secondary); letter-spacing: -0.2px; }
+.pm-points-value { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.pm-coin { display: inline-flex; width: 34px; height: 34px; flex-shrink: 0; }
+.pm-coin svg { width: 34px; height: 34px; }
+.pm-points-num {
+  font-size: 2.5rem;
+  line-height: 1.05;
+  font-weight: 900;
+  letter-spacing: -1.8px;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.pm-points-unit { font-size: 1.25rem; font-weight: 800; color: var(--text-primary); align-self: flex-end; padding-bottom: 7px; }
+.pm-refresh {
+  width: 42px; height: 42px; flex-shrink: 0;
+  border-radius: 50%; border: none; cursor: pointer;
+  background: #F3F4F6; color: #4B5563;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.pm-refresh:disabled { cursor: progress; }
+.pm-refresh:focus-visible { outline: 2px solid var(--mint-600); outline-offset: 2px; }
+.pm-spin { animation: pm-rotate 1s linear infinite; }
+@keyframes pm-rotate { to { transform: rotate(360deg); } }
+
+.pm-points-actions {
+  display: grid; grid-template-columns: 1fr 1px 1fr; align-items: center;
+  margin: 16px -18px 0; border-top: 1px solid #F1F2F5;
+}
+.pm-points-actions button {
+  min-height: 56px; border: none; background: transparent; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font-family: inherit; font-size: 1.0625rem; font-weight: 800; color: var(--text-primary);
+}
+.pm-points-actions button:active { background: #F8FAFB; }
+.pm-points-actions button:focus-visible { outline: 2px solid var(--mint-600); outline-offset: -4px; border-radius: 12px; }
+.pm-points-divider { width: 1px; height: 24px; background: #E5E7EB; }
+
+/* ② 오늘 성공 */
+.pm-gauge {
+  width: 100%; display: flex; align-items: center; gap: 12px;
+  padding: 14px 14px 14px 16px; cursor: pointer; text-align: left;
+  font-family: inherit; color: inherit;
+}
+.pm-gauge:active { transform: scale(0.995); }
+.pm-gauge:focus-visible { outline: 2px solid var(--mint-600); outline-offset: 2px; }
+.pm-gauge-emoji {
+  width: 44px; height: 44px; flex-shrink: 0; border-radius: 15px;
+  background: var(--mint-50); color: var(--mint-700);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.pm-gauge-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.pm-gauge-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.pm-gauge-title { font-size: 1.0625rem; font-weight: 800; color: var(--text-primary); }
+.pm-gauge-count { font-size: 1rem; font-weight: 800; color: var(--mint-700); font-variant-numeric: tabular-nums; }
+.pm-gauge-count b { font-size: 1.25rem; }
+.pm-gauge-bar { display: flex; gap: 4px; }
+.pm-gauge-seg { flex: 1; height: 8px; border-radius: 999px; background: #E5E7EB; transition: background 0.2s ease; }
+.pm-gauge-seg.is-on { background: var(--mint-grad); }
+.pm-gauge-sub { font-size: 0.9375rem; font-weight: 700; color: var(--text-muted); }
+.pm-gauge-arrow { color: #9CA3AF; flex-shrink: 0; }
+
+/* ③ 오늘 할 일 */
+.pm-tasks-wrap { display: flex; flex-direction: column; }
+.pm-section-title { font-size: 1.25rem; font-weight: 900; color: var(--text-primary); letter-spacing: -0.4px; margin: 4px 0 10px 2px; }
+.pm-tasks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; }
+/* 2차(5탭)는 타일이 5개 — 좁은 화면에서도 한 줄에 들어가도록 5칸으로 나눈다. */
+.pm-tasks.is-five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.pm-task {
+  border: none; background: transparent; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  padding: 6px 2px 8px; min-height: 100px; border-radius: 16px;
+  font-family: inherit; color: inherit;
+}
+.pm-task:active { transform: scale(0.96); }
+.pm-task:focus-visible { outline: 2px solid var(--mint-600); outline-offset: 0; }
+.pm-task-icon { position: relative; width: 54px; height: 54px; display: inline-flex; }
+.pm-task-icon > svg { width: 54px; height: 54px; filter: drop-shadow(0 5px 6px rgba(16, 24, 40, 0.10)); }
+.pm-badge {
+  position: absolute; top: -3px; right: -4px;
+  min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px;
+  background: var(--badge-red); color: #FFFFFF;
+  font-size: 0.8125rem; font-weight: 900; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 2px solid var(--bg-main);
+}
+.pm-check {
+  position: absolute; right: -3px; bottom: -2px;
+  width: 25px; height: 25px; border-radius: 50%;
+  background: var(--badge-green); border: 2px solid #FFFFFF;
+  display: inline-flex; align-items: center; justify-content: center;
+  box-shadow: 0 2px 6px -2px rgba(16, 185, 129, 0.7);
+}
+.pm-check svg { width: 17px; height: 17px; }
+.pm-task-label { font-size: 0.9375rem; font-weight: 800; color: var(--text-primary); line-height: 1.2; word-break: keep-all; }
+.pm-task-sub { font-size: 0.875rem; font-weight: 700; color: var(--text-muted); line-height: 1.15; }
+.pm-task.is-done .pm-task-label { color: var(--text-secondary); }
+.pm-task.is-done .pm-task-sub { color: var(--mint-700); }
+
+/* ───────── 홈 바텀시트 (포인트 내역 · 앱 내 혜택) ───────── */
+.pm-sheet-wrap {
+  position: fixed; inset: 0; z-index: 1200;
+  background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(5px);
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.pm-sheet {
+  width: 100%; max-width: 520px; max-height: calc(100vh - 40px); overflow-y: auto;
+  background: #FFFFFF; border-top-left-radius: 22px; border-top-right-radius: 22px;
+  padding: 18px 18px calc(24px + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; gap: 12px;
+  box-shadow: 0 -18px 44px -24px rgba(15, 23, 42, 0.5);
+  animation: pm-sheet-up 0.22s ease-out;
+}
+@keyframes pm-sheet-up { from { transform: translateY(18px); opacity: 0.7; } to { transform: none; opacity: 1; } }
+.pm-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pm-sheet-title { font-size: 1.25rem; font-weight: 900; color: var(--text-primary); letter-spacing: -0.3px; }
+.pm-sheet-close {
+  width: 42px; height: 42px; border-radius: 50%; border: none; cursor: pointer;
+  background: #F3F4F6; color: #4B5563;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.pm-sheet-close:focus-visible { outline: 2px solid var(--mint-600); outline-offset: 2px; }
+.pm-sheet-body { display: flex; flex-direction: column; gap: 12px; }
+.pm-sheet-empty { font-size: 1rem; color: var(--text-secondary); line-height: 1.6; padding: 8px 2px; }
+.pm-sheet-lead { font-size: 1rem; font-weight: 700; color: var(--text-secondary); line-height: 1.55; }
+.pm-sheet-note { font-size: 0.875rem; color: var(--text-muted); line-height: 1.6; }
+.pm-sheet-note a { color: var(--mint-700); font-weight: 800; text-underline-offset: 2px; }
+.pm-hist-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.pm-hist-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #F8FAFB; border-radius: 14px; }
+.pm-hist-icon { width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
+.pm-hist-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pm-hist-text b { font-size: 1rem; font-weight: 800; color: var(--text-primary); }
+.pm-hist-text span { font-size: 0.875rem; color: var(--text-muted); font-weight: 600; }
+.pm-hist-points { font-size: 1rem; font-weight: 900; color: var(--mint-700); white-space: nowrap; }
+.pm-hist-total { display: flex; align-items: center; justify-content: space-between; padding-top: 12px; border-top: 1px dashed #E5E7EB; font-size: 1rem; font-weight: 800; color: var(--text-secondary); }
+.pm-hist-total b { font-size: 1.125rem; font-weight: 900; color: var(--mint-700); }
+.pm-balance { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--mint-50); border: 1px solid var(--mint-100); }
+.pm-balance-label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9375rem; font-weight: 800; color: var(--mint-700); }
+.pm-balance b { font-size: 1.125rem; font-weight: 900; color: var(--mint-700); }
+.pm-benefit-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.pm-benefit-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #EEF1F5; border-radius: 14px; }
+.pm-benefit-icon { width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
+.pm-benefit-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pm-benefit-text b { font-size: 1rem; font-weight: 800; color: var(--text-primary); }
+.pm-benefit-text span { font-size: 0.875rem; font-weight: 600; color: var(--text-muted); }
+.pm-benefit-lock { color: #9CA3AF; flex-shrink: 0; }
+.pm-sheet-primary {
+  width: 100%; min-height: 52px; border: none; border-radius: 14px; cursor: pointer;
+  background: var(--mint-grad); color: #FFFFFF;
+  font-family: inherit; font-size: 1.0625rem; font-weight: 800;
+  box-shadow: 0 8px 18px -12px rgba(13, 148, 136, 0.9);
+}
+
+@media (max-width: 380px) {
+  .pm-points { padding: 16px 16px 0; }
+  .pm-points-actions { margin-left: -16px; margin-right: -16px; }
+  .pm-points-num { font-size: 2.25rem; }
+  .pm-task-icon, .pm-task-icon > svg { width: 48px; height: 48px; }
+  .pm-task { min-height: 94px; }
+  .pm-task-label { font-size: 0.875rem; }
+}
 
 /* 360px급(갤럭시 등 좁은 폰)에서는 헤더가 한 줄에 들어가게 한 번 더 줄인다 */
 @media (max-width: 380px) {

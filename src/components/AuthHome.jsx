@@ -30,6 +30,15 @@ import { isNativeApp, openExternalAuth } from '../lib/platform';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
+ * 카카오 로그인 준비 상태.
+ *
+ * 카카오 앱의 이메일 동의 항목(비즈 앱 전환)이 끝나기 전에는 카카오 인증 서버가
+ * KOE205 로 거절하므로, 지금은 버튼에 「준비 중」 배지를 붙이고 누르면 안내 문장을 보여 준다.
+ * 전환을 마치면 이 값만 true 로 바꾸면 배지가 사라지고 버튼이 바로 살아난다(구조·호출 그대로).
+ */
+const KAKAO_LOGIN_READY = false;
+
+/**
  * 비밀번호 재설정 메일의 링크로 돌아왔을 때 보여 주는 화면.
  * Supabase 는 링크에 #access_token=…&type=recovery 를 붙여 보낸다 — 그 토큰으로 새 비밀번호를 저장한다.
  */
@@ -364,9 +373,17 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '',
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <button
             type="button"
-            onClick={() => startSocial('kakao')}
+            onClick={() => {
+              if (!KAKAO_LOGIN_READY) {
+                setError('');
+                setNotice('카카오 연동 준비 중이에요. Google·이메일로 먼저 시작하실 수 있어요.');
+                return;
+              }
+              startSocial('kakao');
+            }}
             disabled={busy || oauthBusy}
             aria-label="카카오로 시작하기"
+            aria-describedby={KAKAO_LOGIN_READY ? undefined : 'kakao-soon-badge'}
             style={{
               width: '100%', minHeight: '52px', borderRadius: '14px', cursor: 'pointer',
               background: '#FEE500', border: '1px solid #FEE500', color: '#191919',
@@ -377,6 +394,18 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '',
           >
             <KakaoMark />
             카카오로 시작하기
+            {!KAKAO_LOGIN_READY && (
+              <span
+                id="kakao-soon-badge"
+                style={{
+                  fontSize: '0.875rem', fontWeight: 800, lineHeight: 1,
+                  padding: '4px 8px', borderRadius: '999px',
+                  background: 'rgba(25, 25, 25, 0.12)', color: '#3F2B00',
+                }}
+              >
+                준비 중
+              </span>
+            )}
           </button>
           <button
             type="button"

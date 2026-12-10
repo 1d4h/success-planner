@@ -224,3 +224,19 @@ MD5 — debug `8ab847455ec9c56dc645616a95be62a8`, AAB `0a6f3dc06f9f70d51a5ff3455
    대략적 위치(IP 기반, 분석+광고). 항목별 표는 `work/success-planner-store-package/store-listing-ko.md` §4-1.
    개인정보 처리방침 v1.3(2026-12-10)이 GA4·광고·SSV 조항과 시간 동기화 외부 호출을 담고 있어 그 표와 일치시킨다.
 8. **업로드 키 서명 AAB** — 현재 AAB 는 unsigned. Play 업로드 전 `ANDROID_KEYSTORE_*` Secrets 필요.
+
+### 카카오·Google 간편로그인 후 재빌드 (2026-12-10, `d0548ec`)
+
+| 단계 | 결과 |
+|---|---|
+| `npm test` · `npm run lint` | **405/405 통과**, 0 errors (6 warnings, 모두 기존 것) |
+| `npm run build` | 통과 — 로그인 홈에 「카카오로 시작하기」·「Google로 시작하기」 포함 |
+| `npx cap sync android` | 통과 — `NODE_OPTIONS=--require <os.userInfo 패치>` 우회로 `os.userInfo() ENOENT` 회피. 플러그인 3개 등록: `@capacitor-community/admob@8.5.1` · **`@capacitor/app@8.1.2`** · **`@capacitor/browser@8.0.5`** |
+| `./gradlew assembleDebug` | **BUILD SUCCESSFUL** → `app-debug.apk` **15,583,887B** (androidx.browser 1.9.0 신규 다운로드 필요해 오프라인 모드 불가 → 온라인 빌드) |
+| `./gradlew bundleRelease` | **BUILD SUCCESSFUL** → `app-release.aab` **10,433,459B** (unsigned, META-INF 서명 없음 확인) |
+| APK 자산 확인 | `assets/public/index.html` 에 `카카오로 시작하기`·`Google로 시작하기`·`sp_oauth_pending` 포함 |
+| 병합 매니페스트 확인 | `com.d4h.successplanner` 스킴 · host `auth` · pathPrefix `/callback` intent-filter 존재(VIEW·DEFAULT·BROWSABLE) |
+
+산출물: `downloads/success_planner_android/성공플래너-debug-oauth-1.0-2026-12-10.apk`,
+`downloads/success_planner_android/성공플래너-release-oauth-1.0-2026-12-10-unsigned.aab`.
+설정·동작·남은 카카오 비즈 앱 조건은 `docs/oauth-login.md` 참고.
