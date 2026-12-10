@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+# 앱 내부 API(광고 보상 검증·계정 삭제)는 검색 대상이 아니다.
+Disallow: /api/
+
+Sitemap: https://success-planner-sand.vercel.app/sitemap.xml

@@ -1,0 +1,370 @@
+/**
+ * Supabase Auth(이메일·비밀번호) + 계정별 기록 동기화 클라이언트.
+ *
+ * 설계 메모
+ *  - SDK(@supabase/supabase-js) 대신 Supabase REST(Auth·PostgREST)를 fetch 로 직접 호출한다.
+ *    앱이 단일 HTML(vite-plugin-singlefile)로 묶여 배포되므로 번들 크기를 늘리지 않고,
+ *    로그인·동기화에 필요한 6개 호출만 다룰 수 있으면 충분하다.
+ *  - 여기 쓰는 키는 Supabase **공개 키**(publishable/anon)다. 브라우저 번들에 들어가도 되는 값이고,
+ *    실제 접근 통제는 RLS(`auth.uid() = user_id`)와 로그인 세션 토큰이 담당한다.
+ *    service_role 키는 서버(Vercel 함수)에만 둔다.
+ *  - 네트워크가 없는 환경(앱 첫 실행 전, 오프라인)에서도 앱이 멈추지 않도록 모든 실패는
+ *    { ok:false, message } 로 돌려주고, 호출부는 로컬 기록으로 계속 동작한다.
+ */
+
+export interface SupabaseConfig {
+  url: string;
+  key: string;
+  configured: boolean;
+}
+
+export interface AuthSession {
+  accessToken: string;
+  refreshToken: string;
+  /** epoch ms — 이 시각이 지나면 access token 이 만료된다 */
+  expiresAt: number;
+  userId: string;
+  email: string;
+  /** 회원가입 때 입력한 표시 이름(없으면 빈 문자열) */
+  name: string;
+}
+
+export type AuthResult =
+  | { ok: true; session: AuthSession; needsEmailConfirm?: false }
+  | { ok: false; code: string; message: string; needsEmailConfirm?: boolean };
+
+export interface RemoteAppState {
+  state: Record<string, unknown>;
+  points: number;
+  updatedAt: string | null;
+}
+
+export const AUTH_STORAGE_KEY = 'sp_auth_session';
+const REQUEST_TIMEOUT_MS = 12_000;
+
+export const AUTH_ERROR_MESSAGES: Record<string, string> = {
+  invalid_credentials: '이메일 또는 비밀번호가 맞지 않아요. 다시 확인해 주세요.',
+  email_not_confirmed: '이메일 인증이 아직 끝나지 않았어요. 받은 메일의 인증 링크를 눌러 주세요.',
+  user_already_exists: '이미 가입된 이메일이에요. [로그인]에서 들어와 주세요.',
+  email_exists: '이미 가입된 이메일이에요. [로그인]에서 들어와 주세요.',
+  weak_password: '비밀번호가 너무 짧아요. 6자 이상으로 정해 주세요.',
+  over_email_send_rate_limit: '메일 발송 한도를 넘었어요. 잠시(약 1시간) 뒤 다시 시도해 주세요.',
+  over_request_rate_limit: '요청이 너무 잦아요. 1분 뒤 다시 시도해 주세요.',
+  signup_disabled: '지금은 새 회원가입을 받지 않고 있어요.',
+  email_address_invalid: '이메일 주소 형식을 확인해 주세요.',
+  validation_failed: '이메일 형식과 비밀번호(6자 이상)를 다시 확인해 주세요.',
+  user_not_found: '가입된 계정을 찾지 못했어요. 이메일을 확인해 주세요.',
+  session_not_found: '로그인이 만료되었어요. 다시 로그인해 주세요.',
+  refresh_token_not_found: '로그인이 만료되었어요. 다시 로그인해 주세요.',
+  refresh_token_already_used: '로그인이 만료되었어요. 다시 로그인해 주세요.',
+  not_configured: '지금은 계정 서버에 연결할 수 없어요. 잠시 뒤 다시 시도해 주세요.',
+  network: '인터넷 연결을 확인한 뒤 다시 시도해 주세요.',
+};
+
+export function authErrorMessage(code: string | undefined, fallback?: string): string {
+  if (code && AUTH_ERROR_MESSAGES[code]) return AUTH_ERROR_MESSAGES[code];
+  return fallback || '잠시 뒤 다시 시도해 주세요. 문제가 계속되면 jinung.biz@gmail.com 으로 알려 주세요.';
+}
+
+function readEnv(source: { VITE_SUPABASE_URL?: string; VITE_SUPABASE_ANON_KEY?: string } | undefined) {
+  return {
+    url: String(source?.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, ''),
+    key: String(source?.VITE_SUPABASE_ANON_KEY || '').trim(),
+  };
+}
+
+/** 빌드에 주입된 Supabase 공개 설정. 값이 없으면 로그인 기능을 끄고 게스트 모드로 동작한다. */
+export function getSupabaseConfig(): SupabaseConfig {
+  let env: { VITE_SUPABASE_URL?: string; VITE_SUPABASE_ANON_KEY?: string } | undefined;
+  try {
+    env = import.meta.env as unknown as { VITE_SUPABASE_URL?: string; VITE_SUPABASE_ANON_KEY?: string };
+  } catch {
+    env = undefined;
+  }
+  const { url, key } = readEnv(env);
+  return { url, key, configured: Boolean(url && key) };
+}
+
+export function isSupabaseConfigured(): boolean {
+  return getSupabaseConfig().configured;
+}
+
+async function request(
+  cfg: SupabaseConfig,
+  path: string,
+  init: RequestInit & { timeoutMs?: number } = {},
+): Promise<{ status: number; body: any }> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), init.timeoutMs ?? REQUEST_TIMEOUT_MS);
+  try {
+    const res = await fetch(`${cfg.url}${path}`, {
+      ...init,
+      signal: controller.signal,
+      headers: {
+        apikey: cfg.key,
+        'Content-Type': 'application/json',
+        ...(init.headers || {}),
+      },
+    });
+    const text = await res.text();
+    let body: any = null;
+    if (text) {
+      try {
+        body = JSON.parse(text);
+      } catch {
+        body = { message: text.slice(0, 200) };
+      }
+    }
+    return { status: res.status, body };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function errorCode(body: any): string | undefined {
+  if (!body) return undefined;
+  return body.error_code || body.code || body.error || undefined;
+}
+
+function sessionFrom(body: any, emailFallback = ''): AuthSession | null {
+  if (!body || !body.access_token || !body.refresh_token) return null;
+  const user = body.user || {};
+  const expiresIn = Number(body.expires_in) || 3600;
+  return {
+    accessToken: body.access_token,
+    refreshToken: body.refresh_token,
+    expiresAt: body.expires_at ? Number(body.expires_at) * 1000 : Date.now() + expiresIn * 1000,
+    userId: String(user.id || ''),
+    email: String(user.email || emailFallback || ''),
+    name: String(user.user_metadata?.name || ''),
+  };
+}
+
+/** 이메일·비밀번호로 회원가입. (Supabase 'Confirm email' 이 꺼져 있으면 즉시 로그인 세션을 준다.) */
+export async function signUp(
+  params: { email: string; password: string; name?: string },
+  cfg: SupabaseConfig = getSupabaseConfig(),
+): Promise<AuthResult> {
+  if (!cfg.configured) return { ok: false, code: 'not_configured', message: authErrorMessage('not_configured') };
+  const email = params.email.trim();
+  try {
+    const { status, body } = await request(cfg, '/auth/v1/signup', {
+      method: 'POST',
+      body: JSON.stringify({
+        email,
+        password: params.password,
+        data: { name: (params.name || '').trim() },
+      }),
+    });
+    const session = sessionFrom(body, email);
+    if (status < 300 && session) return { ok: true, session };
+    if (status < 300 && body?.id) {
+      // 이메일 인증이 켜진 프로젝트에서의 응답(세션 없음)
+      return {
+        ok: false,
+        code: 'email_confirmation_required',
+        message: '가입 확인 메일을 보냈어요. 메일의 인증 링크를 누른 뒤 로그인해 주세요.',
+        needsEmailConfirm: true,
+      };
+    }
+    const code = errorCode(body) || `http_${status}`;
+    return { ok: false, code, message: authErrorMessage(code, body?.msg || body?.message) };
+  } catch {
+    return { ok: false, code: 'network', message: authErrorMessage('network') };
+  }
+}
+
+/** 이메일·비밀번호 로그인 */
+export async function signInWithPassword(
+  params: { email: string; password: string },
+  cfg: SupabaseConfig = getSupabaseConfig(),
+): Promise<AuthResult> {
+  if (!cfg.configured) return { ok: false, code: 'not_configured', message: authErrorMessage('not_configured') };
+  try {
+    const { status, body } = await request(cfg, '/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      body: JSON.stringify({ email: params.email.trim(), password: params.password }),
+    });
+    const session = sessionFrom(body, params.email.trim());
+    if (status < 300 && session) return { ok: true, session };
+    const code = errorCode(body) || `http_${status}`;
+    return { ok: false, code, message: authErrorMessage(code, body?.error_description || body?.msg) };
+  } catch {
+    return { ok: false, code: 'network', message: authErrorMessage('network') };
+  }
+}
+
+/** refresh token 으로 세션 갱신. 실패하면 로그아웃 상태로 본다. */
+export async function refreshSession(
+  session: AuthSession,
+  cfg: SupabaseConfig = getSupabaseConfig(),
+): Promise<AuthSession | null> {
+  if (!cfg.configured || !session?.refreshToken) return null;
+  try {
+    const { status, body } = await request(cfg, '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST',
+      body: JSON.stringify({ refresh_token: session.refreshToken }),
+    });
+    if (status >= 300) return null;
+    const next = sessionFrom(body, session.email);
+    if (!next) return null;
+    // refresh 응답에 user 메타데이터가 없을 수 있어 기존 값 유지
+    return { ...next, name: next.name || session.name, userId: next.userId || session.userId };
+  } catch {
+    return null;
+  }
+}
+
+/** 만료 60초 전이면 미리 갱신한 세션을 돌려준다. 갱신 실패 시 null. */
+export async function ensureFreshSession(
+  session: AuthSession | null,
+  now: number = Date.now(),
+  cfg: SupabaseConfig = getSupabaseConfig(),
+): Promise<AuthSession | null> {
+  if (!session) return null;
+  if (session.expiresAt - now > 60_000) return session;
+  return refreshSession(session, cfg);
+}
+
+/** 서버 세션 폐기(실패해도 로컬 세션은 지운다) */
+export async function signOut(
+  session: AuthSession | null,
+  cfg: SupabaseConfig = getSupabaseConfig(),
+): Promise<void> {
+  if (!cfg.configured || !session?.accessToken) return;
+  try {
+    await request(cfg, '/auth/v1/logout', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${session.accessToken}` },
+    });
+  } catch {
+    /* 오프라인이어도 로컬 로그아웃은 진행한다 */
+  }
+}
+
+/** 비밀번호 재설정 메일 요청 */
+export async function requestPasswordReset(
+  email: string,
+  redirectTo: string,
+  cfg: SupabaseConfig = getSupabaseConfig(),
+): Promise<{ ok: boolean; message: string; code?: string }> {
+  if (!cfg.configured) return { ok: false, code: 'not_configured', message: authErrorMessage('not_configured') };
+  try {
+    const { status, body } = await request(
+      cfg,
+      `/auth/v1/recover?redirect_to=${encodeURIComponent(redirectTo)}`,
+      { method: 'POST', body: JSON.stringify({ email: email.trim() }) },
+    );
+    if (status < 300) {
+      return {
+        ok: true,
+        message: `${email.trim()} 으로 비밀번호 재설정 메일을 보냈어요. 메일이 오지 않으면 스팸함도 확인해 주세요.`,
+      };
+    }
+    const code = errorCode(body) || `http_${status}`;
+    return { ok: false, code, message: authErrorMessage(code, body?.msg) };
+  } catch {
+    return { ok: false, code: 'network', message: authErrorMessage('network') };
+  }
+}
+
+/* ───────── 세션 저장소 ───────── */
+
+function storageOrNull(storage?: Storage | null): Storage | null {
+  if (storage) return storage;
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+export function readSession(storage?: Storage | null): AuthSession | null {
+  const store = storageOrNull(storage);
+  if (!store) return null;
+  try {
+    const raw = store.getItem(AUTH_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed?.accessToken || !parsed?.refreshToken || !parsed?.userId) return null;
+    return {
+      accessToken: String(parsed.accessToken),
+      refreshToken: String(parsed.refreshToken),
+      expiresAt: Number(parsed.expiresAt) || 0,
+      userId: String(parsed.userId),
+      email: String(parsed.email || ''),
+      name: String(parsed.name || ''),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function writeSession(session: AuthSession | null, storage?: Storage | null): void {
+  const store = storageOrNull(storage);
+  if (!store) return;
+  try {
+    if (!session) store.removeItem(AUTH_STORAGE_KEY);
+    else store.setItem(AUTH_STORAGE_KEY, JSON.stringify(session));
+  } catch {
+    /* 저장 실패(사생활 보호 모드 등)는 로그인 자체를 막지 않는다 */
+  }
+}
+
+/* ───────── 계정 기록(동기화) ───────── */
+
+/** 로그인한 계정의 서버 사본을 읽는다. 행이 없으면 null. */
+export async function pullRemoteState(
+  session: AuthSession,
+  cfg: SupabaseConfig = getSupabaseConfig(),
+): Promise<RemoteAppState | null> {
+  if (!cfg.configured) return null;
+  const { status, body } = await request(
+    cfg,
+    `/rest/v1/user_app_state?select=state,points,updated_at&user_id=eq.${encodeURIComponent(session.userId)}&limit=1`,
+    { headers: { Authorization: `Bearer ${session.accessToken}` } },
+  );
+  if (status === 401) throw new Error('SESSION_EXPIRED');
+  if (status >= 300) throw new Error(`PULL_FAILED_${status}`);
+  const row = Array.isArray(body) ? body[0] : body;
+  if (!row) return null;
+  return {
+    state: (row.state && typeof row.state === 'object') ? row.state : {},
+    points: Number(row.points) || 0,
+    updatedAt: row.updated_at || null,
+  };
+}
+
+/** 로그인한 계정의 서버 사본을 덮어쓴다(없으면 생성). */
+export async function pushRemoteState(
+  session: AuthSession,
+  payload: { state: Record<string, unknown>; points: number },
+  cfg: SupabaseConfig = getSupabaseConfig(),
+): Promise<{ ok: boolean; updatedAt?: string; code?: string }> {
+  if (!cfg.configured) return { ok: false, code: 'not_configured' };
+  try {
+    const { status, body } = await request(cfg, '/rest/v1/user_app_state?on_conflict=user_id', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${session.accessToken}`,
+        Prefer: 'resolution=merge-duplicates,return=representation',
+      },
+      body: JSON.stringify([
+        {
+          user_id: session.userId,
+          state: payload.state,
+          points: Math.max(0, Math.round(payload.points || 0)),
+          updated_at: new Date().toISOString(),
+        },
+      ]),
+    });
+    if (status === 401) return { ok: false, code: 'SESSION_EXPIRED' };
+    if (status >= 300) {
+      return { ok: false, code: errorCode(body) || `http_${status}` };
+    }
+    const row = Array.isArray(body) ? body[0] : body;
+    return { ok: true, updatedAt: row?.updated_at };
+  } catch {
+    return { ok: false, code: 'network' };
+  }
+}

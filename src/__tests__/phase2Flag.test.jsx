@@ -23,6 +23,9 @@ const panel = () => container.querySelector('[role="tabpanel"]');
 
 beforeEach(() => {
   localStorage.clear();
+  // 이 파일들은 앱(탭) 화면 자체를 검증한다 — 로그인 홈을 건너뛰고 게스트로 들어간 상태로 본다.
+  // (로그인 홈 우선 노출은 AuthHome.test.jsx 에서 따로 검증한다.)
+  localStorage.setItem('sp_guest_mode', 'true');
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, json: async () => ({}) })));
 });
 
