@@ -73,8 +73,76 @@ const isFilled = (v: unknown): boolean => {
   return Boolean(v);
 };
 
+/**
+ * 로컬 상태를 병합 입력(LocalBundle)으로 만든다.
+ *
+ * 왜 따로 두나
+ *  - 예전에는 호출부가 `buildRemoteBundle()` 결과(=서버 키 `routine`/`goals`/`adMissions`)를
+ *    `mergeBundles()` 에 그대로 넣었다. 키가 달라 병합이 `undefined` 를 읽어
+ *    게스트 기록·포인트가 회원가입 순간 사라졌다(2026-12-10 리뷰 #1).
+ *  - 이제 로컬→병합 입력 변환은 이 함수 하나만 쓰고, `mergeBundles` 는
+ *    모양이 다른 객체가 들어와도 스스로 되돌려 읽는다(아래 `asLocalBundle`).
+ */
+export function localSnapshot(
+  state: {
+    user?: { name?: string; points?: number };
+    email?: string;
+    lang?: string;
+    pushEnabled?: boolean;
+    routineData?: any;
+    goalsTree?: any[];
+    adState?: any;
+    weeklyState?: any;
+    ledger?: any;
+    stepLog?: any;
+    invite?: any;
+  } | null | undefined,
+  email: string = '',
+): LocalBundle {
+  const s = state || {};
+  return {
+    name: s.user?.name || '',
+    email: email || s.email || '',
+    lang: s.lang || 'ko',
+    pushEnabled: Boolean(s.pushEnabled),
+    routineData: s.routineData || {},
+    goalsTree: Array.isArray(s.goalsTree) ? s.goalsTree : [],
+    adState: s.adState || {},
+    weeklyState: s.weeklyState || {},
+    ledger: s.ledger || {},
+    stepLog: s.stepLog || {},
+    invite: s.invite || {},
+    points: Math.max(0, Number(s.user?.points) || 0),
+  };
+}
+
+/**
+ * 병합 첫 인자의 모양을 LocalBundle 로 맞춘다.
+ * 서버 형태(`routine`/`goals`/`adMissions`)가 들어와도 기록을 잃지 않게 키를 옮긴다.
+ */
+function asLocalBundle(value: LocalBundle | RemoteBundle | null | undefined): LocalBundle {
+  const v = (value || {}) as any;
+  if ('routineData' in v || 'goalsTree' in v || 'adState' in v) return v as LocalBundle;
+  if (!('routine' in v) && !('goals' in v) && !('adMissions' in v)) return v as LocalBundle;
+  return {
+    name: typeof v.name === 'string' ? v.name : '',
+    email: typeof v.email === 'string' ? v.email : '',
+    lang: typeof v.lang === 'string' ? v.lang : 'ko',
+    pushEnabled: Boolean(v.pushEnabled),
+    routineData: v.routine || {},
+    goalsTree: Array.isArray(v.goals) ? v.goals : [],
+    adState: v.adMissions || {},
+    weeklyState: v.weekly || {},
+    ledger: v.ledger || {},
+    stepLog: v.stepLog || {},
+    invite: v.invite || {},
+    points: Math.max(0, Number(v.points) || 0),
+  };
+}
+
 /** 이 기기의 현재 상태를 서버 저장 형태로 만든다. */
-export function buildRemoteBundle(local: LocalBundle, now: number = Date.now()): RemoteBundle {
+export function buildRemoteBundle(localInput: LocalBundle, now: number = Date.now()): RemoteBundle {
+  const local = asLocalBundle(localInput);
   return {
     v: REMOTE_STATE_VERSION,
     savedAt: new Date(now).toISOString(),
@@ -106,11 +174,12 @@ export function remoteBundleIsEmpty(remote: RemoteBundle | null | undefined): bo
  * @param todayKey 연속 일수 재계산 기준일(YYYY-MM-DD). 없으면 연속 일수는 두 값 중 큰 값을 쓴다.
  */
 export function mergeBundles(
-  local: LocalBundle,
+  localInput: LocalBundle | RemoteBundle,
   remote: RemoteBundle | null | undefined,
-  options: { todayKey?: string; now?: number } = {},
+  options: { todayKey?: string; now?: number; pointsBase?: number | null } = {},
 ): MergeResult {
   const now = options.now ?? Date.now();
+  const local = asLocalBundle(localInput);
   const localBundle = buildRemoteBundle(local, now);
   if (remoteBundleIsEmpty(remote)) {
     return { state: localBundle, points: Math.max(0, local.points || 0), addedCheckIns: 0, migratedGoals: false, migrated: true };
@@ -176,9 +245,17 @@ export function mergeBundles(
     invite: pickObject(localBundle.invite, server.invite),
   };
 
+  // 포인트: 이 기기가 이 계정 기록을 마지막으로 올린 값(pointsBase)이 있으면 기기 값이 최신이다.
+  //  - 큰 값(Math.max)만 쓰면 다른 기기에서 쓴 포인트가 되살아나 잔액이 부풀었다(2026-12-10 리뷰 #7).
+  //  - 처음 이 계정에 올리는 기기(게스트 이관·새 기기)는 값이 없으므로 둘 중 큰 값을 쓴다.
+  const localPoints = Math.max(0, Number(local.points) || 0);
+  const serverPoints = Math.max(0, Number(server.points) || 0);
+  const hasBase = options.pointsBase !== null && options.pointsBase !== undefined;
+  const points = hasBase ? localPoints : Math.max(localPoints, serverPoints);
+
   return {
     state,
-    points: Math.max(0, Number(local.points) || 0, Number(server.points) || 0),
+    points,
     addedCheckIns,
     migratedGoals,
     migrated: false,

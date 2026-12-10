@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Sparkles, Mail, Lock, User, ArrowRight, ShieldCheck, HelpCircle } from 'lucide-react';
 import {
   signInWithPassword,
@@ -6,8 +6,10 @@ import {
   requestPasswordReset,
   updatePassword,
   readRecoveryRedirect,
+  readRecoveryError,
   isSupabaseConfigured,
 } from '../lib/supabaseAuth';
+import { appBaseUrl } from '../lib/appBaseUrl';
 
 /**
  * 로그인·회원가입 홈(첫 화면).
@@ -112,8 +114,12 @@ const inputStyle = {
 export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '' }) {
   const configured = isSupabaseConfigured();
   const recovery = typeof window !== 'undefined' ? readRecoveryRedirect(window.location.hash) : null;
+  // 만료·사용된 재설정 링크로 들어오면 해시에 error_description 이 붙는다 → 안내를 보여 주고 해시를 지운다.
+  const recoveryExpired = typeof window !== 'undefined' ? Boolean(readRecoveryError(window.location.hash)) : false;
   const [recoveryDone, setRecoveryDone] = useState(false);
-  const [recoveryNotice, setRecoveryNotice] = useState('');
+  const [recoveryNotice, setRecoveryNotice] = useState(
+    recoveryExpired ? '비밀번호 재설정 링크가 만료되었거나 이미 사용되었어요. [비밀번호를 잊으셨나요?]에서 메일을 다시 받아 주세요.' : '',
+  );
   const [mode, setMode] = useState('signin'); // signin | signup
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -122,6 +128,12 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '' 
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [resetMode, setResetMode] = useState(false);
+
+  // 주소창의 오류 해시는 한 번만 읽고 지운다(새로고침해도 같은 안내가 계속 뜨지 않게).
+  useEffect(() => {
+    if (!recoveryExpired || typeof window === 'undefined') return;
+    try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch { /* 무시 */ }
+  }, [recoveryExpired]);
 
   // 모든 훅을 호출한 뒤에 분기한다(훅 순서가 렌더마다 같아야 한다).
   if (recovery && !recoveryDone) {
@@ -183,7 +195,9 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '' 
     }
     setBusy(true);
     try {
-      const redirectTo = typeof window !== 'undefined' ? `${window.location.origin}/` : 'https://success-planner-sand.vercel.app/';
+      // 앱(Android)에서는 window.location.origin 이 https://localhost 라 메일 링크가 열리지 않는다
+      // → 스토어 배포 도메인(VITE_APP_BASE_URL 또는 기본값)으로 고정한다.
+      const redirectTo = `${appBaseUrl()}/`;
       const result = await requestPasswordReset(cleanEmail, redirectTo);
       if (result.ok) setNotice(result.message);
       else setError(result.message);

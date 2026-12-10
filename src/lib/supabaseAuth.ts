@@ -133,7 +133,8 @@ function sessionFrom(body: any, emailFallback = ''): AuthSession | null {
   return {
     accessToken: body.access_token,
     refreshToken: body.refresh_token,
-    expiresAt: body.expires_at ? Number(body.expires_at) * 1000 : Date.now() + expiresIn * 1000,
+    // 기기 시계가 틀려도 맞게 동작하도록 상대값(expires_in) 기준으로 만료 시각을 잡는다.
+    expiresAt: Date.now() + expiresIn * 1000,
     userId: String(user.id || ''),
     email: String(user.email || emailFallback || ''),
     name: String(user.user_metadata?.name || ''),
@@ -199,20 +200,63 @@ export async function refreshSession(
   session: AuthSession,
   cfg: SupabaseConfig = getSupabaseConfig(),
 ): Promise<AuthSession | null> {
-  if (!cfg.configured || !session?.refreshToken) return null;
+  const result = await refreshSessionDetailed(session, cfg);
+  return result.ok ? result.session : null;
+}
+
+export type RefreshResult =
+  | { ok: true; session: AuthSession }
+  | { ok: false; reason: 'network' | 'auth' };
+
+/**
+ * 세션 갱신 — 실패 원인을 구분한다.
+ *  - 'auth'   : refresh token 이 실제로 무효(invalid_grant·refresh_token_not_found 등) → 다시 로그인해야 한다
+ *  - 'network': 인터넷·서버 일시 오류 → **세션을 지우면 안 된다**(오프라인 시작 시 로그아웃되던 원인, 리뷰 #3)
+ */
+export async function refreshSessionDetailed(
+  session: AuthSession | null | undefined,
+  cfg: SupabaseConfig = getSupabaseConfig(),
+): Promise<RefreshResult> {
+  if (!cfg.configured || !session?.refreshToken) return { ok: false, reason: 'auth' };
   try {
     const { status, body } = await request(cfg, '/auth/v1/token?grant_type=refresh_token', {
       method: 'POST',
       body: JSON.stringify({ refresh_token: session.refreshToken }),
     });
-    if (status >= 300) return null;
+    if (status >= 500 || status === 429 || status === 408) return { ok: false, reason: 'network' };
+    if (status >= 300) return { ok: false, reason: 'auth' };
     const next = sessionFrom(body, session.email);
-    if (!next) return null;
+    if (!next) return { ok: false, reason: 'auth' };
     // refresh 응답에 user 메타데이터가 없을 수 있어 기존 값 유지
-    return { ...next, name: next.name || session.name, userId: next.userId || session.userId };
+    return {
+      ok: true,
+      session: { ...next, name: next.name || session.name, userId: next.userId || session.userId },
+    };
   } catch {
-    return null;
+    return { ok: false, reason: 'network' };
   }
+}
+
+export type SessionCheck =
+  | { status: 'ok'; session: AuthSession }
+  | { status: 'expired'; reason: 'auth' }
+  | { status: 'offline'; reason: 'network' };
+
+/**
+ * 저장된 세션을 지금 쓸 수 있는 상태로 만든다.
+ *  60초 넘게 남았으면 그대로, 만료가 임박했으면 갱신을 시도하고,
+ *  실패는 '다시 로그인(expired)'과 '지금은 연결 안 됨(offline)'으로 나눈다.
+ */
+export async function ensureFreshSessionDetailed(
+  session: AuthSession | null,
+  now: number = Date.now(),
+  cfg: SupabaseConfig = getSupabaseConfig(),
+): Promise<SessionCheck> {
+  if (!session) return { status: 'expired', reason: 'auth' };
+  if (session.expiresAt - now > 60_000) return { status: 'ok', session };
+  const result = await refreshSessionDetailed(session, cfg);
+  if (result.ok) return { status: 'ok', session: result.session };
+  return result.reason === 'network' ? { status: 'offline', reason: 'network' } : { status: 'expired', reason: 'auth' };
 }
 
 /** 만료 60초 전이면 미리 갱신한 세션을 돌려준다. 갱신 실패 시 null. */
@@ -221,9 +265,8 @@ export async function ensureFreshSession(
   now: number = Date.now(),
   cfg: SupabaseConfig = getSupabaseConfig(),
 ): Promise<AuthSession | null> {
-  if (!session) return null;
-  if (session.expiresAt - now > 60_000) return session;
-  return refreshSession(session, cfg);
+  const check = await ensureFreshSessionDetailed(session, now, cfg);
+  return check.status === 'ok' ? check.session : null;
 }
 
 /** 서버 세션 폐기(실패해도 로컬 세션은 지운다) */
@@ -283,6 +326,21 @@ export function readRecoveryRedirect(hash: string): { accessToken: string; refre
   const refreshToken = params.get('refresh_token') || '';
   if (type !== 'recovery' || !accessToken) return null;
   return { accessToken, refreshToken, type };
+}
+
+/**
+ * 비밀번호 재설정 링크가 만료·사용됨일 때 Supabase 가 붙여 보내는 오류를 읽는다.
+ * 형식: #error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired
+ */
+export function readRecoveryError(hash: string): string {
+  const raw = String(hash || '').replace(/^#/, '');
+  if (!raw) return '';
+  const params = new URLSearchParams(raw);
+  const code = params.get('error_code') || '';
+  const error = params.get('error') || '';
+  const description = params.get('error_description') || '';
+  if (!code && !error && !description) return '';
+  return 'expired';
 }
 
 /** 재설정 링크의 토큰으로 새 비밀번호를 설정한다(PUT /auth/v1/user). */
@@ -362,12 +420,22 @@ export async function pullRemoteState(
   cfg: SupabaseConfig = getSupabaseConfig(),
 ): Promise<RemoteAppState | null> {
   if (!cfg.configured) return null;
-  const { status, body } = await request(
-    cfg,
-    `/rest/v1/user_app_state?select=state,points,updated_at&user_id=eq.${encodeURIComponent(session.userId)}&limit=1`,
-    { headers: { Authorization: `Bearer ${session.accessToken}` } },
-  );
+  let status = 0;
+  let body: any = null;
+  try {
+    const res = await request(
+      cfg,
+      `/rest/v1/user_app_state?select=state,points,updated_at&user_id=eq.${encodeURIComponent(session.userId)}&limit=1`,
+      { headers: { Authorization: `Bearer ${session.accessToken}` } },
+    );
+    status = res.status;
+    body = res.body;
+  } catch {
+    // 네트워크·시간 초과 — 세션 문제가 아니라 '지금 연결 안 됨'
+    throw new Error('NETWORK');
+  }
   if (status === 401) throw new Error('SESSION_EXPIRED');
+  if (status >= 500 || status === 429 || status === 408) throw new Error('NETWORK');
   if (status >= 300) throw new Error(`PULL_FAILED_${status}`);
   const row = Array.isArray(body) ? body[0] : body;
   if (!row) return null;
