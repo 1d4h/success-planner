@@ -38,14 +38,18 @@ describe('정책·법무 페이지', () => {
     expect(terms).toContain('/account-deletion.html');
   });
 
-  it('이용약관이 계정·동기화·삭제의 실제 동작을 반영한다(v1.2)', () => {
+  it('이용약관이 계정·동기화·삭제의 실제 동작을 반영한다(v1.3)', () => {
     const terms = read('public/terms.html');
-    expect(terms).toContain('버전 1.2');
+    expect(terms).toContain('버전 1.3');
     expect(terms).toContain('Supabase Auth');
     expect(terms).toContain('카카오·Google 간편로그인');
     expect(terms).toContain('서울 리전');
     expect(terms).toContain('계정 삭제');
     expect(terms).toContain('내 기록 초기화');
+    // 간편로그인으로 받는 항목은 닉네임까지 — 프로필 사진은 요청하지 않는다(개인정보 처리방침 v1.5와 일치)
+    expect(terms).toContain('이메일 주소, 닉네임)만');
+    expect(terms).toContain('프로필 사진은 요청하지 않습니다');
+    expect(terms).not.toContain('닉네임·프로필 사진');
     // 실제와 어긋나는 옛 서술이 남아 있지 않은지 고정
     expect(terms).not.toContain('별도의 회원 서버를 운영하지 않습니다');
     expect(terms).not.toContain('서버 전송·검증 없음');
