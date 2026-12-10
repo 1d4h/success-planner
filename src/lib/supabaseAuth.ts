@@ -268,6 +268,49 @@ export async function requestPasswordReset(
   }
 }
 
+/* ───────── 비밀번호 재설정 링크 처리 ───────── */
+
+/**
+ * 비밀번호 재설정 메일의 링크로 돌아왔을 때 URL 해시에서 토큰을 읽는다.
+ * 형식: #access_token=…&refresh_token=…&type=recovery
+ */
+export function readRecoveryRedirect(hash: string): { accessToken: string; refreshToken: string; type: string } | null {
+  const raw = String(hash || '').replace(/^#/, '');
+  if (!raw) return null;
+  const params = new URLSearchParams(raw);
+  const type = params.get('type') || '';
+  const accessToken = params.get('access_token') || '';
+  const refreshToken = params.get('refresh_token') || '';
+  if (type !== 'recovery' || !accessToken) return null;
+  return { accessToken, refreshToken, type };
+}
+
+/** 재설정 링크의 토큰으로 새 비밀번호를 설정한다(PUT /auth/v1/user). */
+export async function updatePassword(
+  accessToken: string,
+  password: string,
+  cfg: SupabaseConfig = getSupabaseConfig(),
+): Promise<{ ok: boolean; message: string; code?: string }> {
+  if (!cfg.configured) return { ok: false, code: 'not_configured', message: authErrorMessage('not_configured') };
+  if (!password || password.length < 6) {
+    return { ok: false, code: 'weak_password', message: '비밀번호는 6자 이상으로 정해 주세요.' };
+  }
+  try {
+    const { status, body } = await request(cfg, '/auth/v1/user', {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${accessToken}` },
+      body: JSON.stringify({ password }),
+    });
+    if (status < 300) {
+      return { ok: true, message: '새 비밀번호를 저장했어요. 새 비밀번호로 로그인해 주세요.' };
+    }
+    const code = errorCode(body) || `http_${status}`;
+    return { ok: false, code, message: authErrorMessage(code, body?.msg) };
+  } catch {
+    return { ok: false, code: 'network', message: authErrorMessage('network') };
+  }
+}
+
 /* ───────── 세션 저장소 ───────── */
 
 function storageOrNull(storage?: Storage | null): Storage | null {

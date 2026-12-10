@@ -4,6 +4,8 @@ import {
   signInWithPassword,
   signUp,
   requestPasswordReset,
+  updatePassword,
+  readRecoveryRedirect,
   isSupabaseConfigured,
 } from '../lib/supabaseAuth';
 
@@ -18,6 +20,78 @@ import {
  */
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * 비밀번호 재설정 메일의 링크로 돌아왔을 때 보여 주는 화면.
+ * Supabase 는 링크에 #access_token=…&type=recovery 를 붙여 보낸다 — 그 토큰으로 새 비밀번호를 저장한다.
+ */
+function RecoveryScreen({ token, onDone }) {
+  const [pw1, setPw1] = useState('');
+  const [pw2, setPw2] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (busy) return;
+    setError('');
+    setNotice('');
+    if (pw1.length < 6) { setError('비밀번호는 6자 이상으로 정해 주세요.'); return; }
+    if (pw1 !== pw2) { setError('두 비밀번호가 서로 달라요. 다시 확인해 주세요.'); return; }
+    setBusy(true);
+    try {
+      const res = await updatePassword(token, pw1);
+      if (res.ok) {
+        setNotice(res.message);
+        if (typeof window !== 'undefined') window.history.replaceState(null, '', window.location.pathname);
+        setTimeout(() => onDone?.(), 1200);
+      } else {
+        setError(res.message);
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '28px 18px', background: 'linear-gradient(180deg, #EEF2FF 0%, #F6F8FC 42%, #FFFFFF 100%)' }}>
+      <div className="glass-card" style={{ width: '100%', maxWidth: '430px', background: '#FFFFFF', border: '1px solid var(--border-color)', borderRadius: '20px', padding: '22px 20px', display: 'flex', flexDirection: 'column', gap: '16px', boxShadow: '0 18px 40px -28px rgba(15, 23, 42, 0.35)' }}>
+        <h1 style={{ fontSize: '1.375rem', fontWeight: 900, margin: 0, color: 'var(--text-primary)' }}>새 비밀번호 설정</h1>
+        <p style={{ margin: 0, fontSize: '1rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+          앞으로 쓸 새 비밀번호를 정해 주세요. 6자 이상이면 됩니다.
+        </p>
+        <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }} noValidate>
+          <div>
+            <label htmlFor="new-password" style={labelStyle}>새 비밀번호</label>
+            <div style={fieldWrap}>
+              <Lock size={20} style={iconStyle} aria-hidden="true" />
+              <input id="new-password" type="password" autoComplete="new-password" placeholder="6자 이상" value={pw1} onChange={(e) => setPw1(e.target.value)} style={inputStyle} />
+            </div>
+          </div>
+          <div>
+            <label htmlFor="new-password2" style={labelStyle}>새 비밀번호 확인</label>
+            <div style={fieldWrap}>
+              <Lock size={20} style={iconStyle} aria-hidden="true" />
+              <input id="new-password2" type="password" autoComplete="new-password" placeholder="한 번 더 입력" value={pw2} onChange={(e) => setPw2(e.target.value)} style={inputStyle} />
+            </div>
+          </div>
+          {error && (
+            <p role="alert" style={{ margin: 0, padding: '11px 13px', borderRadius: '11px', background: 'rgba(239, 68, 68, 0.09)', border: '1px solid rgba(239, 68, 68, 0.35)', color: '#B91C1C', fontSize: '0.9375rem', fontWeight: 700, lineHeight: 1.5 }}>{error}</p>
+          )}
+          {notice && (
+            <p role="status" style={{ margin: 0, padding: '11px 13px', borderRadius: '11px', background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.35)', color: '#047857', fontSize: '0.9375rem', fontWeight: 700, lineHeight: 1.5 }}>{notice}</p>
+          )}
+          <button type="submit" className="glass-button" disabled={busy} style={{ width: '100%', minHeight: '54px', fontSize: '1.0625rem', fontWeight: 800, background: 'linear-gradient(135deg, #6366F1, #8B5CF6)', border: 'none', color: '#FFFFFF', opacity: busy ? 0.7 : 1 }}>
+            {busy ? '저장 중…' : '새 비밀번호 저장'}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+
 
 const labelStyle = { fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '8px' };
 const fieldWrap = { position: 'relative' };
@@ -37,6 +111,9 @@ const inputStyle = {
 
 export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '' }) {
   const configured = isSupabaseConfigured();
+  const recovery = typeof window !== 'undefined' ? readRecoveryRedirect(window.location.hash) : null;
+  const [recoveryDone, setRecoveryDone] = useState(false);
+  const [recoveryNotice, setRecoveryNotice] = useState('');
   const [mode, setMode] = useState('signin'); // signin | signup
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -45,6 +122,16 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '' 
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [resetMode, setResetMode] = useState(false);
+
+  // 모든 훅을 호출한 뒤에 분기한다(훅 순서가 렌더마다 같아야 한다).
+  if (recovery && !recoveryDone) {
+    return (
+      <RecoveryScreen
+        token={recovery.accessToken}
+        onDone={() => { setRecoveryDone(true); setRecoveryNotice('새 비밀번호로 로그인해 주세요.'); }}
+      />
+    );
+  }
 
   const switchMode = (next) => {
     if (busy) return;
@@ -148,9 +235,9 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '' 
           boxShadow: '0 18px 40px -28px rgba(15, 23, 42, 0.35)',
         }}
       >
-        {initialNotice && !notice && (
+        {(recoveryNotice || initialNotice) && !notice && (
           <p role="status" style={{ margin: 0, padding: '11px 13px', borderRadius: '11px', background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.35)', color: '#047857', fontSize: '0.9375rem', fontWeight: 700, lineHeight: 1.5 }}>
-            {initialNotice}
+            {recoveryNotice || initialNotice}
           </p>
         )}
 
