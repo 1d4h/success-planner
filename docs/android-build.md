@@ -148,6 +148,27 @@ APK 메타데이터(`aapt2 dump badging`): `package=com.d4h.successplanner`, `ve
 산출물: `downloads/success_planner_android/성공플래너-debug-goal-calendar-1.0-2026-12-10.apk`,
 `downloads/success_planner_android/성공플래너-release-goal-calendar-1.0-2026-12-10-unsigned.aab`.
 
+### 로그인 홈·계정 동기화 개편 후 재빌드 (2026-12-10, `a9d6cd6`)
+
+| 단계 | 결과 |
+|---|---|
+| `npm test` · `npm run lint` | **350/350 통과**, 0 errors (6 warnings) |
+| `npm run build` | 통과 — 로그인 홈 번들(`로그인 없이 체험하기`·`auth-email`) + Supabase 공개 키 주입 |
+| 웹 자산 동기화 | `npx cap sync` 는 이 컨테이너에서 `os.userInfo()` ENOENT 로 실패 → `dist/` 를 `android/app/src/main/assets/public/` 에 직접 복사(플러그인 구성은 12-09 동기화 그대로) |
+| `./gradlew --offline assembleDebug` | **BUILD SUCCESSFUL** → `app-debug.apk` 15,657,823B |
+| `./gradlew --offline bundleRelease` | **BUILD SUCCESSFUL** → `app-release.aab` 10,410,922B (unsigned, `jarsigner -verify` → `jar is unsigned`) |
+| APK 자산 확인 | `assets/public/index.html` 에 `로그인 없이 체험하기`·`auth-email`·`내 기록 초기화`·`계정 삭제`·Supabase URL·공개 키 포함 = 새 화면이 실제로 들어갔음 |
+| APK 메타데이터 | `com.d4h.successplanner` · versionCode 1 · versionName 1.0 · minSdk 24 · targetSdk 36 |
+
+산출물: `downloads/success_planner_android/성공플래너-debug-auth-1.0-2026-12-10.apk`,
+`downloads/success_planner_android/성공플래너-release-auth-1.0-2026-12-10-unsigned.aab`.
+직전 큰글씨 빌드(`...-debug-large-...apk`)는 같은 폴더에 그대로 보관.
+
+> **계정 기능을 쓰려면 Vercel 환경변수가 필요하다**(Production·Preview): `VITE_SUPABASE_URL`,
+> `VITE_SUPABASE_ANON_KEY`(공개 키). 값이 없으면 APK 도 로그인 홈에서 "계정 서버에 연결되어 있지 않아요" 안내와
+> 함께 게스트 모드로만 동작한다. APK 에는 빌드 시점 값이 그대로 들어가므로, 값을 바꾸면 APK 를 다시 빌드해야 한다.
+> 계정 삭제 API(`/api/account/delete`)는 서버의 `SUPABASE_URL`·`SUPABASE_SERVICE_ROLE_KEY` 를 쓴다.
+
 ## 아직 남은 것 (출시 전)
 
 1. **AdMob 콘솔 SSV 콜백 URL 등록(사용자 1회)** — `https://success-planner-sand.vercel.app/api/admob-ssv`
