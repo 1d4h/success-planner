@@ -48,6 +48,11 @@ describe('개인정보 처리방침 — 광고·SSV 고지', () => {
     expect(privacyHtml).toContain('접속 IP');
   });
 
+  it('SNS 로그인 프로필 사진 URL은 수집·저장하지 않는다고 명확히 적는다 (데이터 보안 표와 일치)', () => {
+    expect(privacyHtml).toMatch(/프로필 사진 URL은 (요청·)?수집·저장하지 않/);
+    expect(privacyHtml).not.toContain('닉네임·프로필 사진 URL');
+  });
+
   it('광고·포인트 정책과 같은 원칙(보상형만, 현금·기프티콘 교환 없음)을 말한다', () => {
     expect(privacyHtml).toContain('배너·전면 광고를 쓰지 않고');
     expect(rewardHtml).toContain('현금·기프티콘 등 금전적 항목으로 교환하지 않습니다');

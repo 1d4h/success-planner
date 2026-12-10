@@ -9,9 +9,23 @@
 //
 // 켜는 방법: 빌드/배포 환경변수 `VITE_ENABLE_PHASE2_COMMERCE=true`
 // (Vite 는 VITE_ 접두사 값만 클라이언트 번들에 넣는다. 값이 없거나 다른 문자열이면 1차 출시 범위로 동작한다.)
+/**
+ * 빌드 환경변수(VITE_ENABLE_PHASE2_COMMERCE)를 먼저 보고,
+ * 값이 번들에 들어가지 않는 빌드(Vite 8 + 배포 환경, 2026-12-11 확인)를 위해
+ * HTML 의 <meta name="sp-phase2-commerce" content="true"> 로도 켤 수 있게 한다.
+ * 2차 미리보기 브랜치의 index.source.html 에만 이 meta 가 들어간다(main 에는 없다).
+ */
 export function isPhase2CommerceEnabled(): boolean {
   try {
-    return import.meta.env?.VITE_ENABLE_PHASE2_COMMERCE === 'true';
+    if (import.meta.env?.VITE_ENABLE_PHASE2_COMMERCE === 'true') return true;
+  } catch {
+    /* 환경변수를 못 읽는 런타임 */
+  }
+  try {
+    const meta = typeof document !== 'undefined'
+      ? document.querySelector('meta[name="sp-phase2-commerce"]')
+      : null;
+    return meta?.getAttribute('content') === 'true';
   } catch {
     return false;
   }
@@ -27,7 +41,7 @@ export const ENABLE_PHASE2_COMMERCE: boolean = isPhase2CommerceEnabled();
 // 2차 5탭 미리보기(.env.production 은 VITE_ENABLE_PHASE2_COMMERCE 만 켠다)에서도 숨겨진다.
 export function isDevSimulatorEnabled(): boolean {
   try {
-    return import.meta.env?.VITE_SHOW_DEV_SIMULATOR === 'true';
+    return import.meta.env.VITE_SHOW_DEV_SIMULATOR === 'true';
   } catch {
     return false;
   }

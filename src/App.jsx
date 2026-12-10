@@ -31,6 +31,9 @@ import { getStepMissionStatus, checkStepClaim, claimStepMilestone, STEP_DENY_MES
 import StreakRescue from './components/StreakRescue';
 import LuckyBoxCard from './components/LuckyBoxCard';
 import InviteCard from './components/InviteCard';
+import HomeOverview from './components/home/HomeOverview';
+import PointsHistorySheet from './components/home/PointsHistorySheet';
+import InAppBenefitsSheet from './components/home/InAppBenefitsSheet';
 import TabNav from './components/TabNav';
 import MembershipStatus from './components/MembershipStatus';
 import { parseTabHash, tabToHash, TABS } from './lib/tabs';
@@ -108,6 +111,9 @@ export default function App() {
   const [syncStatus, setSyncStatus] = useState('off'); // off | syncing | synced | error
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
   const [accountOpen, setAccountOpen] = useState(false);
+  // 홈 시트(포인트 내역 · 앱 내 혜택)와 포인트 새로고침 상태
+  const [homeSheet, setHomeSheet] = useState(null); // 'history' | 'benefits' | null
+  const [pointsRefreshing, setPointsRefreshing] = useState(false);
   const [authNotice, setAuthNotice] = useState('');
   // SNS 간편로그인(딥링크)이 실패했을 때 로그인 홈에 그대로 보여 줄 문장
   const [oauthError, setOauthError] = useState('');
@@ -405,7 +411,8 @@ export default function App() {
       if (claim.reason === 'OUTSIDE_MORNING_WINDOW') showToast(t.morningCheckInDisabledMsg);
       return;
     }
-    setRoutineData(prev => ({ ...prev, ...claim.patch }));
+    // 오늘 받은 포인트를 기록에 함께 남긴다 — 「포인트 내역」 시트가 그대로 비춘다.
+    setRoutineData(prev => ({ ...prev, ...claim.patch, morningCheckInPoints: claim.points }));
     addPoints(claim.points, isEarlyBirdWindow ? '미라클모닝 인증 (얼리버드)' : '미라클모닝 인증 (일반 모닝)');
     confetti({ particleCount: 90, spread: 80, origin: { y: 0.5 } });
     showToast(`${t.morningMiracleDoneToast} +${claim.points}P`);
@@ -427,6 +434,7 @@ export default function App() {
       return {
         ...prev,
         ...claim.patch,
+        dailyCheckInPoints: claim.points,
         checkInHistory: nextHistory,
         streak: computeCurrentStreak(nextHistory, todayStr),
         lastCompletedDate: todayStr
@@ -619,6 +627,7 @@ export default function App() {
     setWeeklyState(normalizeWeeklyState(null));
     weeklyStateRef.current = normalizeWeeklyState(null);
     setTouchModalOpen(false);
+    setHomeSheet(null);
     setLedger(normalizeLedger(null));
     ledgerRef.current = normalizeLedger(null);
     setStepLog({});
@@ -1073,6 +1082,130 @@ export default function App() {
   const streakFreezeStatus = getStreakFreezeStatus(checkInHistory, todayStr, ledger);
   const luckyStatus = getLuckyBoxStatus(ledger, todayStr, morningDone || isDailyCheckedInToday);
 
+  // ───────── 홈 3단(내 포인트 · 오늘 성공 · 오늘 할 일) ─────────
+  // 1차(2탭)에는 실제로 있는 기능만 올린다. 만보기 타일은 2차(5탭)에서만 추가된다.
+  const todayStepDone = stepStatus.claimedCount > 0;
+  const weeklyDone = weeklyBoard.complete || weeklyBoard.bonusClaimed;
+  const homeTasks = [
+    {
+      id: 'morning',
+      label: '미라클모닝',
+      sub: morningDone ? '완료' : morningWindow.phase === 'closed' ? '5~8시' : '인증하기',
+      done: morningDone,
+      badge: morningDone ? 0 : 1,
+    },
+    {
+      id: 'checkin',
+      label: '출석체크',
+      sub: isDailyCheckedInToday ? '완료' : '+5P',
+      done: isDailyCheckedInToday,
+      badge: isDailyCheckedInToday ? 0 : 1,
+    },
+    ...(phase2 ? [{
+      id: 'steps',
+      label: '만보기',
+      sub: `${Number(stepStatus.steps || 0).toLocaleString()}걸음`,
+      done: todayStepDone,
+      badge: 0,
+    }] : []),
+    {
+      id: 'touch',
+      label: '오늘의 터치',
+      sub: `${missionStatus.used}/${missionStatus.limit}회`,
+      done: missionStatus.used > 0,
+      badge: missionStatus.used > 0 ? 0 : missionStatus.limit,
+    },
+    {
+      id: 'weekly',
+      label: '주간 완주',
+      sub: `${weeklyBoard.checkedCount}/7일`,
+      done: weeklyDone,
+      badge: weeklyDone ? 0 : Math.max(0, 7 - weeklyBoard.checkedCount),
+    },
+  ];
+  const homeDoneCount = homeTasks.filter((task) => task.done).length;
+
+  // 오늘 적립 내역 — 포인트 내역 시트에 그대로 보여 준다(없는 항목은 비운다).
+  const todayAdViews = adState?.days?.[todayStr]?.missionViews || [];
+  const weekStartKey = weeklyBoard.weekStart;
+  const weekClaim = weeklyState?.claims?.[weekStartKey] || null;
+  const todayPointItems = [];
+  if (morningDone) {
+    todayPointItems.push({ id: 'morning', kind: 'morning', title: '미라클모닝 인증', time: routineData.morningCheckInTime, points: Number(routineData.morningCheckInPoints) || 0 });
+  }
+  if (isDailyCheckedInToday) {
+    todayPointItems.push({ id: 'checkin', kind: 'checkin', title: '오늘의 출석체크', time: routineData.dailyCheckInTime, points: Number(routineData.dailyCheckInPoints) || 0 });
+  }
+  if (todayAdViews.length > 0) {
+    todayPointItems.push({
+      id: 'touch',
+      kind: 'touch',
+      title: `오늘의 터치 ${todayAdViews.length}회`,
+      time: '보상형 광고 시청',
+      points: todayAdViews.reduce((sum, view) => sum + (Number(view.points) || 0), 0),
+    });
+  }
+  if (weekClaim && weekClaim.at >= new Date(`${todayStr}T00:00:00`).getTime()) {
+    todayPointItems.push({ id: 'weekly', kind: 'weekly', title: '주간 완주 보너스', time: '7일 완주', points: Number(weekClaim.points) || 0 });
+  }
+  const todayPointTotal = todayPointItems.reduce((sum, item) => sum + (Number(item.points) || 0), 0);
+
+  /** 홈 타일에서 「오늘 할 일」 카드 위치로 부드럽게 이동한다(고정 헤더에 가리지 않게 84px 여유). */
+  const focusHomeTask = (id) => {
+    const ids = { morning: 'miracle-morning-title', checkin: 'daily-check-title', touch: 'touch-ad-title', weekly: 'weekly-attendance-title' };
+    const el = document.getElementById(ids[id]);
+    if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY - 84;
+    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  };
+
+  // 타일을 누르면 바로 할 수 있는 일은 즉시 실행하고, 아니면 해당 카드로 데려간다.
+  const handleHomeTask = (id) => {
+    if (id === 'morning') {
+      if (morningDone) { showToast('오늘 미라클모닝 인증을 마쳤어요.'); focusHomeTask(id); return; }
+      if (morningWindow.phase === 'closed') { showToast(t.morningWindowClosedNotice); focusHomeTask(id); return; }
+      handleCheckInMorning();
+      return;
+    }
+    if (id === 'checkin') {
+      if (isDailyCheckedInToday) { showToast('오늘 출석체크를 마쳤어요.'); focusHomeTask(id); return; }
+      handleCheckInDaily();
+      return;
+    }
+    if (id === 'steps') { setActiveTab('steps'); return; }
+    if (id === 'touch') {
+      if (!adBusy && missionStatus.canWatch) { setTouchModalOpen(true); return; }
+      showToast(missionStatus.reason === 'DAILY_LIMIT' ? '오늘 터치를 모두 마쳤어요. 내일 다시 만나요.' : '잠시 후에 다시 터치할 수 있어요.');
+      focusHomeTask(id);
+      return;
+    }
+    focusHomeTask(id);
+  };
+
+  const handleGaugeClick = () => {
+    const next = homeTasks.find((task) => !task.done);
+    if (!next) { showToast('오늘 할 일을 모두 마쳤어요!'); return; }
+    showToast(`다음 할 일 · ${next.label}`);
+    focusHomeTask(next.id);
+  };
+
+  /** 포인트 새로고침 — 로그인 상태면 계정 기록과 다시 맞추고, 게스트면 이 기기 기록만 알린다. */
+  const handleRefreshPoints = async () => {
+    if (pointsRefreshing) return;
+    if (!authSession) { showToast('게스트는 이 기기에만 저장돼요. 로그인하면 다른 기기와도 맞춰져요.'); return; }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      showToast('오프라인이에요. 연결되면 다시 맞춰요.');
+      return;
+    }
+    setPointsRefreshing(true);
+    try {
+      await hydrateFromRemote(authSession);
+      showToast('포인트를 새로고침했어요.');
+    } finally {
+      setPointsRefreshing(false);
+    }
+  };
+
   // 첫 화면: 세션 복원 전에는 짧은 로딩 화면, 로그인도 게스트도 아니면 로그인·회원가입 홈
   if (!authReady) {
     return (
@@ -1114,16 +1247,16 @@ export default function App() {
               <div style={{
                 width: '32px',
                 height: '32px',
-                borderRadius: '9px',
-                background: 'linear-gradient(135deg, #6366F1, #EC4899)',
+                borderRadius: '10px',
+                background: 'linear-gradient(135deg, #2DD4BF, #0D9488)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                boxShadow: '0 4px 12px rgba(99, 102, 241, 0.35)'
+                boxShadow: '0 4px 12px rgba(13, 148, 136, 0.32)'
               }}>
                 <Sparkles size={18} color="#FFFFFF" />
               </div>
-              <h1 className="app-title" style={{ fontSize: '1.35rem', fontWeight: 800, background: 'linear-gradient(90deg, #1E293B, #4F46E5)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', letterSpacing: '-0.5px', whiteSpace: 'nowrap' }}>
+              <h1 className="app-title" style={{ fontSize: '1.35rem', fontWeight: 900, color: '#111827', letterSpacing: '-0.6px', whiteSpace: 'nowrap' }}>
                 <span className="app-title-full">{t.appTitle}</span>
                 <span className="app-title-short">성공플래너</span>
               </h1>
@@ -1191,8 +1324,9 @@ export default function App() {
                 </select>
               </div>
 
-              {/* User Points Badge — 1차 출시에는 포인트 상점이 없으므로 상태 표시만 한다 */}
-              {phase2 ? (
+              {/* User Points Badge — 1차 출시에는 홈 「내 포인트」 카드가 대신 보여 주므로 헤더에는 두지 않는다.
+                  2차(5탭)에서는 리워드 탭으로 가는 지름길로 남긴다. */}
+              {phase2 && (
                 <button
                   type="button"
                   className="app-points"
@@ -1202,8 +1336,8 @@ export default function App() {
                     display: 'flex',
                     alignItems: 'center',
                     gap: '4px',
-                    background: 'rgba(236, 72, 153, 0.09)',
-                    border: '1px solid rgba(236, 72, 153, 0.28)',
+                    background: 'rgba(20, 184, 166, 0.1)',
+                    border: '1px solid rgba(20, 184, 166, 0.32)',
                     padding: '3px 10px',
                     borderRadius: '14px',
                     cursor: 'pointer',
@@ -1211,30 +1345,11 @@ export default function App() {
                     font: 'inherit'
                   }}
                 >
-                  <Award size={16} color="#DB2777" />
-                  <span style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--accent-pink-text)' }}>
+                  <Award size={16} color="#0F766E" />
+                  <span style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--mint-700)' }}>
                     {user.points.toLocaleString()} P
                   </span>
                 </button>
-              ) : (
-                <span
-                  className="app-points"
-                  aria-label={`보유 포인트 ${user.points.toLocaleString()}P`}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                    background: 'rgba(236, 72, 153, 0.08)',
-                    border: '1px solid rgba(236, 72, 153, 0.24)',
-                    padding: '3px 10px',
-                    borderRadius: '14px',
-                  }}
-                >
-                  <Award size={16} color="#DB2777" aria-hidden="true" />
-                  <span style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--accent-pink-text)' }}>
-                    {user.points.toLocaleString()} P
-                  </span>
-                </span>
               )}
 
               {/* 계정 메뉴 (프로필·동기화 상태·로그아웃·기록 초기화·계정 삭제) */}
@@ -1310,6 +1425,19 @@ export default function App() {
             {/* ☀️ 루틴: 미라클 모닝 인증 + 오늘의 출석체크 + 광고 보고 포인트 적립 (1차 출시 핵심) */}
             {activeTab === 'routine' && (
               <>
+                {/* 🏠 홈 3단 — 내 포인트 · 오늘 성공 · 오늘 할 일 (2026-12-11 참고 화면 반영) */}
+                <HomeOverview
+                  points={user.points}
+                  tasks={homeTasks}
+                  doneCount={homeDoneCount}
+                  syncing={pointsRefreshing}
+                  onRefresh={handleRefreshPoints}
+                  onOpenHistory={() => setHomeSheet('history')}
+                  onOpenBenefits={() => setHomeSheet('benefits')}
+                  onTask={handleHomeTask}
+                  onGauge={handleGaugeClick}
+                />
+
                 <MorningRoutine
                   routineData={routineData}
                   setRoutineData={setRoutineData}
@@ -1463,6 +1591,22 @@ export default function App() {
           </div>
         )}
       </div>
+
+      {/* 홈 시트 — 포인트 내역(오늘 적립) / 앱 내 혜택(포인트 사용처 안내) */}
+      <PointsHistorySheet
+        open={homeSheet === 'history'}
+        onClose={() => setHomeSheet(null)}
+        items={todayPointItems}
+        todayTotal={todayPointTotal}
+        points={user.points}
+      />
+      <InAppBenefitsSheet
+        open={homeSheet === 'benefits'}
+        onClose={() => setHomeSheet(null)}
+        benefits={IN_APP_BENEFITS}
+        rewardsReady={phase2}
+        onGoRewards={() => { setHomeSheet(null); setActiveTab('rewards'); }}
+      />
 
       {/* 계정 메뉴(프로필·동기화·로그아웃·기록 초기화·계정 삭제) — 푸터의 초기화 카드를 이 안으로 옮겼다 */}
       <AccountSheet

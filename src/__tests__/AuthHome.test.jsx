@@ -170,17 +170,34 @@ describe('SNS 간편로그인(카카오·Google)', () => {
     expect(container.textContent).toContain('또는 이메일로 로그인');
   });
 
-  it('카카오 버튼을 누르면 카카오 승인 주소를 준비하고 이 기기에 verifier 를 남긴다', async () => {
+  it('카카오는 비즈 앱 전환 전까지 「준비 중」 배지와 안내를 보여 주고 승인 요청을 시작하지 않는다', async () => {
     await render();
+    const kakao = container.querySelector('[aria-label="카카오로 시작하기"]');
+    expect(kakao.textContent).toContain('준비 중');
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
-    const kakao = container.querySelector('[aria-label="카카오로 시작하기"]');
     await act(async () => {
       kakao.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await Promise.resolve();
     });
+    // KOE205(비즈 앱 전환 전 거절)를 사용자가 보지 않게 안내 문장으로 대신한다
+    expect(container.textContent).toContain('카카오 연동 준비 중이에요');
+    expect(container.textContent).toContain('Google·이메일로 먼저 시작');
+    expect(localStorage.getItem('sp_oauth_pending')).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('Google 버튼을 누르면 승인 주소를 준비하고 이 기기에 verifier 를 남긴다', async () => {
+    await render();
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const google = container.querySelector('[aria-label="Google로 시작하기"]');
+    await act(async () => {
+      google.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await Promise.resolve();
+    });
     const pending = JSON.parse(localStorage.getItem('sp_oauth_pending') || '{}');
-    expect(pending.provider).toBe('kakao');
+    expect(pending.provider).toBe('google');
     expect(pending.verifier.length).toBeGreaterThan(20);
     // 승인 주소를 만드는 데는 네트워크가 필요 없다
     expect(fetchMock).not.toHaveBeenCalled();

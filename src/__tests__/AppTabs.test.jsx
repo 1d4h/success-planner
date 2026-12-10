@@ -147,12 +147,14 @@ describe('1차 출시 탭 구성 (실제 동작하는 핵심 기능만)', () => 
     expect(panel().textContent).not.toContain('멤버십');
   });
 
-  it('헤더 포인트 배지는 리워드 탭이 없으므로 이동 버튼이 아니라 보유 포인트 표시다', async () => {
+  it('포인트는 헤더 배지 대신 홈 「내 포인트」 카드에 크게 보인다', async () => {
     await renderApp();
-    const badge = container.querySelector('header .app-points');
-    expect(badge).not.toBeNull();
-    expect(badge.tagName).not.toBe('BUTTON');
-    expect(badge.getAttribute('aria-label')).toContain('보유 포인트');
+    // 1차에는 리워드 탭이 없으므로 헤더의 포인트 칩을 두지 않고, 홈 카드가 보유 포인트를 보여 준다
+    expect(container.querySelector('header .app-points')).toBeNull();
+    const card = container.querySelector('[data-testid="home-points"]');
+    expect(card).not.toBeNull();
+    expect(card.textContent).toContain('내 포인트');
+    expect(card.textContent).toContain('0');
     // 플랜 배지(PRO/MASTER)도 1차에는 없다
     expect(container.querySelector('header .app-plan')).toBeNull();
   });
@@ -672,7 +674,7 @@ describe('내 데이터 초기화 — 계정 메뉴 안 2단계 확인', () => {
       expect(routine.checkInHistory).toEqual([]);
       expect(goals).toEqual([]);
       expect(panel().textContent).toContain('미라클모닝 인증');
-      expect(container.querySelector('header .app-points').textContent).toContain('0 P');
+      expect(container.querySelector('[data-testid="home-points"]').textContent).toContain('0');
     } finally {
       vi.useRealTimers();
     }
