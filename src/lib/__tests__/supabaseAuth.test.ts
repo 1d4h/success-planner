@@ -15,6 +15,8 @@ import {
   isSupabaseConfigured,
   AUTH_STORAGE_KEY,
   authErrorMessage,
+  readRecoveryRedirect,
+  updatePassword,
 } from '../supabaseAuth';
 
 const cfg = { url: 'https://demo.supabase.co', key: 'sb_publishable_demo', configured: true };
@@ -231,5 +233,47 @@ describe('오류 문장', () => {
   it('모르는 코드는 기본 안내로 대체한다', () => {
     expect(authErrorMessage('unknown_code')).toContain('다시 시도');
     expect(authErrorMessage(undefined, '서버가 보낸 문장')).toBe('서버가 보낸 문장');
+  });
+});
+
+describe('비밀번호 재설정 링크', () => {
+  it('재설정 링크의 해시에서 토큰을 읽는다', () => {
+    const hash = '#access_token=at-9&expires_in=3600&refresh_token=rt-9&token_type=bearer&type=recovery';
+    const got = readRecoveryRedirect(hash);
+    expect(got?.accessToken).toBe('at-9');
+    expect(got?.refreshToken).toBe('rt-9');
+  });
+
+  it('일반 링크·빈 해시·다른 type 은 무시한다', () => {
+    expect(readRecoveryRedirect('')).toBeNull();
+    expect(readRecoveryRedirect('#routine')).toBeNull();
+    expect(readRecoveryRedirect('#access_token=at&type=signup')).toBeNull();
+  });
+
+  it('새 비밀번호를 저장한다(PUT /auth/v1/user)', async () => {
+    const fetchMock = vi.fn(async () => jsonResponse(200, { id: 'u-1' }));
+    vi.stubGlobal('fetch', fetchMock);
+    const res = await updatePassword('at-9', 'newpass1', cfg);
+    expect(res.ok).toBe(true);
+    const [url, init] = fetchMock.mock.calls[0] as any;
+    expect(url).toBe('https://demo.supabase.co/auth/v1/user');
+    expect(init.method).toBe('PUT');
+    expect(init.headers.Authorization).toBe('Bearer at-9');
+    expect(JSON.parse(init.body)).toEqual({ password: 'newpass1' });
+  });
+
+  it('6자 미만은 요청 없이 막는다', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const res = await updatePassword('at-9', '123', cfg);
+    expect(res.ok).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('만료된 링크는 안내 문장으로 돌려준다', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(401, { error_code: 'session_not_found' })));
+    const res = await updatePassword('at-old', 'newpass1', cfg);
+    expect(res.ok).toBe(false);
+    expect(res.message).toContain('로그인');
   });
 });

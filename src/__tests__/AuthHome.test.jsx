@@ -38,6 +38,7 @@ const setValue = async (el, value) => {
 
 beforeEach(() => {
   localStorage.clear();
+  window.history.replaceState(null, '', '/');
   vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co');
   vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'sb_publishable_test');
 });
@@ -130,5 +131,33 @@ describe('로그인·회원가입 홈', () => {
     await setValue(input('auth-password'), 'wrongpw');
     await act(async () => container.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
     expect(container.querySelector('[role="alert"]').textContent).toContain('비밀번호');
+  });
+});
+
+describe('비밀번호 재설정 링크로 돌아왔을 때', () => {
+  it('새 비밀번호 설정 화면이 먼저 보이고, 저장하면 안내 문장이 나온다', async () => {
+    window.history.replaceState(null, '', '/#access_token=at-1&refresh_token=rt-1&type=recovery');
+    const fetchMock = vi.fn(async () => ({ ok: true, status: 200, text: async () => JSON.stringify({ id: 'u-1' }) }));
+    vi.stubGlobal('fetch', fetchMock);
+    await render();
+    expect(container.querySelector('#new-password')).not.toBeNull();
+    expect(container.querySelector('#new-password2')).not.toBeNull();
+    await setValue(container.querySelector('#new-password'), 'newpass1');
+    await setValue(container.querySelector('#new-password2'), 'newpass1');
+    await act(async () => container.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(container.querySelector('[role="status"]').textContent).toContain('저장했어요');
+  });
+
+  it('두 비밀번호가 다르면 저장하지 않는다', async () => {
+    window.history.replaceState(null, '', '/#access_token=at-1&type=recovery');
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    await render();
+    await setValue(container.querySelector('#new-password'), 'newpass1');
+    await setValue(container.querySelector('#new-password2'), 'newpass2');
+    await act(async () => container.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+    expect(container.querySelector('[role="alert"]').textContent).toContain('달라요');
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
