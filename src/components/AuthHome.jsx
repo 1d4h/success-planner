@@ -315,13 +315,13 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '',
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: '18px',
-        padding: '28px 18px 36px',
+        gap: '14px',
+        padding: '20px 18px 24px',
         background: 'linear-gradient(180deg, #EEF2FF 0%, #F6F8FC 42%, #FFFFFF 100%)',
       }}
     >
       {/* 브랜드 */}
-      <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px' }}>
+      <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
         <div
           style={{
             width: '64px', height: '64px', borderRadius: '18px',
@@ -345,7 +345,7 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '',
         style={{
           width: '100%', maxWidth: '430px', background: '#FFFFFF',
           border: '1px solid var(--border-color)', borderRadius: '20px',
-          padding: '22px 20px 20px', display: 'flex', flexDirection: 'column', gap: '16px',
+          padding: '18px 18px 16px', display: 'flex', flexDirection: 'column', gap: '12px',
           boxShadow: '0 18px 40px -28px rgba(15, 23, 42, 0.35)',
         }}
       >
@@ -361,14 +361,14 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '',
         )}
 
         {/* SNS 간편로그인 — 카카오·Google 둘 다 제공하고 사용자가 고른다 */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <button
             type="button"
             onClick={() => startSocial('kakao')}
             disabled={busy || oauthBusy}
             aria-label="카카오로 시작하기"
             style={{
-              width: '100%', minHeight: '54px', borderRadius: '14px', cursor: 'pointer',
+              width: '100%', minHeight: '52px', borderRadius: '14px', cursor: 'pointer',
               background: '#FEE500', border: '1px solid #FEE500', color: '#191919',
               fontSize: '1.0625rem', fontWeight: 800,
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
@@ -384,7 +384,7 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '',
             disabled={busy || oauthBusy}
             aria-label="Google로 시작하기"
             style={{
-              width: '100%', minHeight: '54px', borderRadius: '14px', cursor: 'pointer',
+              width: '100%', minHeight: '52px', borderRadius: '14px', cursor: 'pointer',
               background: '#FFFFFF', border: '1.5px solid var(--border-color)', color: 'var(--text-primary)',
               fontSize: '1.0625rem', fontWeight: 800,
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
@@ -401,7 +401,7 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '',
           )}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--text-muted)', fontSize: '0.9375rem', fontWeight: 700 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--text-muted)', fontSize: '0.875rem', fontWeight: 700 }}>
           <span style={{ flex: 1, height: '1px', background: 'var(--border-color)' }} />
           또는 이메일로 로그인
           <span style={{ flex: 1, height: '1px', background: 'var(--border-color)' }} />

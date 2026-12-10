@@ -1027,6 +1027,8 @@ export default function App() {
     setHydrated(true);
     try { localStorage.setItem('sp_guest_mode', 'true'); } catch { /* 무시 */ }
     setGuestMode(true);
+    setAuthNotice('');
+    setOauthError('');
     showToast('로그아웃했어요. 이 기기 기록은 그대로 남아 있어요.');
   };
 
