@@ -38,10 +38,11 @@ describe('정책·법무 페이지', () => {
     expect(terms).toContain('/account-deletion.html');
   });
 
-  it('이용약관이 계정·동기화·삭제의 실제 동작을 반영한다(v1.1)', () => {
+  it('이용약관이 계정·동기화·삭제의 실제 동작을 반영한다(v1.2)', () => {
     const terms = read('public/terms.html');
-    expect(terms).toContain('버전 1.1');
+    expect(terms).toContain('버전 1.2');
     expect(terms).toContain('Supabase Auth');
+    expect(terms).toContain('카카오·Google 간편로그인');
     expect(terms).toContain('서울 리전');
     expect(terms).toContain('계정 삭제');
     expect(terms).toContain('내 기록 초기화');

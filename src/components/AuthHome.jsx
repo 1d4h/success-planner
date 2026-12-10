@@ -8,8 +8,14 @@ import {
   readRecoveryRedirect,
   readRecoveryError,
   isSupabaseConfigured,
+  prepareOAuthSignIn,
+  completeOAuthSignIn,
+  hasOAuthCallback,
+  NATIVE_OAUTH_REDIRECT,
+  OAUTH_PROVIDER_NAMES,
 } from '../lib/supabaseAuth';
 import { appBaseUrl } from '../lib/appBaseUrl';
+import { isNativeApp, openExternalAuth } from '../lib/platform';
 
 /**
  * 로그인·회원가입 홈(첫 화면).
@@ -95,6 +101,30 @@ function RecoveryScreen({ token, onDone }) {
 
 
 
+/** 카카오 말풍선 로고(브랜드 가이드: 노란 배경 #FEE500 + 검정 심볼). */
+function KakaoMark() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style={{ flexShrink: 0 }}>
+      <path
+        fill="#191919"
+        d="M12 3C6.9 3 2.8 6.2 2.8 10.2c0 2.6 1.7 4.9 4.2 6.2-.2.8-.8 2.6-.9 3 0 .2.1.3.3.2.4-.1 3-2 3.5-2.4.7.1 1.4.2 2.1.2 5.1 0 9.2-3.2 9.2-7.2S17.1 3 12 3z"
+      />
+    </svg>
+  );
+}
+
+/** Google 4색 G 로고(브랜드 가이드: 흰 배경 + 원색 G). */
+function GoogleMark() {
+  return (
+    <svg width="19" height="19" viewBox="0 0 48 48" aria-hidden="true" style={{ flexShrink: 0 }}>
+      <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.3 17.7 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-2.8-.4-4.1H24v8.3h12.5c-.3 2.1-1.6 5.2-4.6 7.3l7.5 5.8c4.4-4.1 6.7-10.1 6.7-17.3z" />
+      <path fill="#FBBC05" d="M10.4 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7L2.6 13.2C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.8-6.1z" />
+      <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2 1.4-4.7 2.4-8.4 2.4-6.3 0-11.7-3.8-13.6-9.1l-7.8 6.1C6.5 42.6 14.6 48 24 48z" />
+    </svg>
+  );
+}
+
 const labelStyle = { fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '8px' };
 const fieldWrap = { position: 'relative' };
 const iconStyle = { position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' };
@@ -111,7 +141,7 @@ const inputStyle = {
   outline: 'none',
 };
 
-export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '' }) {
+export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '', initialError = '' }) {
   const configured = isSupabaseConfigured();
   const recovery = typeof window !== 'undefined' ? readRecoveryRedirect(window.location.hash) : null;
   // 만료·사용된 재설정 링크로 들어오면 해시에 error_description 이 붙는다 → 안내를 보여 주고 해시를 지운다.
@@ -128,6 +158,12 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '' 
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [resetMode, setResetMode] = useState(false);
+  // SNS 간편로그인 진행 상태 — 콜백으로 돌아온 첫 렌더부터 '로그인 중…'을 보여 준다.
+  const [oauthBusy, setOauthBusy] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return hasOAuthCallback(window.location.href);
+  });
+  const [oauthProvider, setOauthProvider] = useState('');
 
   // 주소창의 오류 해시는 한 번만 읽고 지운다(새로고침해도 같은 안내가 계속 뜨지 않게).
   useEffect(() => {
@@ -135,7 +171,42 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '' 
     try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch { /* 무시 */ }
   }, [recoveryExpired]);
 
+  // 웹: 카카오/Google 로그인 후 `?code=…` 로 돌아오면 세션으로 바꾼다.
+  // (Android 는 외부 브라우저에서 딥링크로 돌아오므로 App.jsx 가 처리한다.)
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const href = window.location.href;
+    if (!hasOAuthCallback(href)) return undefined;
+    let cancelled = false;
+    (async () => {
+      const result = await completeOAuthSignIn(href);
+      if (cancelled) return;
+      try { window.history.replaceState(null, '', window.location.pathname); } catch { /* 무시 */ }
+      if (result.ok) {
+        onAuthenticated(result.session);
+        return;
+      }
+      setOauthBusy(false);
+      setError(result.message);
+    })();
+    return () => { cancelled = true; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   // 모든 훅을 호출한 뒤에 분기한다(훅 순서가 렌더마다 같아야 한다).
+  if (oauthBusy && !error) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '14px', padding: '28px 18px', background: 'linear-gradient(180deg, #EEF2FF 0%, #F6F8FC 42%, #FFFFFF 100%)' }}>
+        <div style={{ width: '56px', height: '56px', borderRadius: '16px', background: 'linear-gradient(135deg, #6366F1, #EC4899)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Sparkles size={28} color="#FFFFFF" aria-hidden="true" />
+        </div>
+        <p style={{ margin: 0, fontSize: '1.125rem', fontWeight: 800, color: 'var(--text-primary)' }}>로그인 중…</p>
+        <p style={{ margin: 0, fontSize: '1rem', color: 'var(--text-secondary)' }}>
+          {OAUTH_PROVIDER_NAMES[oauthProvider] || 'SNS'} 계정으로 들어오고 있어요. 잠시만 기다려 주세요.
+        </p>
+      </div>
+    );
+  }
+
   if (recovery && !recoveryDone) {
     return (
       <RecoveryScreen
@@ -144,6 +215,35 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '' 
       />
     );
   }
+
+  /** 카카오/Google 로그인 시작 — 웹은 이동, Android 는 외부 브라우저를 열고 딥링크로 돌아온다. */
+  const startSocial = async (provider) => {
+    if (busy || oauthBusy) return;
+    setError('');
+    setNotice('');
+    setOauthProvider(provider);
+    setOauthBusy(true);
+    const native = isNativeApp();
+    // 웹: 배포 도메인으로 돌아온다. 앱: 인앱 WebView 주소(https://localhost)는 콜백을 못 받으므로 딥링크.
+    const redirectTo = native ? NATIVE_OAUTH_REDIRECT : `${appBaseUrl()}/`;
+    const prepared = await prepareOAuthSignIn(provider, redirectTo);
+    if (!prepared.ok) {
+      setOauthBusy(false);
+      setError(prepared.message);
+      return;
+    }
+    if (native) {
+      const opened = await openExternalAuth(prepared.url);
+      setOauthBusy(false);
+      if (!opened.ok) {
+        setError(opened.message);
+        return;
+      }
+      setNotice(`${OAUTH_PROVIDER_NAMES[provider]} 화면에서 로그인을 마치면 앱으로 돌아와요.`);
+      return;
+    }
+    window.location.assign(prepared.url);
+  };
 
   const switchMode = (next) => {
     if (busy) return;
@@ -249,11 +349,63 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '' 
           boxShadow: '0 18px 40px -28px rgba(15, 23, 42, 0.35)',
         }}
       >
-        {(recoveryNotice || initialNotice) && !notice && (
+        {(recoveryNotice || initialNotice) && !notice && !error && (
           <p role="status" style={{ margin: 0, padding: '11px 13px', borderRadius: '11px', background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.35)', color: '#047857', fontSize: '0.9375rem', fontWeight: 700, lineHeight: 1.5 }}>
             {recoveryNotice || initialNotice}
           </p>
         )}
+        {(error || initialError) && (
+          <p role="alert" style={{ margin: 0, padding: '11px 13px', borderRadius: '11px', background: 'rgba(239, 68, 68, 0.09)', border: '1px solid rgba(239, 68, 68, 0.35)', color: '#B91C1C', fontSize: '0.9375rem', fontWeight: 700, lineHeight: 1.5 }}>
+            {error || initialError}
+          </p>
+        )}
+
+        {/* SNS 간편로그인 — 카카오·Google 둘 다 제공하고 사용자가 고른다 */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <button
+            type="button"
+            onClick={() => startSocial('kakao')}
+            disabled={busy || oauthBusy}
+            aria-label="카카오로 시작하기"
+            style={{
+              width: '100%', minHeight: '54px', borderRadius: '14px', cursor: 'pointer',
+              background: '#FEE500', border: '1px solid #FEE500', color: '#191919',
+              fontSize: '1.0625rem', fontWeight: 800,
+              display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
+              opacity: busy || oauthBusy ? 0.6 : 1,
+            }}
+          >
+            <KakaoMark />
+            카카오로 시작하기
+          </button>
+          <button
+            type="button"
+            onClick={() => startSocial('google')}
+            disabled={busy || oauthBusy}
+            aria-label="Google로 시작하기"
+            style={{
+              width: '100%', minHeight: '54px', borderRadius: '14px', cursor: 'pointer',
+              background: '#FFFFFF', border: '1.5px solid var(--border-color)', color: 'var(--text-primary)',
+              fontSize: '1.0625rem', fontWeight: 800,
+              display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
+              opacity: busy || oauthBusy ? 0.6 : 1,
+            }}
+          >
+            <GoogleMark />
+            Google로 시작하기
+          </button>
+          {!configured && (
+            <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+              지금은 계정 서버에 연결되어 있지 않아 간편로그인을 쓸 수 없어요.
+            </p>
+          )}
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--text-muted)', fontSize: '0.9375rem', fontWeight: 700 }}>
+          <span style={{ flex: 1, height: '1px', background: 'var(--border-color)' }} />
+          또는 이메일로 로그인
+          <span style={{ flex: 1, height: '1px', background: 'var(--border-color)' }} />
+        </div>
 
         {/* 탭: 로그인 / 회원가입 */}
         <div role="tablist" aria-label="로그인 또는 회원가입" style={{ display: 'flex', gap: '6px', background: 'var(--bg-subtle)', padding: '5px', borderRadius: '14px' }}>
@@ -386,11 +538,6 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '' 
               )}
             </div>
 
-            {error && (
-              <p role="alert" style={{ margin: 0, padding: '11px 13px', borderRadius: '11px', background: 'rgba(239, 68, 68, 0.09)', border: '1px solid rgba(239, 68, 68, 0.35)', color: '#B91C1C', fontSize: '0.9375rem', fontWeight: 700, lineHeight: 1.5 }}>
-                {error}
-              </p>
-            )}
             {notice && (
               <p role="status" style={{ margin: 0, padding: '11px 13px', borderRadius: '11px', background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.35)', color: '#047857', fontSize: '0.9375rem', fontWeight: 700, lineHeight: 1.5 }}>
                 {notice}
@@ -444,7 +591,7 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '' 
           <ShieldCheck size={18} color="#4338CA" aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
           <span>
             로그인하면 <strong>기기를 바꿔도 기록과 포인트가 그대로</strong> 이어져요.
-            계정은 이메일·비밀번호만 받고, 기록은 본인 계정만 볼 수 있습니다.
+            카카오·Google 계정이나 이메일로 로그인할 수 있고, 기록은 본인 계정만 볼 수 있습니다.
           </span>
         </p>
       </div>

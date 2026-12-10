@@ -53,7 +53,10 @@ import {
   signOut as signOutSupabase,
   pullRemoteState,
   pushRemoteState,
+  completeOAuthSignIn,
+  hasOAuthCallback,
 } from './lib/supabaseAuth';
+import { isNativeApp, closeExternalAuth } from './lib/platform';
 import { buildRemoteBundle, localSnapshot, mergeBundles, piecesFromRemote } from './lib/syncState';
 import { readSyncMeta, writeSyncMeta, resolveLocalScope, pickLocalSnapshot, removeAccountStash } from './lib/accountScope';
 import { deleteAccount } from './lib/accountDelete';
@@ -106,6 +109,8 @@ export default function App() {
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
   const [accountOpen, setAccountOpen] = useState(false);
   const [authNotice, setAuthNotice] = useState('');
+  // SNS 간편로그인(딥링크)이 실패했을 때 로그인 홈에 그대로 보여 줄 문장
+  const [oauthError, setOauthError] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   // 최신 로컬 상태를 이벤트·비동기 함수에서 읽기 위한 참조
@@ -953,10 +958,45 @@ export default function App() {
     setGuestMode(false);
     try { localStorage.setItem('sp_guest_mode', 'false'); } catch { /* 무시 */ }
     setAuthNotice('');
+    setOauthError('');
     setHydrated(false);
     await hydrateFromRemote(session);
     showToast(`${session.name || session.email} 계정으로 로그인했어요.`);
   };
+
+  // Android: 외부 브라우저(카카오·Google 로그인)에서 딥링크로 돌아오면 세션을 마무리한다.
+  //  - 인앱 WebView 는 Google 이 disallowed_useragent 로 막기 때문에 로그인은 항상 외부 브라우저에서 한다.
+  //  - 돌아온 주소 형식: com.d4h.successplanner://auth/callback?code=…&state=…
+  useEffect(() => {
+    if (!isNativeApp()) return undefined;
+    let disposed = false;
+    let handle = null;
+    (async () => {
+      try {
+        const { App: CapApp } = await import('@capacitor/app');
+        const listener = await CapApp.addListener('appUrlOpen', async (event) => {
+          const url = event?.url || '';
+          if (!url || !hasOAuthCallback(url)) return;
+          const result = await completeOAuthSignIn(url);
+          closeExternalAuth();
+          if (result.ok) {
+            await handleAuthenticated(result.session);
+          } else if (!result.cancelled) {
+            setOauthError(result.message);
+            showToast(result.message);
+          }
+        });
+        if (disposed) listener.remove();
+        else handle = listener;
+      } catch {
+        /* 플러그인이 없는 웹 환경 */
+      }
+    })();
+    return () => {
+      disposed = true;
+      try { handle?.remove(); } catch { /* 무시 */ }
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleGuestStart = () => {
     try { localStorage.setItem('sp_guest_mode', 'true'); } catch { /* 무시 */ }
@@ -1045,6 +1085,7 @@ export default function App() {
         onAuthenticated={handleAuthenticated}
         onGuest={handleGuestStart}
         initialNotice={authNotice}
+        initialError={oauthError}
       />
     );
   }

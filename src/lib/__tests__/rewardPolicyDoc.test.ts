@@ -70,8 +70,8 @@ describe('광고·포인트 정책 페이지 — 확률표 고지', () => {
     expect(inline.length).toBeGreaterThan(0);
     for (const v of inline) expect(v).toBe(headerVersion);
 
-    // 개정 이력의 최신 항목도 머리말 버전과 같아야 한다.
-    const history = policyHtml.match(/<strong>v(\d+\.\d+)<\/strong> \(2026-12-09\): AdMob/);
+    // 개정 이력의 최신(첫) 항목도 머리말 버전과 같아야 한다.
+    const history = policyHtml.match(/<strong>v(\d+\.\d+)<\/strong> \(2026-/);
     expect(history).not.toBeNull();
     expect(history![1]).toBe(headerVersion);
   });
