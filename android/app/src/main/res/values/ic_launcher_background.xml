@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#FFFFFF</color>
+    <!-- 그라데이션(#6466F0 → #EB489A)의 중간값 — 배경 drawable을 쓸 수 없는 곳을 위한 단색 대체값 -->
+    <color name="ic_launcher_background">#A857C5</color>
 </resources>
