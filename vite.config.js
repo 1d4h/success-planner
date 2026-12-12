@@ -18,7 +18,14 @@ export default defineConfig({
     viteSingleFile(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png'],
+      includeAssets: [
+        'favicon.ico',
+        'favicon.svg',
+        'apple-touch-icon.png',
+        'icon-192.png',
+        'icon-512.png',
+        'icon-maskable-512.png'
+      ],
       manifest: {
         name: '성공플래너 — 미라클모닝·출석체크·목표 달성 습관 플래너',
         short_name: '성공플래너',
@@ -28,19 +35,24 @@ export default defineConfig({
         background_color: '#F6F8FC',
         display: 'standalone',
         orientation: 'portrait',
+        // 아이콘은 모두 자체 자산(public/)이다. 스토어 아이콘(downloads/success_planner_store/icon_512.png)을
+        // 그대로 축소한 풀블리드 PNG 라서, 안드로이드 런처가 어떤 모양으로 잘라도 배경이 비지 않는다.
+        // maskable 은 같은 그림을 별도 파일로 두어 "목적"을 분명히 한다(별 무게중심 기준 최대 반경이 안전지름 안).
         icons: [
           {
             src: '/icon-192.png',
             sizes: '192x192',
-            type: 'image/png'
+            type: 'image/png',
+            purpose: 'any'
           },
           {
             src: '/icon-512.png',
             sizes: '512x512',
-            type: 'image/png'
+            type: 'image/png',
+            purpose: 'any'
           },
           {
-            src: '/icon-512.png',
+            src: '/icon-maskable-512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable'

@@ -41,7 +41,7 @@ describe('SEO·메타 기본기', () => {
   });
 
   it('og 이미지·파비콘 파일이 실제로 있다', () => {
-    for (const file of ['public/og-image.png', 'public/favicon.ico', 'public/apple-touch-icon.png', 'public/icon-192.png', 'public/icon-512.png']) {
+    for (const file of ['public/og-image.png', 'public/favicon.ico', 'public/apple-touch-icon.png', 'public/icon-192.png', 'public/icon-512.png', 'public/icon-maskable-512.png']) {
       expect(existsSync(resolve(root, file)), file).toBe(true);
     }
   });
@@ -50,7 +50,27 @@ describe('SEO·메타 기본기', () => {
     const vite = read('vite.config.js');
     expect(vite).toContain("'/icon-192.png'");
     expect(vite).toContain("'/icon-512.png'");
+    expect(vite).toContain("'/icon-maskable-512.png'");
     expect(vite).not.toContain('cdn-icons-png.flaticon.com');
+  });
+
+  it('PWA 아이콘 PNG 가 매니페스트에 적은 크기 그대로다', () => {
+    // PNG IHDR: 16바이트 뒤 width(4) height(4) big-endian
+    const size = (file: string) => {
+      const buf = readFileSync(resolve(root, file));
+      return [buf.readUInt32BE(16), buf.readUInt32BE(20)];
+    };
+    expect(size('public/icon-192.png')).toEqual([192, 192]);
+    expect(size('public/icon-512.png')).toEqual([512, 512]);
+    expect(size('public/icon-maskable-512.png')).toEqual([512, 512]);
+    expect(size('public/apple-touch-icon.png')).toEqual([180, 180]);
+  });
+
+  it('파비콘 SVG 가 브랜드 마크다(Vite 기본 로고가 아니다)', () => {
+    const svg = read('public/favicon.svg');
+    expect(svg).not.toContain('#863bff'); // Vite 기본 번개 로고 색
+    expect(svg).toContain('#6366F1');     // 브랜드 그라데이션 시작
+    expect(svg).toContain('#EC4899');     // 브랜드 그라데이션 끝
   });
 });
 
