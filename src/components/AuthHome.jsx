@@ -354,27 +354,6 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '',
         </p>
       </div>
 
-      {/* Android 앱 출시 안내(P1-4) — 블로그·유튜브에서 온 사람이 "앱이 곧 나온다"와
-          "가입 없이 바로 체험"을 첫 화면에서 알 수 있게 한다.
-          시력이 좋지 않은 사용자를 위해 16px·굵게·고대비(#1E1B4B on #EEF2FF ≈ 14:1)로 두고,
-          작은 회색 글씨를 쓰지 않는다. 게스트 버튼은 이 블록 아래 자리에 그대로 있다. */}
-      <section
-        aria-label="Android 앱 출시 안내"
-        data-testid="android-release-notice"
-        style={{
-          width: '100%', maxWidth: '430px', boxSizing: 'border-box',
-          display: 'flex', alignItems: 'flex-start', gap: '10px',
-          padding: '14px 16px', borderRadius: '16px',
-          background: '#EEF2FF', border: '1.5px solid #C7D2FE',
-        }}
-      >
-        <Smartphone size={22} color="#3730A3" aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
-        <p style={{ margin: 0, fontSize: '1rem', fontWeight: 700, lineHeight: 1.6, letterSpacing: '-0.1px', color: '#1E1B4B' }}>
-          웹에서 먼저 써 보세요. Android 앱은 Google Play 출시를 준비 중입니다.
-          아래 「로그인 없이 체험하기」를 누르면 가입 없이 바로 시작합니다.
-        </p>
-      </section>
-
       <div
         className="glass-card auth-card"
         style={{
@@ -650,6 +629,27 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '',
           </span>
         </p>
       </div>
+
+      {/* Android 앱 출시 안내(P1-4) — 카드 아래·정책 링크 위 자리.
+          375×812 첫 화면에서 로그인·게스트 버튼이 밀리지 않도록 카드보다 아래에 둔다.
+          시력이 좋지 않은 사용자를 위해 16px·굵게·고대비(#1E1B4B on #EEF2FF ≈ 14:1)를 유지하고
+          작은 회색 글씨를 쓰지 않는다. 「로그인 없이 체험하기」는 바로 위 카드에 있다. */}
+      <section
+        aria-label="Android 앱 출시 안내"
+        data-testid="android-release-notice"
+        style={{
+          width: '100%', maxWidth: '430px', boxSizing: 'border-box',
+          display: 'flex', alignItems: 'flex-start', gap: '10px',
+          padding: '14px 16px', borderRadius: '16px',
+          background: '#EEF2FF', border: '1.5px solid #C7D2FE',
+        }}
+      >
+        <Smartphone size={22} color="#3730A3" aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
+        <p style={{ margin: 0, fontSize: '1rem', fontWeight: 700, lineHeight: 1.6, letterSpacing: '-0.1px', color: '#1E1B4B' }}>
+          웹에서 먼저 써 보세요. Android 앱은 Google Play 출시를 준비 중입니다.
+          위의 「로그인 없이 체험하기」를 누르면 가입 없이 바로 시작합니다.
+        </p>
+      </section>
 
       <nav aria-label="정책 안내" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '10px', fontSize: '0.9375rem', fontWeight: 600 }}>
         <a href="/privacy.html" style={{ color: 'var(--text-secondary)' }}>개인정보 처리방침</a>
