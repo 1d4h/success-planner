@@ -358,7 +358,7 @@ Capacitor 기본 런처 아이콘(흰 바탕 파란 X)이 스토어 그래픽(`d
 |---|---|---|
 | 매니페스트 위치 | `public/manifest.webmanifest` 정적 파일이 아니라 `vite.config.js` 의 `VitePWA.manifest` → 빌드 산출 `dist/manifest.webmanifest` | 그대로(코드가 맞다). `public/icons/` 디렉터리는 없고 아이콘은 `public/` 루트에 있다 |
 | `icon-192.png`·`icon-512.png`·`apple-touch-icon.png` | 12-10 15:53 렌더본 — 모서리가 둥글게 깎이고 모서리 픽셀이 투명 | 스토어 아이콘(`downloads/success_planner_store/icon_512.png`, 12-12 10:57)을 풀블리드로 축소(192/512/180) |
-| maskable | `purpose:'maskable'` 이 `icon-512.png` 를 그대로 재사용 → 둥근 모서리·투명 픽셀이 마스킹 밖으로 드러남(규격 위반) | `icon-maskable-512.png` 신설. 별 무게중심 기준 최대 반경 182.6px < maskable 안전 반경 204.8px(80% 원) 확인 |
+| maskable | `purpose:'maskable'` 이 `icon-512.png` 를 그대로 재사용 — maskable 규격은 풀블리드·불투명 배경을 요구하는데 둥근 모서리에 투명 픽셀이 있었다(런처 마스크 모양에 따라 모서리가 비어 보일 수 있음) | `icon-maskable-512.png` 신설. 별 무게중심 기준 최대 반경 182.6px < maskable 안전 반경 204.8px(80% 원) 확인 |
 | `favicon.svg` | **Vite 기본 번개 로고**(`#863bff`) 그대로 — 브라우저 탭이 앱 브랜드와 무관 | 아이콘 실루엣을 해석적 기하(팁 캡 원호 + 곧은 허리 변)로 벡터화. 원본 대비 IoU **0.942**, 1,504B |
 | `favicon.ico` | 12-10 렌더본 64px 1장 | 16·32·48·64 4크기, 모서리 22% 라운드(8,210B) |
 | 매니페스트 contents | 아이콘 3개 중 maskable 이 중복 파일 | `purpose` 를 any·any·maskable 로 명시, `includeAssets` 에 아이콘 3종 추가 |
