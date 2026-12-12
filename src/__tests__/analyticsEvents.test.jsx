@@ -77,6 +77,19 @@ describe('로그인 홈 — 출시 안내와 GA4', () => {
     expect(notice.compareDocumentPosition(policyNav) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('앱(Android Capacitor)에서는 「출시 준비 중」 안내를 숨긴다 — 설치한 사람에게는 사실과 다르다', async () => {
+    window.Capacitor = { isNativePlatform: () => true };
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root.render(<AuthHome onAuthenticated={() => {}} onGuest={() => {}} />);
+    });
+    expect(container.querySelector('[data-testid="android-release-notice"]')).toBeNull();
+    expect(byText('로그인 없이 체험하기')).toBeTruthy();
+    delete window.Capacitor;
+  });
+
   it('이메일 로그인을 시작하면 login_start 를 방법과 함께 보내고 이메일 주소는 보내지 않는다', async () => {
     container = document.createElement('div');
     document.body.appendChild(container);
