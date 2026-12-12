@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>광고·포인트 정책 · 성공플래너</title>
 <meta name="description" content="성공플래너 광고·포인트 정책 — 보상형 광고 시청 완료 시에만 적립, 오늘의 터치 3번 1~50P 확률표(80·10·7·3%), 미당첨·변동 가능성 고지, 클릭·랜딩 이동 무보상, 일일·주간 한도, 서버 검증, 포인트는 현금·기프티콘 교환 없는 앱 내 비금전 리워드 전용" />
+<link rel="canonical" href="https://success-planner-sand.vercel.app/reward-policy.html" />
 <style>
   :root { color-scheme: light; }
   body { margin: 0; padding: 28px 20px 64px; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; line-height: 1.75; color: #1c2230; background: #fff; }
@@ -110,7 +111,7 @@
     <li>앱은 광고 시청이 끝난 뒤 광고 SDK의 완료 신호만으로 적립을 확정하지 않습니다.</li>
     <li><strong>Android 앱에서는 AdMob 보상형 광고가 실제로 재생</strong>되며, 광고 시청이 끝나면 <strong>AdMob 서버 측 확인(SSV)</strong> 콜백이 앱 서버로 전송됩니다. 서버는 Google이 공개한 공개키로 <strong>서명</strong>을, 그리고 <strong>광고 단위·보상 수량·거래 시각·사용자·보상 종류</strong>를 검증하고, 통과한 거래만 원장에 기록합니다.</li>
     <li><strong>거래 번호(transaction_id)는 1회만 인정</strong>해 같은 광고로 두 번 적립되지 않게 막습니다. 서명이 맞지 않거나 1시간이 지난 콜백, 다른 광고 단위·허용되지 않은 보상 종류의 콜백은 기록·지급되지 않습니다.</li>
-    <li>광고 거래 검증 기록은 서버에 <strong>90일</strong> 보관 후 파기합니다(중복 지급 확인·분쟁 대응). 자세한 수집 항목은 <a href="/privacy.html">개인정보 처리방침</a>(v1.4)을 참고하세요.</li>
+    <li>광고 거래 검증 기록은 서버에 <strong>90일</strong> 보관 후 파기합니다(중복 지급 확인·분쟁 대응). 자세한 수집 항목은 <a href="/privacy.html">개인정보 처리방침</a>(v1.5)을 참고하세요.</li>
     <li>웹 미리보기(브라우저)에서는 AdMob 네이티브 광고가 재생되지 않아 데모(시뮬레이션) 화면이 표시되며, 이 기기에만 적립되고 화면에 데모 안내가 함께 나옵니다. 실제 광고·검증은 Android 앱에서 동작합니다.</li>
   </ul>
 

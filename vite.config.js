@@ -20,9 +20,10 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Success Planner',
-        short_name: 'SuccessPlanner',
-        description: 'Habit & Goal Achievement Life Partner',
+        name: '성공플래너 — 미라클모닝·출석체크·목표 달성 습관 플래너',
+        short_name: '성공플래너',
+        description: '매일 아침 인증·출석체크로 습관을 쌓는 성공플래너. 미라클모닝, 오늘의 출석체크, 목표 트리와 습관 달력.',
+        lang: 'ko',
         theme_color: '#F6F8FC',
         background_color: '#F6F8FC',
         display: 'standalone',
