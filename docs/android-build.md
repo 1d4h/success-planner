@@ -215,8 +215,7 @@ MD5 — debug `8ab847455ec9c56dc645616a95be62a8`, AAB `0a6f3dc06f9f70d51a5ff3455
    이때 서버 검증(`VITE_REWARD_SERVER_URL`)이 설정되어 있지 않으면 보상이 지급되지 않는다(fail-closed).
 3. **거래 원장 영속화** — `supabase/admob_ssv_events.sql` + `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY`
    (없으면 메모리 원장 — 중복 차단이 약해짐). `docs/ssv-verification.md` §5.
-4. **런처 아이콘** — `android/app/src/main/res/mipmap-*` 는 Capacitor 기본 아이콘이다.
-   스토어 아이콘(`downloads/success_planner_store/icon_512.png`)을 48·72·96·144·192px로 만들어 교체해야 한다.
+4. ~~**런처 아이콘**~~ — 2026-12-12 `6b4cb6f` 에서 `mipmap-*` 5밀도(일반·원형·foreground)와 어댑티브 아이콘 XML 을 스토어 아이콘(`downloads/success_planner_store/icon_512.png`) 기준으로 교체 완료. 남은 것은 아래 5번 PWA 매니페스트 아이콘이다.
 5. **앱 아이콘·매니페스트(PWA)** — `vite.config.js` 매니페스트 아이콘이 아직 flaticon 외부 URL을 가리킨다.
 6. **버전 코드 정책** — 매 업로드마다 `version_code`를 올려야 한다(Actions 실행 번호를 기본값으로 둠).
 7. **Play 데이터 보안 신고** — 광고 ID 만이 아니라 **GA4 분석 항목까지** 신고한다:
@@ -285,3 +284,59 @@ MD5 — debug `d5b6a4184fd70e49ea1c50733649ed3b`, AAB `6ec28313817fb0c2e32750f40
 > `import.meta.env` 번들 객체에 넣지 않아, `VITE_ENABLE_PHASE2_COMMERCE=true` 만으로는 2탭으로 빌드됐다.
 > 그래서 `preview/phase2-5tabs` 브랜치의 `index.source.html` 에만 `<meta name="sp-phase2-commerce" content="true">` 를 두고
 > `featureFlags.ts` 가 그 meta 도 읽게 했다. main 에는 이 meta 가 없으므로 1차 2탭 빌드가 유지된다.
+
+### 랜딩 Android 출시 안내 · GA4 계측 · 스토어 팩 갱신 (2026-12-12, `cf51376` · 앞선 `875c674`·`1515a33`·`9c5ec95`)
+
+12-12 오전에 웹 랜딩(로그인 홈)·정적 자산·스토어 문안만 손본 라운드. 앱 JSX 화면과 리워드·동기화 로직, Android 리소스는 이 라운드에서 바뀌지 않았다.
+
+| 커밋 | 내용 |
+|---|---|
+| `875c674` (09:58) | `public/app-ads.txt` 신설(`google.com, pub-7511857276293910, DIRECT, f08c47fec0942fa0`) · 광고정책의 개인정보 버전 참조 **v1.5** 정정 · `public/404.html` 신설 · 정책 canonical/manifest 한국어 |
+| `1515a33` (10:53) | 로그인 홈에 「Android 앱은 Google Play 출시를 준비 중입니다」 안내 블록 신설 + GA4 커스텀 이벤트 4종(`login_start`·`guest_start`·`checkin`·`reward_granted`, `src/lib/analytics.ts`, GA4 `G-YE628CDJ78`) |
+| `9c5ec95` (10:55) | 안내 블록을 로그인 카드 아래·정책 링크 위로 이동 — 375×812 첫 화면에서 로그인·게스트 버튼 위치 유지 |
+| `cf51376` (10:58) | `isNativeApp()` 일 때 안내 블록을 렌더하지 않음 — 앱 설치 사용자에게 「출시 준비 중」이 사실과 다르므로(웹에서는 그대로). `AuthHome.jsx`·테스트 1건(433/433) |
+
+- 스토어 팩: `downloads/success_planner_store_2026-12-12_pack.zip` — `store-listing-ko.md`, 스크린샷 4장(`auth-01_login`~`auth-04_account`, 10:50 촬영), `icon_512.png`(10:57 갱신), `feature_1024x500.png`(10:57 갱신).
+  직전 아이콘·피처 그래픽은 `downloads/success_planner_store/_이전판_스토어그래픽_2026-12-12/` 에 보관.
+- 이 라운드에서는 APK/AAB 를 새로 내보내지 않았다(웹 자산만 변경). 마지막으로 내보낸 산출물은 12-11 의 `...-modal-1.0-2026-12-11.apk`·`...-modal-1.0-2026-12-11-unsigned.aab` 이고, 그 뒤 빌드 검증은 아래 두 절(6b4cb6f·정리 커밋)에서 이어졌다.
+
+### 런처 아이콘 5밀도 교체 (2026-12-12, `6b4cb6f`)
+
+Capacitor 기본 런처 아이콘(흰 바탕 파란 X)이 스토어 그래픽(`downloads/success_planner_store/icon_512.png`)과 달라 설치 후 브랜드가 어긋나던 것을,
+0원으로 만든 스토어 아이콘 기준으로 **Android 리소스만** 교체했다(웹·기능·테스트 코드 무변경).
+
+- `mipmap-{m,h,x,xx,xxx}dpi/ic_launcher.png` — 48/72/96/144/192px, 원본 그대로 축소
+- `mipmap-*/ic_launcher_round.png` — 위 아이콘에 원형 마스크(안티앨리어스)
+- `mipmap-*/ic_launcher_foreground.png` — 108dp 캔버스(108/162/216/324/432px), 별만 흰색·투명 배경으로 중앙 정렬(내용 반경 25%, 안전영역 33% 이내)
+- `mipmap-anydpi-v26/ic_launcher(.round).xml` — background `@drawable/ic_launcher_background`, foreground `@mipmap/ic_launcher_foreground`
+- `drawable/ic_launcher_background.xml` — 좌상 `#6466F0` → 우하 `#EB489A` 그라데이션(Capacitor 기본 청록 격자 벡터 대체), `values/ic_launcher_background.xml` `#A857C5`
+
+| 단계 | 결과 (커밋 `6b4cb6f` 기록) |
+|---|---|
+| `npm test` · `npm run lint` | **433/433 통과**, 0 errors (경고 6건은 기존) |
+| `./gradlew --offline assembleDebug` | **BUILD SUCCESSFUL** (2m 30s) |
+| APK 아이콘 | `aapt2 dump badging` → `icon=res/mipmap-anydpi-v26/ic_launcher.xml` |
+
+### 미사용 Capacitor 기본 아이콘 정리 (2026-12-12, `6b4cb6f` 이후 정리 커밋)
+
+`6b4cb6f` 가 어댑티브 아이콘 foreground 를 `@mipmap/ic_launcher_foreground`(5밀도 PNG)로 바꾸면서
+`android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml`(Capacitor 기본 벡터, 1,880B)은 참조가 끊겼다.
+`grep -rn "ic_launcher_foreground"`(node_modules·build 제외) 결과가 `mipmap-anydpi-v26/ic_launcher.xml`·`ic_launcher_round.xml` 의 `@mipmap/ic_launcher_foreground` 2건뿐이고 `@drawable/ic_launcher_foreground` 참조는 0건임을 확인한 뒤 삭제했다(`drawable-v24/` 디렉터리도 함께 사라짐).
+`drawable/ic_launcher_background.xml` 은 어댑티브 아이콘 background 가 계속 쓰므로 남긴다.
+
+| 단계 | 결과 |
+|---|---|
+| `npm test` | **433/433 통과** (40 파일) |
+| `npm run lint` | **0 errors**, 6 warnings(모두 기존) — 104 파일 |
+| `./gradlew --offline assembleDebug` | **BUILD SUCCESSFUL** (1m 37s) → `app-debug.apk` **15,581,905B**, MD5 `c97644f593d5a5bf191bc3cfe45c3aa0` |
+| APK 리소스 확인 | zip 목록에 `res/drawable-v24/*` **0건**. 아이콘은 `res/mipmap-{m,h,x,xx,xxx}dpi-v4/ic_launcher(_foreground|_round).png` + `res/mipmap-anydpi-v26/ic_launcher(.round).xml` + `res/drawable/ic_launcher_background.xml` 뿐 |
+| APK 메타데이터 | `com.d4h.successplanner` · versionCode 1 · versionName 1.0 · compileSdk/targetSdk 36 · minSdk 24 · `application-icon=res/mipmap-anydpi-v26/ic_launcher.xml` |
+
+> 첫 시도는 `:app:mergeDebugResources` 가 `merged_res_blame_folder/.../multi-v2` 를 지우지 못해(`Unable to delete directory … after 10 attempts`) 실패했다.
+> 코드 문제가 아니라 이전 빌드 산출물이 남은 탓이므로 `android/app/build/intermediates/{merged_res_blame_folder,merged_res,incremental}` 를 지우고 재실행해 성공했다(`mergeDebugAssets` 때와 같은 종류의 잔재).
+
+### 현행 빌드 기준 (2026-12-12 정리 커밋)
+
+- 소스 기준 `main` — 웹 자산은 12-12 랜딩·정책 변경분, Android 리소스는 `6b4cb6f` 아이콘 판. 마지막 `assembleDebug` 성공: 위 표(15,581,905B).
+- 마지막으로 **내보낸** 설치용 산출물은 아직 12-11 `...-modal-1.0-2026-12-11.apk`(15,754,918B)·`...-modal-...aab`(10,440,248B)이다.
+  랜딩 문안·아이콘이 바뀐 판을 실기기/Play 검증에 쓰려면 `npm run build` → `npx cap sync android` → `assembleDebug`/`bundleRelease` 로 새 APK/AAB 를 뽑아 `downloads/success_planner_android/` 에 같은 이름 규칙으로 보관한다.
