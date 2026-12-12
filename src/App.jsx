@@ -48,6 +48,7 @@ import { translations } from './i18n';
 import confetti from 'canvas-confetti';
 import { toLocalDateKey, getCheckInHistory, addCheckIn, computeCurrentStreak } from './lib/habitHistory';
 import { getMorningWindow, claimDailyCheckIn, claimMorningCheckIn, isDailyCheckedIn, isMorningCheckedIn } from './lib/checkIn';
+import { fetchServerTime } from './lib/serverTime';
 import {
   readSession,
   writeSession,
@@ -330,37 +331,19 @@ export default function App() {
     }));
   };
 
-  // Real-time Live Clock API Sync State
+  // 서버 기준 시각 보정 — 외부 시간 API 대신 같은 출처의 /api/time(서버 시계)만 부른다.
+  // 실패하면 조용히 기기 시각을 그대로 쓴다(오차 0). 콘솔 오류를 남기지 않는다.
   const [timeOffset, setTimeOffset] = useState(0);
   const [now, setNow] = useState(new Date());
 
   useEffect(() => {
     let isMounted = true;
-    const syncTimeApi = async () => {
-      try {
-        const res = await fetch('https://worldtimeapi.org/api/timezone/Asia/Seoul');
-        if (res.ok) {
-          const data = await res.json();
-          const apiTime = new Date(data.datetime).getTime();
-          const offset = apiTime - Date.now();
-          if (isMounted) setTimeOffset(offset);
-          return;
-        }
-      } catch (e) {
-        try {
-          const res2 = await fetch('https://timeapi.io/api/v1/time/current/zone?timeZone=Asia/Seoul');
-          if (res2.ok) {
-            const data2 = await res2.json();
-            const apiTime2 = new Date(data2.dateTime).getTime();
-            const offset2 = apiTime2 - Date.now();
-            if (isMounted) setTimeOffset(offset2);
-          }
-        } catch (err) {
-          // Fallback to local device time
-        }
-      }
+    fetchServerTime().then((sync) => {
+      if (isMounted && sync.source === 'server') setTimeOffset(sync.offsetMs);
+    });
+    return () => {
+      isMounted = false;
     };
-    syncTimeApi();
   }, []);
 
   useEffect(() => {
