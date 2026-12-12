@@ -215,8 +215,8 @@ MD5 — debug `8ab847455ec9c56dc645616a95be62a8`, AAB `0a6f3dc06f9f70d51a5ff3455
    이때 서버 검증(`VITE_REWARD_SERVER_URL`)이 설정되어 있지 않으면 보상이 지급되지 않는다(fail-closed).
 3. **거래 원장 영속화** — `supabase/admob_ssv_events.sql` + `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY`
    (없으면 메모리 원장 — 중복 차단이 약해짐). `docs/ssv-verification.md` §5.
-4. ~~**런처 아이콘**~~ — 2026-12-12 `6b4cb6f` 에서 `mipmap-*` 5밀도(일반·원형·foreground)와 어댑티브 아이콘 XML 을 스토어 아이콘(`downloads/success_planner_store/icon_512.png`) 기준으로 교체 완료. 남은 것은 아래 5번 PWA 매니페스트 아이콘이다.
-5. **앱 아이콘·매니페스트(PWA)** — `vite.config.js` 매니페스트 아이콘이 아직 flaticon 외부 URL을 가리킨다.
+4. ~~**런처 아이콘**~~ — 2026-12-12 `6b4cb6f` 에서 `mipmap-*` 5밀도(일반·원형·foreground)와 어댑티브 아이콘 XML 을 스토어 아이콘(`downloads/success_planner_store/icon_512.png`) 기준으로 교체 완료.
+5. ~~**앱 아이콘·매니페스트(PWA)**~~ — 2026-12-12 PWA 아이콘 라운드에서 해결. 매니페스트는 `public/manifest.webmanifest` 정적 파일이 아니라 `vite.config.js` 의 `VitePWA.manifest` 가 빌드 때 만든다(`dist/manifest.webmanifest`). 이 라운드에서 아이콘 3종을 스토어 아이콘 기준으로 다시 뽑고 maskable 을 별도 파일로 분리했다(아래 절).
 6. **버전 코드 정책** — 매 업로드마다 `version_code`를 올려야 한다(Actions 실행 번호를 기본값으로 둠).
 7. **Play 데이터 보안 신고** — 광고 ID 만이 아니라 **GA4 분석 항목까지** 신고한다:
    앱 활동>앱 내 상호작용(분석), 기기 또는 기타 ID(광고 ID·GA4 클라이언트 ID·SSV 기기 앱 식별자, 광고+분석),
@@ -335,7 +335,9 @@ Capacitor 기본 런처 아이콘(흰 바탕 파란 X)이 스토어 그래픽(`d
 > 첫 시도는 `:app:mergeDebugResources` 가 `merged_res_blame_folder/.../multi-v2` 를 지우지 못해(`Unable to delete directory … after 10 attempts`) 실패했다.
 > 코드 문제가 아니라 이전 빌드 산출물이 남은 탓이므로 `android/app/build/intermediates/{merged_res_blame_folder,merged_res,incremental}` 를 지우고 재실행해 성공했다(`mergeDebugAssets` 때와 같은 종류의 잔재).
 
-### 현행 빌드 기준 (2026-12-12 정리 커밋)
+### 현행 빌드 기준 (2026-12-12 정리 커밋 시점)
+
+> 이 절은 `6b4cb6f`·아이콘 정리 커밋까지의 상태다. 그 뒤 PWA 아이콘 라운드에서 `assets/public/` 을 12-12 웹 자산으로 다시 동기화하고 APK 를 새로 뽑았다 — 맨 아래 절 참고.
 
 - 소스 `main` = 12-12 랜딩·정책 변경분(`875c674`·`1515a33`·`9c5ec95`·`cf51376`) + `6b4cb6f` 아이콘 판 + 이번 아이콘 정리.
 - 다만 `android/app/src/main/assets/public/`(git 제외)은 **12-11 05:13 동기화분**이다(`terms.html` v1.3, 12-12 랜딩 문안·GA4 계측 없음).
@@ -344,3 +346,37 @@ Capacitor 기본 런처 아이콘(흰 바탕 파란 X)이 스토어 그래픽(`d
 - 12-12 랜딩 문안·정책·GA4 를 APK 에 넣으려면 `npm run build` → `npx cap sync android`(이 컨테이너는 `NODE_OPTIONS=--require=/workspace/scratch/spfix/os-userinfo-patch.cjs` 로 `os.userInfo() ENOENT` 회피)
   → `assembleDebug`/`bundleRelease` 순서로 다시 뽑아 `downloads/success_planner_android/` 에 같은 이름 규칙으로 보관한다.
 - 마지막으로 **내보낸** 설치용 산출물은 12-11 `...-modal-1.0-2026-12-11.apk`(15,754,918B)·`...-modal-...aab`(10,440,248B)이다.
+
+### PWA 아이콘·파비콘 현행화 + 12-12 웹 자산 APK 동기화 (2026-12-12, `82153d2`)
+
+`6b4cb6f` 가 안드로이드 런처 아이콘만 스토어 아이콘으로 바꿔 두고, 웹 쪽 PWA 매니페스트 아이콘은 12-10 렌더본 그대로였다.
+이 라운드에서 웹 아이콘을 같은 기준으로 맞추고, `assets/public/` 이 12-11 번들에 멈춰 있던 것도 12-12 웹 자산으로 다시 동기화해 debug APK 를 새로 뽑았다.
+
+**점검 결과 — 무엇이 문제였나**
+
+| 항목 | 이전 상태 | 이번 처리 |
+|---|---|---|
+| 매니페스트 위치 | `public/manifest.webmanifest` 정적 파일이 아니라 `vite.config.js` 의 `VitePWA.manifest` → 빌드 산출 `dist/manifest.webmanifest` | 그대로(코드가 맞다). `public/icons/` 디렉터리는 없고 아이콘은 `public/` 루트에 있다 |
+| `icon-192.png`·`icon-512.png`·`apple-touch-icon.png` | 12-10 15:53 렌더본 — 모서리가 둥글게 깎이고 모서리 픽셀이 투명 | 스토어 아이콘(`downloads/success_planner_store/icon_512.png`, 12-12 10:57)을 풀블리드로 축소(192/512/180) |
+| maskable | `purpose:'maskable'` 이 `icon-512.png` 를 그대로 재사용 → 둥근 모서리·투명 픽셀이 마스킹 밖으로 드러남(규격 위반) | `icon-maskable-512.png` 신설. 별 무게중심 기준 최대 반경 182.6px < maskable 안전 반경 204.8px(80% 원) 확인 |
+| `favicon.svg` | **Vite 기본 번개 로고**(`#863bff`) 그대로 — 브라우저 탭이 앱 브랜드와 무관 | 아이콘 실루엣을 해석적 기하(팁 캡 원호 + 곧은 허리 변)로 벡터화. 원본 대비 IoU **0.942**, 1,504B |
+| `favicon.ico` | 12-10 렌더본 64px 1장 | 16·32·48·64 4크기, 모서리 22% 라운드(8,210B) |
+| 매니페스트 contents | 아이콘 3개 중 maskable 이 중복 파일 | `purpose` 를 any·any·maskable 로 명시, `includeAssets` 에 아이콘 3종 추가 |
+
+문서에 남아 있던 「매니페스트 아이콘이 flaticon 외부 URL」 은 사실이 아니었다 — `vite.config.js` 는 2026-12-10 부터 `/icon-192.png`·`/icon-512.png` 를 가리켰고, flaticon URL 은 갱신되지 않은 옛 스냅숏 `success planner-index/index.html` 에만 남아 있었다(테스트 `seoMeta` 가 이미 외부 CDN 미사용을 고정).
+
+**검증**
+
+| 단계 | 결과 |
+|---|---|
+| `npm test` | **435/435 통과** (40 파일) — seoMeta 에 2건 신설(PNG IHDR 실제 크기 192/512/512/180, 파비콘 SVG 가 Vite 기본 로고가 아님) |
+| `npm run lint` | **0 errors**, 6 warnings(모두 기존) |
+| `npm run build` | 통과 — `dist/index.html` 486.04 kB(gzip 147.20 kB), `dist/manifest.webmanifest` 에 maskable 항목 포함, 아이콘·파비콘 7종이 `dist/` 에 복사됨 |
+| `npx cap sync android` | 통과 — `NODE_OPTIONS=--require=/workspace/scratch/spfix/os-userinfo-patch.cjs` 로 `os.userInfo() ENOENT` 회피. 플러그인 3개(admob 8.5.1 · app 8.1.2 · browser 8.0.5) |
+| `./gradlew --offline assembleDebug` | **BUILD SUCCESSFUL** (2m 33s) → `app-debug.apk` **15,496,617B** |
+| APK 아이콘·자산 | `aapt2 dump badging` → `application-icon-*: res/mipmap-anydpi-v26/ic_launcher.xml`, `res/drawable-v24/*` 0건. `assets/public/` 의 `icon-192.png`·`icon-512.png`·`icon-maskable-512.png`·`favicon.ico`·`favicon.svg`·`apple-touch-icon.png`·`manifest.webmanifest` **7종 모두 `dist/` 와 MD5 일치** |
+| APK 웹 자산(12-12) | `assets/public/index.html` 에 「출시를 준비 중입니다」·GA4 이벤트 `login_start`·`guest_start`·`reward_granted` 포함, `terms.html` **v1.3**·`privacy.html` **v1.5**, `<meta name="sp-phase2-commerce">` **없음**(1차 2탭 빌드) |
+| APK 메타데이터 | `com.d4h.successplanner` · versionCode 1 · versionName 1.0 · minSdk 24 · compileSdk/targetSdk 36 |
+
+산출물: `downloads/success_planner_android/성공플래너-debug-2026-12-12.apk`(15,496,617B, MD5 `ec50d057ec88f9b60c160757b7d5b5bc`, SHA-256 `8819abc3acdb08d8985dbcac3b083f0e0c8467a9b7683cd24f047b735011365a`).
+이번 라운드는 debug APK 만 뽑았다(AAB 는 스토어 업로드 시점에 서명 키와 함께 별도 빌드). 아이콘 원본·생성 스크립트는 `scratch/spicons/`(저장소 밖 보관).
