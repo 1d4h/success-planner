@@ -10,7 +10,7 @@
 | 항목 | 값 |
 |---|---|
 | Authentication → Providers → **Google** | Enabled · Client ID `220811282940-1fnbth6920s7ceo4fp8g15sqkb3tq1jo.apps.googleusercontent.com` · Client Secret 저장됨 |
-| Authentication → Providers → **Kakao** | Enabled · REST API 키 `8d48e17ee81c360d2b73b81fcec03d9c` · Client Secret 저장됨 · **Allow users without an email: 켬** |
+| Authentication → Providers → **Kakao** | Enabled · REST API 키 `8d48e17e…c03d9c`(2026-12-13 공개 저장소 점검 후 마스킹 · 실값은 Supabase → Authentication → Providers → Kakao 에서 확인) · Client Secret 저장됨 · **Allow users without an email: 켬** |
 | Authentication → URL Configuration → Site URL | `https://success-planner-sand.vercel.app` |
 | Redirect URLs (허용 목록) | `https://success-planner-*.vercel.app/**`, `http://localhost:5173/**`, `https://localhost/**`, `http://localhost/**`, `com.d4h.successplanner://auth/callback` |
 
