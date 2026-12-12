@@ -337,6 +337,10 @@ Capacitor 기본 런처 아이콘(흰 바탕 파란 X)이 스토어 그래픽(`d
 
 ### 현행 빌드 기준 (2026-12-12 정리 커밋)
 
-- 소스 기준 `main` — 웹 자산은 12-12 랜딩·정책 변경분, Android 리소스는 `6b4cb6f` 아이콘 판. 마지막 `assembleDebug` 성공: 위 표(15,581,905B).
-- 마지막으로 **내보낸** 설치용 산출물은 아직 12-11 `...-modal-1.0-2026-12-11.apk`(15,754,918B)·`...-modal-...aab`(10,440,248B)이다.
-  랜딩 문안·아이콘이 바뀐 판을 실기기/Play 검증에 쓰려면 `npm run build` → `npx cap sync android` → `assembleDebug`/`bundleRelease` 로 새 APK/AAB 를 뽑아 `downloads/success_planner_android/` 에 같은 이름 규칙으로 보관한다.
+- 소스 `main` = 12-12 랜딩·정책 변경분(`875c674`·`1515a33`·`9c5ec95`·`cf51376`) + `6b4cb6f` 아이콘 판 + 이번 아이콘 정리.
+- 다만 `android/app/src/main/assets/public/`(git 제외)은 **12-11 05:13 동기화분**이다(`terms.html` v1.3, 12-12 랜딩 문안·GA4 계측 없음).
+  그래서 이번 `assembleDebug` 산출물 `app-debug.apk`(15,581,905B)은 **12-11 웹 번들 + 새 아이콘 리소스**이고,
+  이번 정리에서 검증한 것은 "참조 없는 아이콘을 지워도 리소스 병합·빌드가 정상"이라는 점이다.
+- 12-12 랜딩 문안·정책·GA4 를 APK 에 넣으려면 `npm run build` → `npx cap sync android`(이 컨테이너는 `NODE_OPTIONS=--require=/workspace/scratch/spfix/os-userinfo-patch.cjs` 로 `os.userInfo() ENOENT` 회피)
+  → `assembleDebug`/`bundleRelease` 순서로 다시 뽑아 `downloads/success_planner_android/` 에 같은 이름 규칙으로 보관한다.
+- 마지막으로 **내보낸** 설치용 산출물은 12-11 `...-modal-1.0-2026-12-11.apk`(15,754,918B)·`...-modal-...aab`(10,440,248B)이다.
