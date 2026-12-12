@@ -18,14 +18,15 @@ export default defineConfig({
     viteSingleFile(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: [
-        'favicon.ico',
-        'favicon.svg',
-        'apple-touch-icon.png',
-        'icon-192.png',
-        'icon-512.png',
-        'icon-maskable-512.png'
-      ],
+      // 프리캐시 목록의 출처는 workbox.globPatterns 한 곳뿐이다.
+      // 2026-12-12 이전에는 아래 아이콘들을 includeAssets 로도 넣어 두어,
+      // dist/sw.js 의 precacheAndRoute 배열에 같은 URL 이 두 번씩 등록됐다
+      // (한 번은 includeAssets/additionalManifestEntries, 한 번은 glob 매칭 — workbox
+      //  add-to-cache-list-conflicting-entries 의 원인). 지금은 globPatterns 가
+      // ico/png/svg/webmanifest 를 모두 잡으므로 includeAssets 는 비어 있고,
+      // 플러그인이 manifest.icons 를 자동으로 또 넣지 않도록 includeManifestIcons 도 끈다.
+      includeAssets: [],
+      includeManifestIcons: false,
       manifest: {
         name: '성공플래너 — 미라클모닝·출석체크·목표 달성 습관 플래너',
         short_name: '성공플래너',
@@ -71,6 +72,9 @@ export default defineConfig({
         navigateFallback: null,
         // index.html 은 프리캐시하지 않는다(아래 NetworkFirst 라우트가 최신 화면을 담당).
         globPatterns: ['**/*.{js,css,ico,png,svg,webmanifest}'],
+        // manifest.webmanifest 는 vite-plugin-pwa 가 직접(내용 MD5 리비전으로) 프리캐시에 넣는다.
+        // glob 에서도 잡히므로 빼 두지 않으면 같은 URL 이 2건 등록된다.
+        globIgnores: ['manifest.webmanifest'],
         // 문서(HTML) 탐색은 네트워크 우선: 새 배포가 있으면 잔여 캐시 대신 새 HTML을 받는다.
         // 네트워크가 끊겼을 때만 마지막으로 받아 둔 화면을 연다.
         runtimeCaching: [

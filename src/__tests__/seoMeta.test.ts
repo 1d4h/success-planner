@@ -72,6 +72,16 @@ describe('SEO·메타 기본기', () => {
     expect(svg).toContain('#6366F1');     // 브랜드 그라데이션 시작
     expect(svg).toContain('#EC4899');     // 브랜드 그라데이션 끝
   });
+
+  it('홈 화면에 추가할 때 쓰는 앱 이름이 manifest short_name 과 같다', () => {
+    // 2026-12-12 P3: html 은 "Success Planner", manifest 는 "성공플래너" 로 갈라져 있었다.
+    const title = read('index.source.html').match(
+      /name="apple-mobile-web-app-title" content="([^"]*)"/
+    )?.[1];
+    const shortName = read('vite.config.js').match(/short_name:\s*'([^']*)'/)?.[1];
+    expect(title).toBe('성공플래너');
+    expect(title).toBe(shortName);
+  });
 });
 
 describe('로그인 기능에 맞춘 법적 고지 동기화', () => {
