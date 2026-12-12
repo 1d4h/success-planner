@@ -63,6 +63,7 @@ import { isNativeApp, closeExternalAuth } from './lib/platform';
 import { buildRemoteBundle, localSnapshot, mergeBundles, piecesFromRemote } from './lib/syncState';
 import { readSyncMeta, writeSyncMeta, resolveLocalScope, pickLocalSnapshot, removeAccountStash } from './lib/accountScope';
 import { deleteAccount } from './lib/accountDelete';
+import { trackGuestStart, trackCheckin, trackRewardGranted } from './lib/analytics';
 
 // 이 기기에만 저장되는 앱 데이터 키. '내 데이터 초기화'는 이 목록을 지운다.
 const APP_STORAGE_KEYS = [
@@ -414,6 +415,8 @@ export default function App() {
     // 오늘 받은 포인트를 기록에 함께 남긴다 — 「포인트 내역」 시트가 그대로 비춘다.
     setRoutineData(prev => ({ ...prev, ...claim.patch, morningCheckInPoints: claim.points }));
     addPoints(claim.points, isEarlyBirdWindow ? '미라클모닝 인증 (얼리버드)' : '미라클모닝 인증 (일반 모닝)');
+    // GA4: 인증 적립(checkin · morning)
+    trackCheckin('morning');
     confetti({ particleCount: 90, spread: 80, origin: { y: 0.5 } });
     showToast(`${t.morningMiracleDoneToast} +${claim.points}P`);
   };
@@ -441,6 +444,8 @@ export default function App() {
       };
     });
     addPoints(claim.points, '오늘의 출석체크');
+    // GA4: 출석체크 적립(checkin · daily)
+    trackCheckin('daily');
     confetti({ particleCount: 70, spread: 70, origin: { y: 0.6 } });
     showToast(`${t.dailyCheckInDoneToast} +${claim.points}P`);
   };
@@ -470,6 +475,8 @@ export default function App() {
       adStateRef.current = result.state;
       setAdState(result.state);
       setUser(prev => ({ ...prev, points: prev.points + result.points }));
+      // GA4: 보상 지급(reward_granted · 터치)
+      trackRewardGranted(kind, result.points);
       confetti({ particleCount: 80, spread: 70, origin: { y: 0.5 } });
     }
     setAdModal({ id: Date.now(), phase: 'result', result });
@@ -489,7 +496,12 @@ export default function App() {
       claim,
       onVerifying: () => setAdModal(prev => ({ id: prev?.id ?? Date.now(), phase: 'verifying' })),
     });
-    if (result.ok) confetti({ particleCount: 80, spread: 70, origin: { y: 0.5 } });
+    if (result.ok) {
+      // GA4: 보상 지급(reward_granted · 7일 완주 보너스·행운 상자·만보기 등)
+      // 스트릭 복구처럼 포인트가 0인 보상은 보내지 않는다.
+      if (Number(result.points) > 0) trackRewardGranted(kind, result.points);
+      confetti({ particleCount: 80, spread: 70, origin: { y: 0.5 } });
+    }
     setAdModal({ id: Date.now(), phase: 'result', result });
   };
 
@@ -1011,6 +1023,8 @@ export default function App() {
     try { localStorage.setItem('sp_guest_mode', 'true'); } catch { /* 무시 */ }
     setGuestMode(true);
     setAuthNotice('');
+    // GA4: 게스트 사용 시작(로그인 없이 체험하기)
+    trackGuestStart();
   };
 
   const handleOpenLogin = () => {

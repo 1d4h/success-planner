@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Sparkles, Mail, Lock, User, ArrowRight, ShieldCheck, HelpCircle } from 'lucide-react';
+import { Sparkles, Mail, Lock, User, ArrowRight, ShieldCheck, HelpCircle, Smartphone } from 'lucide-react';
 import {
   signInWithPassword,
   signUp,
@@ -16,6 +16,7 @@ import {
 } from '../lib/supabaseAuth';
 import { appBaseUrl } from '../lib/appBaseUrl';
 import { isNativeApp, openExternalAuth } from '../lib/platform';
+import { trackLoginStart } from '../lib/analytics';
 
 /**
  * 로그인·회원가입 홈(첫 화면).
@@ -232,6 +233,8 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '',
     setNotice('');
     setOauthProvider(provider);
     setOauthBusy(true);
+    // GA4: 로그인 시작(방법). gtag 가 없으면 아무것도 하지 않는다.
+    trackLoginStart(provider);
     const native = isNativeApp();
     // 웹: 배포 도메인으로 돌아온다. 앱: 인앱 WebView 주소(https://localhost)는 콜백을 못 받으므로 딥링크.
     const redirectTo = native ? NATIVE_OAUTH_REDIRECT : `${appBaseUrl()}/`;
@@ -279,6 +282,8 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '',
     }
 
     setBusy(true);
+    // GA4: 로그인 시작(이메일 로그인·회원가입). 이메일 주소는 보내지 않는다.
+    trackLoginStart(mode === 'signup' ? 'email_signup' : 'email_signin');
     try {
       const result = mode === 'signup'
         ? await signUp({ email: cleanEmail, password, name })
@@ -348,6 +353,27 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '',
           매일의 작은 성공을 쌓는 습관 플래너
         </p>
       </div>
+
+      {/* Android 앱 출시 안내(P1-4) — 블로그·유튜브에서 온 사람이 "앱이 곧 나온다"와
+          "가입 없이 바로 체험"을 첫 화면에서 알 수 있게 한다.
+          시력이 좋지 않은 사용자를 위해 16px·굵게·고대비(#1E1B4B on #EEF2FF ≈ 14:1)로 두고,
+          작은 회색 글씨를 쓰지 않는다. 게스트 버튼은 이 블록 아래 자리에 그대로 있다. */}
+      <section
+        aria-label="Android 앱 출시 안내"
+        data-testid="android-release-notice"
+        style={{
+          width: '100%', maxWidth: '430px', boxSizing: 'border-box',
+          display: 'flex', alignItems: 'flex-start', gap: '10px',
+          padding: '14px 16px', borderRadius: '16px',
+          background: '#EEF2FF', border: '1.5px solid #C7D2FE',
+        }}
+      >
+        <Smartphone size={22} color="#3730A3" aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
+        <p style={{ margin: 0, fontSize: '1rem', fontWeight: 700, lineHeight: 1.6, letterSpacing: '-0.1px', color: '#1E1B4B' }}>
+          웹에서 먼저 써 보세요. Android 앱은 Google Play 출시를 준비 중입니다.
+          아래 「로그인 없이 체험하기」를 누르면 가입 없이 바로 시작합니다.
+        </p>
+      </section>
 
       <div
         className="glass-card auth-card"
