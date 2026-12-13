@@ -171,6 +171,7 @@ export default function MorningRoutine({
                 fontSize: '1rem',
                 padding: '3px 6px',
                 width: '74px',
+                minHeight: '44px',
                 textAlign: 'center',
                 outline: 'none',
               }}
