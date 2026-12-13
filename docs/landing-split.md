@@ -10,7 +10,8 @@
 |---|---|---|
 | `/` | `public/landing.html` | 소개·가이드 링크·FAQ. `WebSite`/`MobileApplication`/`FAQPage` JSON-LD |
 | `/app` | `dist/index.html` (빌드된 앱) | canonical·og:url = `/app`. `<noscript>` 요약 + 정책 링크 |
-| `/app.html` | → `/app` | 301 |
+| `/app.html` | → `/app` | 301 (2026-12-14) |
+| `/app/` | → `/app` | 301 — 끝 슬래시(P3-2, 2026-12-14). 쿼리는 보존(`/app/?a=1` → `/app?a=1`) |
 | `/guide/*.html` | `public/guide/*.html` | 가이드 4면(색인용 본문) |
 | `/privacy` 등 | `public/*.html` | 종전과 동일한 리라이트 |
 
@@ -44,4 +45,12 @@ prior to rewrites being applied").
    `weeklyAttendance.ts`·`public/reward-policy.html` 과 같은지 확인한다. 테스트가 미출시 기능(만보기·리워드 상점·멤버십) 언급을 막는다.
 2. 새 정적 페이지를 추가하면 `public/sitemap.xml` 에 넣고 `lastmod` 를 올린다(`/app` 은 로그인 게이트라 넣지 않는다).
 3. 배포 후 확인: `curl -s https://success-planner-sand.vercel.app/ | grep -c '<h1'` = 1,
-   `/app` 200, `/app.html` 301, `/guide/*` 200, 보안 헤더 5종(`/` 포함).
+   `/app` 200, `/app.html`·`/app/` 301, `/guide/*` 200, 보안 헤더 5종(`/` 포함).
+
+## 모닝 인증은 인증 시점에 서버 시각을 다시 확인한다 (2026-12-14 P2-2)
+
+가이드 §2·§4 의 「인증할 때마다 서버 시각을 확인하고, 확인하지 못하면 인증이 보류됩니다」가
+실제 코드와 같도록 `handleCheckInMorning` 이 `confirmServerTimeForCheckIn()`(`src/lib/serverTime.ts`)을
+먼저 통과한다. 실패(오프라인·타임아웃)면 기기 시계로 판정하지 않고 안내만 띄운 뒤 적립하지 않는다.
+판정 시각·날짜 키·기록 시각은 화면 상태(`now`)가 아니라 방금 확인한 서버 오차로 만든다
+(`src/__tests__/morningServerTimeGate.test.jsx` 가 고정).
