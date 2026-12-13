@@ -84,6 +84,64 @@ describe('SEO·메타 기본기', () => {
   });
 });
 
+describe('정책·법무 4면 공유 카드(OG·Twitter) 메타', () => {
+  // 2026-12-13 이유영님 측 공유 미리보기 감사(A-2): /privacy.html·/terms.html 은 og:*·twitter:* 가
+  // 0개여서 공유하면 제목만 있는 회색 카드가 됐다. 네 정책면 전부 같은 규격으로 고정한다.
+  const BASE = 'https://success-planner-sand.vercel.app';
+  const pages = ['privacy', 'terms', 'reward-policy', 'account-deletion'];
+  const content = (html: string, key: string) =>
+    html.match(new RegExp(`<meta (?:property|name)="${key}" content="([^"]*)"`))?.[1];
+
+  for (const slug of pages) {
+    const file = `public/${slug}.html`;
+    const url = `${BASE}/${slug}.html`;
+
+    it(`/${slug}.html 이 og:type·site_name·locale·title·description·url 을 갖고 canonical 과 일치한다`, () => {
+      const html = read(file);
+      const title = html.match(/<title>([^<]*)<\/title>/)?.[1];
+      expect(content(html, 'og:type')).toBe('website');
+      expect(content(html, 'og:site_name')).toBe('성공플래너');
+      expect(content(html, 'og:locale')).toBe('ko_KR');
+      expect(content(html, 'og:title')).toBe(title);
+      expect(content(html, 'og:url')).toBe(url);
+      expect(html).toContain(`<link rel="canonical" href="${url}" />`);
+      // 카카오톡 카드 2줄(약 72자) 안에 들어가는 길이
+      const desc = content(html, 'og:description') ?? '';
+      expect(desc.length).toBeGreaterThanOrEqual(30);
+      expect(desc.length).toBeLessThanOrEqual(72);
+      // 같은 태그가 두 번 들어가 크롤러가 앞값만 읽는 일이 없어야 한다
+      expect(html.match(/property="og:title"/g)?.length).toBe(1);
+      expect(html.match(/name="twitter:title"/g)?.length).toBe(1);
+    });
+
+    it(`/${slug}.html 이 자체 og:image(1200×630·alt)와 twitter 카드를 선언한다`, () => {
+      const html = read(file);
+      const image = `${BASE}/og-image.png`;
+      expect(content(html, 'og:image')).toBe(image);
+      expect(content(html, 'og:image:width')).toBe('1200');
+      expect(content(html, 'og:image:height')).toBe('630');
+      expect((content(html, 'og:image:alt') ?? '').length).toBeGreaterThan(0);
+      expect(content(html, 'twitter:card')).toBe('summary_large_image');
+      expect(content(html, 'twitter:title')).toBe(content(html, 'og:title'));
+      expect(content(html, 'twitter:description')).toBe(content(html, 'og:description'));
+      expect(content(html, 'twitter:image')).toBe(image);
+    });
+  }
+
+  it('공유 카드가 가리키는 og-image.png 가 실제 1200×630 이다', () => {
+    const buf = readFileSync(resolve(root, 'public/og-image.png'));
+    expect([buf.readUInt32BE(16), buf.readUInt32BE(20)]).toEqual([1200, 630]);
+  });
+
+  it('첫 화면의 twitter 설명이 og 설명과 같은 문장이다(A-5)', () => {
+    const html = read('index.source.html');
+    expect(content(html, 'twitter:description')).toBe(content(html, 'og:description'));
+    expect((content(html, 'og:description') ?? '').length).toBeLessThanOrEqual(72);
+    // SEO 설명(검색 결과용)은 더 긴 문장 그대로 둔다
+    expect((html.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? '').length).toBeGreaterThan(72);
+  });
+});
+
 describe('로그인 기능에 맞춘 법적 고지 동기화', () => {
   it('개인정보 처리방침이 계정·동기화·Supabase 를 실제 동작대로 고지한다', () => {
     const p = read('public/privacy.html');
