@@ -30,6 +30,10 @@ export default defineConfig({
       manifest: {
         name: '성공플래너 — 미라클모닝·출석체크·목표 달성 습관 플래너',
         short_name: '성공플래너',
+        // 첫 화면(/)은 정적 랜딩이고 앱은 /app 이다. 설치형 PWA 는 앱으로 바로 열린다.
+        // scope '/' 로 두어 랜딩·가이드 문서도 같은 서비스워커 범위 안에서 갱신된다.
+        start_url: '/app',
+        scope: '/',
         description: '매일 아침 인증·출석체크로 습관을 쌓는 성공플래너. 미라클모닝, 오늘의 출석체크, 목표 트리와 습관 달력.',
         lang: 'ko',
         theme_color: '#F6F8FC',

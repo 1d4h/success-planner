@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>연간 목표를 일일 실행으로 쪼개는 목표 트리 사용법 | 성공플래너 가이드</title>
+<meta name="description" content="성공플래너 목표 트리는 연간 → 월간 → 일일로 이어집니다. 목표를 넣는 순서와 진행률이 계산되는 방식, 목표를 작게 쪼개는 예시를 정리했습니다." />
+<link rel="canonical" href="https://success-planner-sand.vercel.app/guide/goal-tree.html" />
+<meta name="theme-color" content="#F6F8FC" />
+<meta property="og:type" content="article" />
+<meta property="og:site_name" content="성공플래너" />
+<meta property="og:locale" content="ko_KR" />
+<meta property="og:title" content="연간 목표를 일일 실행으로 쪼개는 목표 트리 사용법" />
+<meta property="og:description" content="연간 → 월간 → 일일 목표 트리. 넣는 순서와 진행률 계산 방식, 작게 쪼개는 예시." />
+<meta property="og:url" content="https://success-planner-sand.vercel.app/guide/goal-tree.html" />
+<meta property="og:image" content="https://success-planner-sand.vercel.app/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="성공플래너 — 매일의 작은 성공을 쌓는 습관 플래너" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="연간 목표를 일일 실행으로 쪼개는 목표 트리 사용법" />
+<meta name="twitter:description" content="연간 → 월간 → 일일 목표 트리. 넣는 순서와 진행률 계산 방식, 작게 쪼개는 예시." />
+<meta name="twitter:image" content="https://success-planner-sand.vercel.app/og-image.png" />
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+<style>
+  :root{--bg:#F6F8FC;--card:#FFFFFF;--ink:#1B2140;--muted:#59607A;--line:#E3E8F3;--brand:#6366F1;--brand-dark:#4F46E5}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);word-break:keep-all;line-height:1.75;-webkit-text-size-adjust:100%;
+    font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+  a{color:var(--brand-dark)}
+  .wrap{max-width:760px;margin:0 auto;padding:0 20px}
+  header.site{border-bottom:1px solid var(--line);background:rgba(246,248,252,.92);position:sticky;top:0;backdrop-filter:blur(8px)}
+  header.site .wrap{display:flex;align-items:center;justify-content:space-between;min-height:60px;gap:12px}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:17px;text-decoration:none;color:var(--ink)}
+  .brand img{width:28px;height:28px;border-radius:8px;display:block}
+  nav.top{display:flex;gap:14px;font-size:14px;flex-wrap:wrap}
+  nav.top a{color:var(--muted);text-decoration:none}
+  nav.top a:hover{color:var(--brand-dark)}
+  main{padding:32px 0 8px}
+  h1{font-size:clamp(24px,4.6vw,32px);line-height:1.36;margin:0 0 10px;letter-spacing:-.02em}
+  .lead{font-size:16px;color:var(--muted);margin:0 0 8px}
+  .meta{font-size:13.5px;color:var(--muted);margin:0 0 26px}
+  h2{font-size:clamp(19px,3.2vw,23px);margin:34px 0 12px;letter-spacing:-.01em}
+  h3{font-size:16.5px;margin:22px 0 6px}
+  p{margin:0 0 14px}
+  ul,ol{padding-left:22px;margin:0 0 16px}
+  li{margin:0 0 8px}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:14.5px;margin:0 0 10px}
+  th,td{padding:11px 13px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:#EEF1FA;font-size:13.5px;color:var(--muted);font-weight:600}
+  tr:last-child td{border-bottom:0}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:0 0 16px}
+  .box p:last-child{margin:0}
+  .note{font-size:13.5px;color:var(--muted)}
+  .cta{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:12px;
+    background:var(--brand);color:#fff;font-weight:700;text-decoration:none;font-size:16px;margin:6px 0 4px}
+  .cta:hover{background:var(--brand-dark)}
+  .next{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:34px 0 8px}
+  .next h2{margin:0 0 10px;font-size:19px}
+  .next ul{padding-left:20px;margin:0}
+  footer.site{border-top:1px solid var(--line);margin-top:36px;padding:26px 0 46px;font-size:13.5px;color:var(--muted)}
+  footer.site ul{list-style:none;padding:0;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:8px 16px}
+  footer.site a{color:var(--muted);text-decoration:none}
+  footer.site a:hover{color:var(--brand-dark)}
+  /* 휴대폰(375px)에서는 표를 카드처럼 쌓아 글자가 눌리지 않게 한다 */
+  @media (max-width:600px){
+    table{font-size:15px}
+    table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+    table tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}
+    table tr:last-child{border-bottom:0}
+    table td{display:block;border:0;padding:3px 16px}
+    table td:first-child{font-weight:800;color:var(--ink)}
+    table td[data-label]::before{content:attr(data-label) " · ";color:var(--muted);font-weight:700}
+  }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/icon-192.png" width="28" height="28" alt="성공플래너 로고" />성공플래너</a>
+    <nav class="top" aria-label="주요 메뉴">
+      <a href="/">홈</a>
+      <a href="/guide/miracle-morning.html">미라클 모닝</a>
+      <a href="/guide/habit-calendar.html">습관 달력</a>
+      <a href="/guide/attendance.html">출석체크 앱</a>
+      <a href="/app">앱 열기</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>연간 목표를 일일 실행으로 쪼개는 목표 트리 사용법</h1>
+  <p class="lead">목표가 실행되지 않는 이유는 대개 “오늘 무엇을 해야 하는지”가 정해져 있지 않기 때문입니다. 성공플래너의 목표 트리는 연간 목표 하나를 월간 목표로, 다시 일일 실행 항목으로 내려 놓는 구조입니다.</p>
+  <p class="meta">성공플래너 사용 가이드 · 2026-12-14 기준 앱 동작</p>
+
+  <h2>1. 구조 — 세 층으로만 나눕니다</h2>
+  <table>
+    <thead><tr><th scope="col">층</th><th scope="col">적는 것</th><th scope="col">예시</th></tr></thead>
+    <tbody>
+      <tr><td>연간 목표</td><td data-label="적는 것">올해 끝났으면 좋겠는 상태</td><td data-label="예시">“체력 만들기”</td></tr>
+      <tr><td>월간 목표</td><td data-label="적는 것">그 연간 목표 아래에서 이번 달에 할 일</td><td data-label="예시">“주 3회 30분 걷기”</td></tr>
+      <tr><td>일일 실행 항목</td><td data-label="적는 것">오늘 실제로 체크할 수 있는 크기</td><td data-label="예시">“점심시간에 30분 걷기”</td></tr>
+    </tbody>
+  </table>
+  <p>
+    목표·달력 탭의 목표 트리에서 <strong>연간 목표를 먼저 넣고, 그 아래에 월간 목표를, 다시 그 아래에 일일 실행 항목을</strong> 더합니다.
+    각 항목 옆에는 진행률(%)이 붙고, 하위 항목을 체크하면 위층의 진행률이 자동으로 다시 계산됩니다. 목표를 넣지 않은 새 계정은 트리가 비어 있으므로
+    본인 목표부터 하나 넣으면 됩니다.
+  </p>
+
+  <h2>2. 넣는 순서 — 위에서 아래로, 한 번에 하나씩</h2>
+  <ol>
+    <li><strong>연간 목표를 1~3개만 넣습니다.</strong> 올해 정말 바꾸고 싶은 것부터 넣습니다. 다섯 개를 넘기면 어느 것도 눈에 들어오지 않습니다.</li>
+    <li><strong>이번 달 목표를 그 아래에 붙입니다.</strong> “올해”를 바로 “오늘”로 옮기면 크기가 안 맞습니다. 이번 달에 확인할 수 있는 단위로 적습니다.</li>
+    <li><strong>오늘 할 수 있는 항목으로 내립니다.</strong> 앱을 열었을 때 바로 체크할 수 있는 문장이 좋습니다. “운동하기”보다 “계단으로 5층 오르기”가 체크하기 쉽습니다.</li>
+    <li><strong>한 주에 한 번 위층을 봅니다.</strong> 진행률이 거의 움직이지 않는 목표는 문장이 너무 크다는 신호입니다. 그 주에 월간 목표나 일일 항목을 다시 쪼갭니다.</li>
+  </ol>
+
+  <h2>3. 진행률은 어떻게 계산되나</h2>
+  <p>
+    진행률은 그 목표 아래에 붙은 항목 중 체크된 비율로 계산됩니다. 일일 실행 항목을 체크하면 그 항목이 속한 월간 목표와 연간 목표의 진행률이 함께 올라갑니다.
+    그래서 숫자를 직접 적어 둘 필요가 없고, “이번 달에 얼마나 했는지”를 매번 다시 세지 않아도 됩니다. 진행률은 달력의 출석 기록과 별개로 계산됩니다 —
+    달력은 하루하루의 기록, 목표 트리는 목표별 진행 상황입니다.
+  </p>
+
+  <h2>4. 목표를 지울 때</h2>
+  <p>
+    연간 목표나 월간 목표를 지우면 그 아래에 붙은 월간·일일 항목도 함께 지워집니다. 지우기 전에 확인 창이 한 번 뜨므로 실수로 사라지지는 않습니다.
+    일일 실행 항목은 하나씩 지울 수 있습니다. 목표를 바꾸는 것도 기록의 일부이니, 지우고 새로 넣는 것을 부담스러워하지 않아도 됩니다.
+  </p>
+
+  <h2>5. 목표 트리와 함께 쓰는 화면</h2>
+  <p>
+    목표 트리는 “무엇을 하려는지”, <a href="/guide/habit-calendar.html">습관 달력</a>은 “무엇을 했는지”를 보여 줍니다.
+    아침 인증을 목표로 삼았다면 <a href="/guide/miracle-morning.html">미라클 모닝 인증 가이드</a>에서 시간대와 적립 기준을 확인하세요.
+    앱을 처음 고르는 중이라면 <a href="/guide/attendance.html">출석체크 앱 고르는 4가지</a>가 도움이 됩니다.
+  </p>
+
+  <div class="box">
+    <p><strong>작게 쪼개는 예시</strong> — 연간 “체력 만들기” → 12월 “주 3회 30분 걷기” → 일일 “점심 산책 30분”, “저녁 계단 5층”. 일일 항목은 두 개면 충분합니다. 체크할 것이 많아지면 오히려 아무것도 체크하지 않게 됩니다.</p>
+  </div>
+
+  <a class="cta" href="/app">목표 트리 만들어 보기 →</a>
+
+  <div class="next">
+    <h2>이어서 읽기</h2>
+    <ul>
+      <li><a href="/guide/miracle-morning.html">미라클 모닝 인증, 몇 시에 어떻게 해야 할까</a></li>
+      <li><a href="/guide/habit-calendar.html">습관 달력으로 30일 채우는 법 — 끊기지 않게 만드는 3가지</a></li>
+      <li><a href="/guide/attendance.html">출석체크 앱 고를 때 보는 4가지</a></li>
+      <li><a href="/">성공플래너 소개로 돌아가기</a></li>
+    </ul>
+  </div>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <ul>
+      <li><a href="/">홈</a></li>
+      <li><a href="/app">앱 열기</a></li>
+      <li><a href="/guide/miracle-morning.html">미라클 모닝 인증</a></li>
+      <li><a href="/guide/habit-calendar.html">습관 달력</a></li>
+      <li><a href="/guide/goal-tree.html">목표 트리</a></li>
+      <li><a href="/guide/attendance.html">출석체크 앱 고르기</a></li>
+      <li><a href="/privacy.html">개인정보 처리방침</a></li>
+      <li><a href="/terms.html">서비스 이용약관</a></li>
+      <li><a href="/reward-policy.html">광고·포인트 정책</a></li>
+      <li><a href="/account-deletion.html">계정 및 데이터 삭제 안내</a></li>
+    </ul>
+    <p>성공플래너(Success Planner) · 운영자 이진웅 · 문의 jinung.biz@gmail.com</p>
+  </div>
+</footer>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "연간 목표를 일일 실행으로 쪼개는 목표 트리 사용법",
+      "description": "성공플래너 목표 트리의 연간·월간·일일 구조와 진행률 계산, 목표를 작게 쪼개는 예시.",
+      "inLanguage": "ko-KR",
+      "datePublished": "2026-12-14",
+      "dateModified": "2026-12-14",
+      "mainEntityOfPage": "https://success-planner-sand.vercel.app/guide/goal-tree.html",
+      "author": { "@type": "Organization", "name": "성공플래너" },
+      "publisher": { "@type": "Organization", "name": "성공플래너" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "성공플래너", "item": "https://success-planner-sand.vercel.app/" },
+        { "@type": "ListItem", "position": 2, "name": "목표 트리", "item": "https://success-planner-sand.vercel.app/guide/goal-tree.html" }
+      ]
+    }
+  ]
+}
+</script>
+
+</body>
+</html>

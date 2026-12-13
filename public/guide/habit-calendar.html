@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>습관 달력으로 30일 채우는 법 — 끊기지 않게 만드는 3가지 | 성공플래너 가이드</title>
+<meta name="description" content="성공플래너 습관 달력의 초록 칸이 뜻하는 것과 날짜를 눌러 확인하는 방법, 30일을 끊기지 않게 채우는 세 가지 요령을 정리했습니다." />
+<link rel="canonical" href="https://success-planner-sand.vercel.app/guide/habit-calendar.html" />
+<meta name="theme-color" content="#F6F8FC" />
+<meta property="og:type" content="article" />
+<meta property="og:site_name" content="성공플래너" />
+<meta property="og:locale" content="ko_KR" />
+<meta property="og:title" content="습관 달력으로 30일 채우는 법 — 끊기지 않게 만드는 3가지" />
+<meta property="og:description" content="초록 칸은 출석한 날. 날짜를 눌러 그날의 달성 현황을 보고, 30일을 이어 가는 세 가지 요령." />
+<meta property="og:url" content="https://success-planner-sand.vercel.app/guide/habit-calendar.html" />
+<meta property="og:image" content="https://success-planner-sand.vercel.app/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="성공플래너 — 매일의 작은 성공을 쌓는 습관 플래너" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="습관 달력으로 30일 채우는 법 — 끊기지 않게 만드는 3가지" />
+<meta name="twitter:description" content="초록 칸은 출석한 날. 날짜를 눌러 그날의 달성 현황을 보고, 30일을 이어 가는 세 가지 요령." />
+<meta name="twitter:image" content="https://success-planner-sand.vercel.app/og-image.png" />
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+<style>
+  :root{--bg:#F6F8FC;--card:#FFFFFF;--ink:#1B2140;--muted:#59607A;--line:#E3E8F3;--brand:#6366F1;--brand-dark:#4F46E5}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);word-break:keep-all;line-height:1.75;-webkit-text-size-adjust:100%;
+    font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+  a{color:var(--brand-dark)}
+  .wrap{max-width:760px;margin:0 auto;padding:0 20px}
+  header.site{border-bottom:1px solid var(--line);background:rgba(246,248,252,.92);position:sticky;top:0;backdrop-filter:blur(8px)}
+  header.site .wrap{display:flex;align-items:center;justify-content:space-between;min-height:60px;gap:12px}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:17px;text-decoration:none;color:var(--ink)}
+  .brand img{width:28px;height:28px;border-radius:8px;display:block}
+  nav.top{display:flex;gap:14px;font-size:14px;flex-wrap:wrap}
+  nav.top a{color:var(--muted);text-decoration:none}
+  nav.top a:hover{color:var(--brand-dark)}
+  main{padding:32px 0 8px}
+  h1{font-size:clamp(24px,4.6vw,32px);line-height:1.36;margin:0 0 10px;letter-spacing:-.02em}
+  .lead{font-size:16px;color:var(--muted);margin:0 0 8px}
+  .meta{font-size:13.5px;color:var(--muted);margin:0 0 26px}
+  h2{font-size:clamp(19px,3.2vw,23px);margin:34px 0 12px;letter-spacing:-.01em}
+  h3{font-size:16.5px;margin:22px 0 6px}
+  p{margin:0 0 14px}
+  ul,ol{padding-left:22px;margin:0 0 16px}
+  li{margin:0 0 8px}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:14.5px;margin:0 0 10px}
+  th,td{padding:11px 13px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:#EEF1FA;font-size:13.5px;color:var(--muted);font-weight:600}
+  tr:last-child td{border-bottom:0}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:0 0 16px}
+  .box p:last-child{margin:0}
+  .note{font-size:13.5px;color:var(--muted)}
+  .cta{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:12px;
+    background:var(--brand);color:#fff;font-weight:700;text-decoration:none;font-size:16px;margin:6px 0 4px}
+  .cta:hover{background:var(--brand-dark)}
+  .next{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:34px 0 8px}
+  .next h2{margin:0 0 10px;font-size:19px}
+  .next ul{padding-left:20px;margin:0}
+  footer.site{border-top:1px solid var(--line);margin-top:36px;padding:26px 0 46px;font-size:13.5px;color:var(--muted)}
+  footer.site ul{list-style:none;padding:0;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:8px 16px}
+  footer.site a{color:var(--muted);text-decoration:none}
+  footer.site a:hover{color:var(--brand-dark)}
+  /* 휴대폰(375px)에서는 표를 카드처럼 쌓아 글자가 눌리지 않게 한다 */
+  @media (max-width:600px){
+    table{font-size:15px}
+    table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+    table tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}
+    table tr:last-child{border-bottom:0}
+    table td{display:block;border:0;padding:3px 16px}
+    table td:first-child{font-weight:800;color:var(--ink)}
+    table td[data-label]::before{content:attr(data-label) " · ";color:var(--muted);font-weight:700}
+  }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/icon-192.png" width="28" height="28" alt="성공플래너 로고" />성공플래너</a>
+    <nav class="top" aria-label="주요 메뉴">
+      <a href="/">홈</a>
+      <a href="/guide/miracle-morning.html">미라클 모닝</a>
+      <a href="/guide/goal-tree.html">목표 트리</a>
+      <a href="/guide/attendance.html">출석체크 앱</a>
+      <a href="/app">앱 열기</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>습관 달력으로 30일 채우는 법 — 끊기지 않게 만드는 3가지</h1>
+  <p class="lead">습관은 의지보다 “보이는 기록”으로 유지됩니다. 성공플래너의 습관 달력은 한 달을 한 화면에 펼쳐 두고, 채워진 칸과 빈 칸을 그대로 보여 줍니다. 이 달력을 어떻게 읽고 쓰면 30일이 채워지는지 정리했습니다.</p>
+  <p class="meta">성공플래너 사용 가이드 · 2026-12-14 기준 앱 동작</p>
+
+  <h2>1. 달력 읽는 법 — 초록 칸은 “출석한 날”</h2>
+  <p>
+    목표·달력 탭의 월간 달력에서 <strong>초록색으로 채워진 날은 그날 출석 기록이 남은 날</strong>입니다. 기록은 하루에 한 번, 루틴 탭의
+    오늘의 출석체크(+5P)로 남습니다. 미라클 모닝 인증을 한 날도 그날의 출석 기록으로 달력에 표시됩니다.
+  </p>
+  <p>
+    날짜를 누르면 그날의 <strong>달성 현황</strong>이 열립니다. 지난 날은 “달성” 또는 “기록 없음”, 아직 오지 않은 날은 “예정”으로 표시되고,
+    오늘을 누르면 출석체크는 루틴 탭에서 할 수 있다는 안내가 나옵니다. 달력 위의 화살표로 지난달·다음달을 오가며 볼 수 있습니다.
+  </p>
+  <div class="box">
+    <p><strong>연속 기록</strong> — 달력 위에는 “며칠 연속 목표 달성 중”인지 보여 주는 카드가 있습니다. 오늘까지 이어진 날 수를 자동으로 세므로, 직접 세지 않아도 됩니다.</p>
+  </div>
+
+  <h2>2. 30일을 채우는 세 가지</h2>
+  <h3>① 하루 최소 단위를 아주 작게 잡습니다</h3>
+  <p>
+    “운동 1시간”처럼 큰 목표는 못 지킨 날 기록이 끊깁니다. 성공플래너에서 하루를 채우는 최소 단위는 <strong>출석체크 한 번</strong>입니다.
+    아침 인증을 놓친 날에도 출석만 남기면 달력의 그 칸은 채워집니다. 30일을 채우는 사람은 완벽한 날이 많은 사람이 아니라,
+    빈 날이 적은 사람입니다.
+  </p>
+  <h3>② 같은 시간에 묶어 둡니다</h3>
+  <p>
+    아침에 인증하고, 저녁에 하루를 닫는 식으로 시간을 붙여 두면 잊지 않습니다. 성공플래너는 05:00~08:00에 미라클 모닝 인증 창을 열어 두므로
+    “아침 한 번, 저녁 한 번” 두 지점만 기억하면 됩니다. 출석체크는 하루 중 언제 해도 되기 때문에, 아침에 못 했으면 저녁에 남기면 됩니다.
+  </p>
+  <h3>③ 주 1회, 빈 칸을 다음 주의 목표로 바꿉니다</h3>
+  <p>
+    일요일 저녁에 달력을 5분만 봅니다. 이번 주 빈 칸이 언제였는지, 그날 무엇이 달랐는지 한 가지만 적어 둡니다.
+    “수요일은 야근이라 아침이 어려웠다” 같은 사실이 다음 주 계획을 바꿉니다. 기록을 반성의 재료가 아니라 조정의 재료로 쓰는 편이 오래갑니다.
+  </p>
+
+  <h2>3. 30일 예시 — 이렇게 채워집니다</h2>
+  <table>
+    <thead><tr><th scope="col">기간</th><th scope="col">목표</th><th scope="col">달력에서 확인할 것</th></tr></thead>
+    <tbody>
+      <tr><td>1~7일</td><td data-label="목표">아침 인증 3번 + 출석 7일</td><td data-label="달력에서 볼 것">초록 칸이 7개인지, 연속 기록이 끊기지 않았는지</td></tr>
+      <tr><td>8~14일</td><td data-label="목표">아침 인증 4번, 05~06시 1번</td><td data-label="달력에서 볼 것">얼리버드 시간대(+10P)에 인증한 날이 있는지</td></tr>
+      <tr><td>15~21일</td><td data-label="목표">출석 7일 + 주간 완주 1회</td><td data-label="달력에서 볼 것">주간 카드의 여덟 번째 칸이 열렸는지(+100P)</td></tr>
+      <tr><td>22~30일</td><td data-label="목표">지금까지 중 가장 많이 채운 주 만들기</td><td data-label="달력에서 볼 것">빈 칸이 며칠인지, 연속 기록이 얼마나 늘었는지</td></tr>
+    </tbody>
+  </table>
+
+  <h2>4. 하루를 놓쳤을 때</h2>
+  <p>
+    달력의 지난 칸은 사라지지 않습니다. 놓친 날은 “기록 없음”으로 남고, 오늘 다시 채우면 연속 기록이 새로 시작됩니다.
+    한 달에 20일을 채운 사람과 30일을 채운 사람의 차이는 생각보다 크지 않습니다. 중요한 것은 다음 날 다시 여는 것입니다.
+    기록을 통째로 지우고 싶을 때는 [내 계정 → 내 기록 초기화]를 쓰면 되고, 이 경우 계정은 유지됩니다.
+  </p>
+
+  <h2>5. 달력과 함께 보면 좋은 것</h2>
+  <p>
+    달력은 “무엇을 했는지”를 보여 주고, <a href="/guide/goal-tree.html">목표 트리</a>는 “무엇을 하려는지”를 보여 줍니다.
+    두 화면을 같은 탭에 둔 이유입니다. 아침 인증 시간대가 헷갈릴 때는 <a href="/guide/miracle-morning.html">미라클 모닝 인증 가이드</a>를,
+    앱을 고르는 기준이 필요하면 <a href="/guide/attendance.html">출석체크 앱 고르는 4가지</a>를 보세요.
+  </p>
+
+  <p class="note">
+    포인트 적립 기준과 지급되지 않는 경우는 <a href="/reward-policy.html">광고·포인트 정책</a>에 있습니다.
+    포인트는 앱 안에서만 쓰는 비금전 리워드이며 현금·상품권·기프티콘으로 교환되지 않습니다.
+  </p>
+
+  <a class="cta" href="/app">오늘 칸 채우러 가기 →</a>
+
+  <div class="next">
+    <h2>이어서 읽기</h2>
+    <ul>
+      <li><a href="/guide/miracle-morning.html">미라클 모닝 인증, 몇 시에 어떻게 해야 할까</a></li>
+      <li><a href="/guide/goal-tree.html">연간 목표를 일일 실행으로 쪼개는 목표 트리 사용법</a></li>
+      <li><a href="/guide/attendance.html">출석체크 앱 고를 때 보는 4가지</a></li>
+      <li><a href="/">성공플래너 소개로 돌아가기</a></li>
+    </ul>
+  </div>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <ul>
+      <li><a href="/">홈</a></li>
+      <li><a href="/app">앱 열기</a></li>
+      <li><a href="/guide/miracle-morning.html">미라클 모닝 인증</a></li>
+      <li><a href="/guide/habit-calendar.html">습관 달력</a></li>
+      <li><a href="/guide/goal-tree.html">목표 트리</a></li>
+      <li><a href="/guide/attendance.html">출석체크 앱 고르기</a></li>
+      <li><a href="/privacy.html">개인정보 처리방침</a></li>
+      <li><a href="/terms.html">서비스 이용약관</a></li>
+      <li><a href="/reward-policy.html">광고·포인트 정책</a></li>
+      <li><a href="/account-deletion.html">계정 및 데이터 삭제 안내</a></li>
+    </ul>
+    <p>성공플래너(Success Planner) · 운영자 이진웅 · 문의 jinung.biz@gmail.com</p>
+  </div>
+</footer>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "습관 달력으로 30일 채우는 법 — 끊기지 않게 만드는 3가지",
+      "description": "성공플래너 습관 달력의 초록 칸과 날짜별 달성 현황, 30일을 이어 가는 세 가지 요령.",
+      "inLanguage": "ko-KR",
+      "datePublished": "2026-12-14",
+      "dateModified": "2026-12-14",
+      "mainEntityOfPage": "https://success-planner-sand.vercel.app/guide/habit-calendar.html",
+      "author": { "@type": "Organization", "name": "성공플래너" },
+      "publisher": { "@type": "Organization", "name": "성공플래너" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "성공플래너", "item": "https://success-planner-sand.vercel.app/" },
+        { "@type": "ListItem", "position": 2, "name": "습관 달력", "item": "https://success-planner-sand.vercel.app/guide/habit-calendar.html" }
+      ]
+    }
+  ]
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>출석체크 앱 고를 때 보는 4가지 — 보상·광고·기록·이전 | 성공플래너 가이드</title>
+<meta name="description" content="출석체크 앱을 고를 때 확인할 네 가지 기준(보상, 광고, 기록, 기기 이전)과 성공플래너가 각 항목에서 어떻게 동작하는지 정리했습니다." />
+<link rel="canonical" href="https://success-planner-sand.vercel.app/guide/attendance.html" />
+<meta name="theme-color" content="#F6F8FC" />
+<meta property="og:type" content="article" />
+<meta property="og:site_name" content="성공플래너" />
+<meta property="og:locale" content="ko_KR" />
+<meta property="og:title" content="출석체크 앱 고를 때 보는 4가지 — 보상·광고·기록·이전" />
+<meta property="og:description" content="보상은 비금전인지, 광고는 보상형뿐인지, 기록은 남는지, 기기를 바꿔도 이어지는지." />
+<meta property="og:url" content="https://success-planner-sand.vercel.app/guide/attendance.html" />
+<meta property="og:image" content="https://success-planner-sand.vercel.app/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="성공플래너 — 매일의 작은 성공을 쌓는 습관 플래너" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="출석체크 앱 고를 때 보는 4가지 — 보상·광고·기록·이전" />
+<meta name="twitter:description" content="보상은 비금전인지, 광고는 보상형뿐인지, 기록은 남는지, 기기를 바꿔도 이어지는지." />
+<meta name="twitter:image" content="https://success-planner-sand.vercel.app/og-image.png" />
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+<style>
+  :root{--bg:#F6F8FC;--card:#FFFFFF;--ink:#1B2140;--muted:#59607A;--line:#E3E8F3;--brand:#6366F1;--brand-dark:#4F46E5}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);word-break:keep-all;line-height:1.75;-webkit-text-size-adjust:100%;
+    font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+  a{color:var(--brand-dark)}
+  .wrap{max-width:760px;margin:0 auto;padding:0 20px}
+  header.site{border-bottom:1px solid var(--line);background:rgba(246,248,252,.92);position:sticky;top:0;backdrop-filter:blur(8px)}
+  header.site .wrap{display:flex;align-items:center;justify-content:space-between;min-height:60px;gap:12px}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:17px;text-decoration:none;color:var(--ink)}
+  .brand img{width:28px;height:28px;border-radius:8px;display:block}
+  nav.top{display:flex;gap:14px;font-size:14px;flex-wrap:wrap}
+  nav.top a{color:var(--muted);text-decoration:none}
+  nav.top a:hover{color:var(--brand-dark)}
+  main{padding:32px 0 8px}
+  h1{font-size:clamp(24px,4.6vw,32px);line-height:1.36;margin:0 0 10px;letter-spacing:-.02em}
+  .lead{font-size:16px;color:var(--muted);margin:0 0 8px}
+  .meta{font-size:13.5px;color:var(--muted);margin:0 0 26px}
+  h2{font-size:clamp(19px,3.2vw,23px);margin:34px 0 12px;letter-spacing:-.01em}
+  h3{font-size:16.5px;margin:22px 0 6px}
+  p{margin:0 0 14px}
+  ul,ol{padding-left:22px;margin:0 0 16px}
+  li{margin:0 0 8px}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:14.5px;margin:0 0 10px}
+  th,td{padding:11px 13px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:#EEF1FA;font-size:13.5px;color:var(--muted);font-weight:600}
+  tr:last-child td{border-bottom:0}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:0 0 16px}
+  .box p:last-child{margin:0}
+  .note{font-size:13.5px;color:var(--muted)}
+  .cta{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:12px;
+    background:var(--brand);color:#fff;font-weight:700;text-decoration:none;font-size:16px;margin:6px 0 4px}
+  .cta:hover{background:var(--brand-dark)}
+  .next{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:34px 0 8px}
+  .next h2{margin:0 0 10px;font-size:19px}
+  .next ul{padding-left:20px;margin:0}
+  footer.site{border-top:1px solid var(--line);margin-top:36px;padding:26px 0 46px;font-size:13.5px;color:var(--muted)}
+  footer.site ul{list-style:none;padding:0;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:8px 16px}
+  footer.site a{color:var(--muted);text-decoration:none}
+  footer.site a:hover{color:var(--brand-dark)}
+  /* 휴대폰(375px)에서는 표를 카드처럼 쌓아 글자가 눌리지 않게 한다 */
+  @media (max-width:600px){
+    table{font-size:15px}
+    table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+    table tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}
+    table tr:last-child{border-bottom:0}
+    table td{display:block;border:0;padding:3px 16px}
+    table td:first-child{font-weight:800;color:var(--ink)}
+    table td[data-label]::before{content:attr(data-label) " · ";color:var(--muted);font-weight:700}
+  }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/icon-192.png" width="28" height="28" alt="성공플래너 로고" />성공플래너</a>
+    <nav class="top" aria-label="주요 메뉴">
+      <a href="/">홈</a>
+      <a href="/guide/miracle-morning.html">미라클 모닝</a>
+      <a href="/guide/habit-calendar.html">습관 달력</a>
+      <a href="/guide/goal-tree.html">목표 트리</a>
+      <a href="/app">앱 열기</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>출석체크 앱 고를 때 보는 4가지 — 보상·광고·기록·이전</h1>
+  <p class="lead">출석체크 앱은 화면이 비슷해 보여도 보상의 성격, 광고 방식, 기록이 남는 방식, 기기를 바꿀 때의 처리가 크게 다릅니다. 설치 전에 네 가지만 확인하면 오래 쓸 앱을 고를 수 있습니다.</p>
+  <p class="meta">성공플래너 사용 가이드 · 2026-12-14 기준 앱 동작</p>
+
+  <h2>1. 보상 — 현금성인지, 확률형이면 확률을 밝히는지</h2>
+  <p>
+    출석체크 보상은 크게 두 가지입니다. 하나는 앱 안에서만 쓰는 <strong>비금전 리워드</strong>, 다른 하나는 현금·상품권·기프티콘처럼 밖에서 쓸 수 있는
+    <strong>금전성 보상</strong>입니다. 금전성 보상은 조건이 까다롭고, 확률형이면 실제 지급률을 확인하기 어려운 경우가 많습니다.
+  </p>
+  <ul>
+    <li><strong>확률형 보상이라면 확률표가 공개되어 있는지</strong> 확인합니다. “최대 50P”만 적고 확률을 숨긴 앱은 기대값을 가늠할 수 없습니다.</li>
+    <li><strong>0P(미당첨)가 있는지</strong> 봅니다. 광고를 끝까지 봤는데 아무것도 받지 못하는 구조라면 체감 만족도가 떨어집니다.</li>
+    <li><strong>현금·기프티콘 교환 여부</strong>를 확인합니다. 교환을 약속하는 앱은 지급 조건·최소 모금액·유효기간을 함께 봐야 합니다.</li>
+  </ul>
+  <p>
+    성공플래너의 포인트는 앱 안에서만 쓰는 비금전 리워드입니다. 현금·상품권·기프티콘으로 교환되지 않고, 다른 사람에게 옮기거나 판매할 수 없습니다.
+    오늘의 터치 3번 보상은 1~50P 확률형이지만 <strong>1~10P 80%, 11~30P 10%, 31~40P 7%, 41~50P 3%</strong>로 확률표를 공개하고, 0P로 끝나는 경우는 없습니다.
+  </p>
+
+  <h2>2. 광고 — 보상형만인지, 광고를 안 봐도 기능을 쓰는지</h2>
+  <p>
+    광고가 많으면 기록이 끊깁니다. 확인할 것은 세 가지입니다.
+  </p>
+  <ul>
+    <li><strong>배너·전면 광고가 있는지</strong> — 화면을 열 때마다 전면 광고가 뜨는 앱은 기록이 귀찮아집니다.</li>
+    <li><strong>보상형 광고만 쓰는지</strong> — 보상형은 사용자가 “보고 받기”를 눌렀을 때만 재생됩니다.</li>
+    <li><strong>광고를 보지 않아도 기본 기능이 되는지</strong> — 인증·출석·달력은 광고와 무관해야 합니다.</li>
+  </ul>
+  <p>
+    성공플래너는 보상형 광고(AdMob)만 씁니다. 배너·전면 광고는 없고, 광고를 보지 않아도 미라클 모닝 인증·출석체크·목표·달력 기능은 모두 그대로 쓸 수 있습니다.
+    광고를 중간에 닫으면 포인트가 적립되지 않고, 오늘의 터치 횟수도 소모되지 않습니다.
+  </p>
+
+  <h2>3. 기록 — 달력과 연속 기록이 남는지</h2>
+  <p>
+    출석체크의 값은 “오늘 눌렀다”가 아니라 “얼마나 이어졌는지”에 있습니다. 그래서 달력과 연속 기록이 있어야 합니다.
+  </p>
+  <ul>
+    <li><strong>월간 달력</strong>에서 채워진 날과 빈 날이 한눈에 보이는지</li>
+    <li><strong>날짜를 눌러</strong> 그날의 상태(달성·기록 없음·예정)를 확인할 수 있는지</li>
+    <li><strong>연속 기록</strong>을 자동으로 세어 주는지</li>
+  </ul>
+  <p>
+    성공플래너는 목표·달력 탭에서 초록색으로 출석한 날을 표시하고, 날짜를 누르면 그날의 달성 현황을 보여 줍니다. 며칠째 이어지고 있는지도 자동으로 셉니다.
+    이어 가는 방법은 <a href="/guide/habit-calendar.html">습관 달력으로 30일 채우는 법</a>에 정리해 두었습니다.
+  </p>
+
+  <h2>4. 이전 — 기기를 바꿔도 기록이 따라오는지</h2>
+  <p>
+    휴대폰을 바꾸는 순간 기록이 사라지는 앱이 많습니다. 설치 전에 세 가지를 확인합니다.
+  </p>
+  <ul>
+    <li><strong>로그인 없이 먼저 써 볼 수 있는지</strong> — 가입을 강요하면 써 보지도 못하고 지웁니다.</li>
+    <li><strong>로그인하면 기기 간에 기록이 동기화되는지</strong> — 계정에 기록이 저장되어야 재설치해도 이어집니다.</li>
+    <li><strong>지우는 방법이 있는지</strong> — 계정 삭제와 기록 초기화가 앱 안에서 가능해야 합니다.</li>
+  </ul>
+  <p>
+    성공플래너는 「로그인 없이 체험하기」로 가입 없이 모든 기능을 쓸 수 있고, Google 계정이나 이메일로 로그인하면 기록과 포인트가 계정에 저장되어
+    기기를 바꿔도 이어집니다(카카오 로그인은 준비 중). 로그인 전에 이 기기에서 쌓은 기록은 첫 로그인 때 계정 기록과 합쳐집니다.
+    [내 계정 → 계정 삭제]로 계정과 서버 기록을 한 번에 지울 수 있고, [내 계정 → 내 기록 초기화]로 계정은 두고 기록만 되돌릴 수 있습니다.
+  </p>
+
+  <h2>성공플래너는 이렇게 동작합니다</h2>
+  <table>
+    <thead><tr><th scope="col">기준</th><th scope="col">성공플래너</th></tr></thead>
+    <tbody>
+      <tr><td>보상</td><td data-label="성공플래너">출석체크 +5P · 미라클 모닝 05~06시 +10P / 06~08시 +7P · 주간 7일 완주 +100P(주 1회) · 오늘의 터치 1~50P(하루 3회, 확률표 공개)</td></tr>
+      <tr><td>광고</td><td data-label="성공플래너">보상형 광고만. 배너·전면 광고 없음. 광고 없이도 인증·출석·목표·달력 사용</td></tr>
+      <tr><td>기록</td><td data-label="성공플래너">월간 달력(초록=출석한 날) · 날짜별 달성 현황 · 연속 기록 자동 계산</td></tr>
+      <tr><td>이전</td><td data-label="성공플래너">게스트 체험 · Google·이메일 로그인 시 기기 간 동기화 · 계정 삭제/기록 초기화 제공</td></tr>
+      <tr><td>가격</td><td data-label="성공플래너">무료 (앱 안에서 결제하는 상품 없음)</td></tr>
+    </tbody>
+  </table>
+  <p class="note">적립 기준·확률·지급되지 않는 경우는 <a href="/reward-policy.html">광고·포인트 정책</a>에 버전과 함께 적혀 있습니다.</p>
+
+  <div class="box">
+    <p><strong>설치 전 확인 질문 5개</strong> — ① 확률표가 공개되어 있나 ② 0P가 있나 ③ 배너·전면 광고가 있나 ④ 달력과 연속 기록이 있나 ⑤ 기기를 바꿔도 기록이 이어지나. 다섯 개 중 셋 이상이 “아니오”라면 오래 쓰기 어렵습니다.</p>
+  </div>
+
+  <a class="cta" href="/app">성공플래너로 확인해 보기 →</a>
+
+  <div class="next">
+    <h2>이어서 읽기</h2>
+    <ul>
+      <li><a href="/guide/miracle-morning.html">미라클 모닝 인증, 몇 시에 어떻게 해야 할까</a></li>
+      <li><a href="/guide/habit-calendar.html">습관 달력으로 30일 채우는 법 — 끊기지 않게 만드는 3가지</a></li>
+      <li><a href="/guide/goal-tree.html">연간 목표를 일일 실행으로 쪼개는 목표 트리 사용법</a></li>
+      <li><a href="/">성공플래너 소개로 돌아가기</a></li>
+    </ul>
+  </div>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <ul>
+      <li><a href="/">홈</a></li>
+      <li><a href="/app">앱 열기</a></li>
+      <li><a href="/guide/miracle-morning.html">미라클 모닝 인증</a></li>
+      <li><a href="/guide/habit-calendar.html">습관 달력</a></li>
+      <li><a href="/guide/goal-tree.html">목표 트리</a></li>
+      <li><a href="/guide/attendance.html">출석체크 앱 고르기</a></li>
+      <li><a href="/privacy.html">개인정보 처리방침</a></li>
+      <li><a href="/terms.html">서비스 이용약관</a></li>
+      <li><a href="/reward-policy.html">광고·포인트 정책</a></li>
+      <li><a href="/account-deletion.html">계정 및 데이터 삭제 안내</a></li>
+    </ul>
+    <p>성공플래너(Success Planner) · 운영자 이진웅 · 문의 jinung.biz@gmail.com</p>
+  </div>
+</footer>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "출석체크 앱 고를 때 보는 4가지 — 보상·광고·기록·이전",
+      "description": "출석체크 앱을 고르는 네 가지 기준과 성공플래너의 보상·광고·기록·이전 동작.",
+      "inLanguage": "ko-KR",
+      "datePublished": "2026-12-14",
+      "dateModified": "2026-12-14",
+      "mainEntityOfPage": "https://success-planner-sand.vercel.app/guide/attendance.html",
+      "author": { "@type": "Organization", "name": "성공플래너" },
+      "publisher": { "@type": "Organization", "name": "성공플래너" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "성공플래너", "item": "https://success-planner-sand.vercel.app/" },
+        { "@type": "ListItem", "position": 2, "name": "출석체크 앱 고르기", "item": "https://success-planner-sand.vercel.app/guide/attendance.html" }
+      ]
+    }
+  ]
+}
+</script>
+
+</body>
+</html>

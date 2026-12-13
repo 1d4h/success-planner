@@ -1,11 +1,18 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "routes": [
+    { "src": "^/$", "dest": "/landing.html" }
+  ],
   "rewrites": [
+    { "source": "/app", "destination": "/index.html" },
     { "source": "/privacy", "destination": "/privacy.html" },
     { "source": "/terms", "destination": "/terms.html" },
     { "source": "/reward-policy", "destination": "/reward-policy.html" },
     { "source": "/account-deletion", "destination": "/account-deletion.html" },
     { "source": "/delete-account", "destination": "/account-deletion.html" }
+  ],
+  "redirects": [
+    { "source": "/app.html", "destination": "/app", "permanent": true }
   ],
   "headers": [
     {

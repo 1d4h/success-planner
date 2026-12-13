@@ -6,6 +6,10 @@ import { dirname, resolve } from 'node:path';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (p: string) => readFileSync(resolve(root, p), 'utf8');
 
+const BASE = 'https://success-planner-sand.vercel.app';
+const meta = (html: string, key: string) =>
+  html.match(new RegExp(`<meta (?:property|name)="${key}" content="([^"]*)"`))?.[1];
+
 /**
  * 검색·공유 노출(SEO) 기본기 — 2026-12-10 퍼널 감사에서 지적된 P1 항목을 고정한다.
  *  - /robots.txt, /sitemap.xml 이 실제로 배포되는 public/ 에 있다
@@ -21,23 +25,53 @@ describe('SEO·메타 기본기', () => {
     expect(robots).toContain('Sitemap: https://success-planner-sand.vercel.app/sitemap.xml');
   });
 
-  it('sitemap.xml 이 공개 페이지 5개를 담는다', () => {
+  it('sitemap.xml 이 랜딩·가이드 4면·정책 4면을 담고 lastmod 를 2026-12-14 로 올린다', () => {
+    // 2026-12-14: 첫 화면을 정적 랜딩으로 바꾸고 /guide/* 4면을 색인 대상에 넣었다.
+    // /app(앱 화면)은 로그인 게이트라 사이트맵에 넣지 않는다 — 랜딩·가이드의 링크로 발견된다.
     const map = read('public/sitemap.xml');
     expect(map).toContain('<urlset');
-    for (const path of ['/', '/privacy.html', '/terms.html', '/reward-policy.html', '/account-deletion.html']) {
+    for (const path of [
+      '/',
+      '/guide/miracle-morning.html',
+      '/guide/habit-calendar.html',
+      '/guide/goal-tree.html',
+      '/guide/attendance.html',
+      '/privacy.html',
+      '/terms.html',
+      '/reward-policy.html',
+      '/account-deletion.html',
+    ]) {
       expect(map).toContain(`https://success-planner-sand.vercel.app${path}<`);
     }
+    expect(map).not.toContain('/app</loc>');
+    // 모든 URL 의 lastmod 가 2026-12-14
+    const lastmods = [...map.matchAll(/<lastmod>([^<]*)<\/lastmod>/g)].map((m) => m[1]);
+    expect(lastmods.length).toBe(9);
+    expect(new Set(lastmods)).toEqual(new Set(['2026-12-14']));
   });
 
-  it('첫 화면 HTML 이 canonical·og:image·파비콘·구조화 데이터를 갖는다', () => {
+  it('앱 HTML 이 canonical·og:image·파비콘·구조화 데이터를 갖는다', () => {
     const html = read('index.source.html');
-    expect(html).toContain('<link rel="canonical" href="https://success-planner-sand.vercel.app/" />');
+    expect(html).toContain(`<link rel="canonical" href="${BASE}/app" />`);
     expect(html).toContain('property="og:image" content="https://success-planner-sand.vercel.app/og-image.png"');
     expect(html).toContain('name="twitter:card" content="summary_large_image"');
     expect(html).toContain('<link rel="icon" href="/favicon.ico"');
     expect(html).toContain('application/ld+json');
     // 외부 이미지 CDN(flaticon) 의존이 남아 있지 않다
     expect(html).not.toContain('cdn-icons-png.flaticon.com');
+  });
+
+  it('앱 HTML(noscript)이 JS 없이도 요약과 정책 링크를 보여 준다', () => {
+    // 2026-12-14: 초기 HTML 본문이 0자였던 병목(P0)의 보조 대비책.
+    const html = read('index.source.html');
+    expect(html).toContain('<noscript>');
+    const noscript = html.match(/<noscript>([\s\S]*?)<\/noscript>/)?.[1] ?? '';
+    expect(noscript).toContain('<h1');
+    expect(noscript.length).toBeGreaterThan(300);
+    for (const href of ['/privacy.html', '/terms.html', '/reward-policy.html', '/account-deletion.html']) {
+      expect(noscript).toContain(`href="${href}"`);
+    }
+    expect(noscript).toContain('href="/"');
   });
 
   it('og 이미지·파비콘 파일이 실제로 있다', () => {
@@ -54,6 +88,13 @@ describe('SEO·메타 기본기', () => {
     expect(vite).not.toContain('cdn-icons-png.flaticon.com');
   });
 
+  it('PWA manifest 가 설치형 앱을 /app 으로 열고 scope 를 / 로 둔다', () => {
+    // 첫 화면(/)이 랜딩으로 바뀌었으므로 start_url 이 / 이면 설치형 앱이 소개 페이지로 열린다.
+    const vite = read('vite.config.js');
+    expect(vite).toContain("start_url: '/app'");
+    expect(vite).toContain("scope: '/'");
+  });
+
   it('PWA 아이콘 PNG 가 매니페스트에 적은 크기 그대로다', () => {
     // PNG IHDR: 16바이트 뒤 width(4) height(4) big-endian
     const size = (file: string) => {
@@ -66,11 +107,18 @@ describe('SEO·메타 기본기', () => {
     expect(size('public/apple-touch-icon.png')).toEqual([180, 180]);
   });
 
+  it('스토어 아이콘(icon-512.png)이 알파 채널 있는 32-bit PNG(RGBA)다', () => {
+    // Play 업로드 규격(512×512 · 32-bit PNG) — IHDR 색상 유형 6 = RGBA, bit depth 8
+    const buf = readFileSync(resolve(root, 'public/icon-512.png'));
+    expect(buf.readUInt8(24)).toBe(8); // bit depth
+    expect(buf.readUInt8(25)).toBe(6); // color type: RGBA
+  });
+
   it('파비콘 SVG 가 브랜드 마크다(Vite 기본 로고가 아니다)', () => {
     const svg = read('public/favicon.svg');
     expect(svg).not.toContain('#863bff'); // Vite 기본 번개 로고 색
-    expect(svg).toContain('#6366F1');     // 브랜드 그라데이션 시작
-    expect(svg).toContain('#EC4899');     // 브랜드 그라데이션 끝
+    expect(svg).toContain('#6366F1');     // 브랜드 그라디언트 시작
+    expect(svg).toContain('#EC4899');     // 브랜드 그라디언트 끝
   });
 
   it('홈 화면에 추가할 때 쓰는 앱 이름이 manifest short_name 과 같다', () => {
@@ -84,10 +132,164 @@ describe('SEO·메타 기본기', () => {
   });
 });
 
+/**
+ * 2026-12-14 — 첫 화면(/)을 정적 랜딩으로 분리하고 가이드 4면을 추가했다.
+ * 색인 병목이 "크롤러가 읽을 본문 0자" 였으므로, 랜딩·가이드가 본문과 내부 링크를 실제로 갖는지 고정한다.
+ */
+describe('첫 화면 정적 랜딩(/)·앱(/app) 분리', () => {
+  const landing = () => read('public/landing.html');
+
+  it('landing.html 이 첫 화면 본문·h1 1개·자기 canonical 을 갖는다', () => {
+    const html = landing();
+    expect(html.match(/<h1[\s>]/g)?.length).toBe(1);
+    expect(html).toContain(`<link rel="canonical" href="${BASE}/" />`);
+    expect(meta(html, 'og:url')).toBe(`${BASE}/`);
+    expect(meta(html, 'og:type')).toBe('website');
+    expect((html.match(/<h2[\s>]/g)?.length ?? 0)).toBeGreaterThanOrEqual(4);
+    // 본문 텍스트(태그 제거) 2,000자 이상 — 크롤러가 읽을 내용이 있어야 한다
+    const text = html.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    expect(text.length).toBeGreaterThan(2000);
+  });
+
+  it('landing.html 이 자체 og 이미지와 twitter 카드를 갖는다', () => {
+    const html = landing();
+    expect(meta(html, 'og:image')).toBe(`${BASE}/og-image.png`);
+    expect(meta(html, 'og:image:width')).toBe('1200');
+    expect(meta(html, 'og:image:height')).toBe('630');
+    expect(meta(html, 'twitter:card')).toBe('summary_large_image');
+    expect(meta(html, 'twitter:title')).toBe(meta(html, 'og:title'));
+    expect(meta(html, 'twitter:image')).toBe(`${BASE}/og-image.png`);
+  });
+
+  it('landing.html 이 앱(/app)·가이드 4면·정책 4면으로 링크한다', () => {
+    const html = landing();
+    expect(html).toContain('href="/app"');
+    for (const slug of ['miracle-morning', 'habit-calendar', 'goal-tree', 'attendance']) {
+      expect(html, slug).toContain(`href="/guide/${slug}.html"`);
+    }
+    for (const page of ['/privacy.html', '/terms.html', '/reward-policy.html', '/account-deletion.html']) {
+      expect(html, page).toContain(`href="${page}"`);
+    }
+    expect(html).toContain('application/ld+json');
+    expect(html).toContain('"@type": "FAQPage"');
+  });
+
+  it('landing.html 이 앱의 실제 수치와 1차 출시 기능만 적는다', () => {
+    const html = landing();
+    // 실제 앱 값(2026-12-14 기준 src/lib/checkIn.ts·weeklyAttendance.ts·reward-policy.html)
+    expect(html).toContain('05:00~08:00');
+    expect(html).toContain('+10P');
+    expect(html).toContain('+7P');
+    expect(html).toContain('+5P');
+    expect(html).toContain('+100P');
+    expect(html).toContain('1~50P');
+    // 1차(2탭) 빌드에 없는 기능은 문안에 쓰지 않는다(주석 제외)
+    const visible = html.replace(/<!--[\s\S]*?-->/g, ' ');
+    for (const banned of ['만보기', '리워드 상점', '멤버십']) {
+      expect(visible, banned).not.toContain(banned);
+    }
+    // 카카오 로그인은 「준비 중」이 사실이다
+    expect(html).toContain('카카오 로그인은 준비 중');
+    // 포인트 혜택(테마·뱃지)은 1차 빌드에서 아직 잠겨 있다
+    expect(html).toContain('혜택 사용은 다음 단계에서 열립니다');
+  });
+
+  it('vercel.json 이 / 를 랜딩으로, /app 을 앱으로, /app.html 을 /app 으로 보낸다', () => {
+    const cfg = JSON.parse(read('vercel.json')) as {
+      routes?: { src: string; dest: string }[];
+      rewrites?: { source: string; destination: string }[];
+      redirects?: { source: string; destination: string; permanent?: boolean }[];
+    };
+    // rewrites 는 파일시스템보다 뒤에 적용되므로(index.html 이 먼저 잡힌다) `/` 는 routes 로 보낸다
+    expect(cfg.routes).toContainEqual({ src: '^/$', dest: '/landing.html' });
+    expect(cfg.rewrites).toContainEqual({ source: '/app', destination: '/index.html' });
+    expect(cfg.redirects).toContainEqual({ source: '/app.html', destination: '/app', permanent: true });
+    // 기존 확장자 없는 정책 URL 리라이트는 그대로 유지
+    for (const page of ['privacy', 'terms', 'reward-policy', 'account-deletion']) {
+      expect(cfg.rewrites).toContainEqual({ source: `/${page}`, destination: `/${page}.html` });
+    }
+  });
+
+  it('랜딩·정책 페이지가 만보기 같은 미출시 기능을 광고하지 않는다', () => {
+    for (const file of ['public/landing.html', 'public/privacy.html', 'public/terms.html']) {
+      const visible = read(file).replace(/<!--[\s\S]*?-->/g, ' ');
+      expect(visible, file).not.toContain('만보기');
+    }
+  });
+});
+
+describe('가이드 4면(/guide/*)', () => {
+  const slugs = ['miracle-morning', 'habit-calendar', 'goal-tree', 'attendance'] as const;
+
+  for (const slug of slugs) {
+    const file = `public/guide/${slug}.html`;
+
+    it(`${file} 이 600자 이상 본문·h1 1개·자기 canonical 을 갖는다`, () => {
+      const html = read(file);
+      expect(html.match(/<h1[\s>]/g)?.length).toBe(1);
+      expect(html).toContain(`<link rel="canonical" href="${BASE}/guide/${slug}.html" />`);
+      const text = html
+        .replace(/<!--[\s\S]*?-->/g, ' ')
+        .replace(/<script[\s\S]*?<\/script>/g, ' ')
+        .replace(/<style[\s\S]*?<\/style>/g, ' ')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ');
+      // 브리프 기준 600자 — 실제로는 1,800자 이상이지만 하한선을 고정한다
+      expect(text.length).toBeGreaterThan(1200);
+      expect((html.match(/<h2[\s>]/g)?.length ?? 0)).toBeGreaterThanOrEqual(3);
+    });
+
+    it(`${file} 이 OG·Twitter 메타를 갖고 canonical 과 URL 이 같다`, () => {
+      const html = read(file);
+      const url = `${BASE}/guide/${slug}.html`;
+      expect(meta(html, 'og:type')).toBe('article');
+      expect(meta(html, 'og:site_name')).toBe('성공플래너');
+      expect(meta(html, 'og:url')).toBe(url);
+      // <title> 은 검색 결과용으로 사이트명을 붙이고, og:title 은 카드용 짧은 제목(앞부분 그대로)
+      const title = html.match(/<title>([^<]*)<\/title>/)?.[1] ?? '';
+      expect(title.startsWith(meta(html, 'og:title') ?? '\u0000')).toBe(true);
+      expect(meta(html, 'og:image')).toBe(`${BASE}/og-image.png`);
+      expect(meta(html, 'og:image:width')).toBe('1200');
+      expect(meta(html, 'og:image:height')).toBe('630');
+      expect(meta(html, 'twitter:card')).toBe('summary_large_image');
+      expect(meta(html, 'twitter:title')).toBe(meta(html, 'og:title'));
+      expect((meta(html, 'og:description') ?? '').length).toBeGreaterThanOrEqual(30);
+      expect((meta(html, 'og:description') ?? '').length).toBeLessThanOrEqual(72);
+      expect(html.match(/property="og:title"/g)?.length).toBe(1);
+      expect(html.match(/name="twitter:title"/g)?.length).toBe(1);
+    });
+
+    it(`${file} 이 랜딩(/)·앱(/app)·다른 가이드와 상호 링크한다`, () => {
+      const html = read(file);
+      expect(html).toContain('href="/"');
+      expect(html).toContain('href="/app"');
+      const others = slugs.filter((s) => s !== slug);
+      for (const other of others) {
+        expect(html, other).toContain(`href="/guide/${other}.html"`);
+      }
+    });
+
+    it(`${file} 이 1차 출시에 없는 기능을 쓰지 않는다`, () => {
+      // 주석은 사람에게 보이지 않으므로 뺀 “화면에 나가는 문구”만 검사한다
+      const visible = read(file).replace(/<!--[\s\S]*?-->/g, ' ');
+      for (const banned of ['만보기', '리워드 상점', '멤버십']) {
+        expect(visible, banned).not.toContain(banned);
+      }
+    });
+  }
+
+  it('가이드 인덱스가 랜딩(/)에서 링크되고, 랜딩 링크를 가이드가 되돌려 링크한다', () => {
+    const landing = read('public/landing.html');
+    for (const slug of slugs) {
+      expect(read(`public/guide/${slug}.html`)).toContain('href="/"');
+      expect(landing).toContain(`/guide/${slug}.html`);
+    }
+  });
+});
+
 describe('정책·법무 4면 공유 카드(OG·Twitter) 메타', () => {
   // 2026-12-13 이유영님 측 공유 미리보기 감사(A-2): /privacy.html·/terms.html 은 og:*·twitter:* 가
   // 0개여서 공유하면 제목만 있는 회색 카드가 됐다. 네 정책면 전부 같은 규격으로 고정한다.
-  const BASE = 'https://success-planner-sand.vercel.app';
   const pages = ['privacy', 'terms', 'reward-policy', 'account-deletion'];
   const content = (html: string, key: string) =>
     html.match(new RegExp(`<meta (?:property|name)="${key}" content="([^"]*)"`))?.[1];
@@ -133,7 +335,7 @@ describe('정책·법무 4면 공유 카드(OG·Twitter) 메타', () => {
     expect([buf.readUInt32BE(16), buf.readUInt32BE(20)]).toEqual([1200, 630]);
   });
 
-  it('첫 화면의 twitter 설명이 og 설명과 같은 문장이다(A-5)', () => {
+  it('앱 화면의 twitter 설명이 og 설명과 같은 문장이다(A-5)', () => {
     const html = read('index.source.html');
     expect(content(html, 'twitter:description')).toBe(content(html, 'og:description'));
     expect((content(html, 'og:description') ?? '').length).toBeLessThanOrEqual(72);

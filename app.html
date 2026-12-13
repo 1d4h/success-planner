@@ -4,7 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>성공플래너 — 미라클모닝·출석체크·목표 달성 습관 플래너</title>
-    <link rel="canonical" href="https://success-planner-sand.vercel.app/" />
+    <!-- 앱 화면의 정식 URL 은 /app 이다. 첫 화면(/)은 정적 랜딩(public/landing.html)이 맡는다. -->
+    <link rel="canonical" href="https://success-planner-sand.vercel.app/app" />
 
     <!-- PWA & Mobile App Settings -->
     <meta name="theme-color" content="#F6F8FC" />
@@ -20,7 +21,7 @@
     <meta property="og:site_name" content="성공플래너" />
     <meta property="og:title" content="성공플래너 — 매일의 작은 성공을 쌓는 습관 플래너" />
     <meta property="og:description" content="미라클 모닝 인증·출석체크·습관 달력. 로그인하면 기기를 바꿔도 기록과 포인트가 그대로 이어집니다." />
-    <meta property="og:url" content="https://success-planner-sand.vercel.app/" />
+    <meta property="og:url" content="https://success-planner-sand.vercel.app/app" />
     <meta property="og:image" content="https://success-planner-sand.vercel.app/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -57,7 +58,7 @@
         "alternateName": "Success Planner",
         "applicationCategory": "LifestyleApplication",
         "operatingSystem": "Android, Web",
-        "url": "https://success-planner-sand.vercel.app/",
+        "url": "https://success-planner-sand.vercel.app/app",
         "description": "미라클 모닝 인증과 오늘의 출석체크, 습관 달성 달력, 목표 관리를 제공하는 습관 플래너 앱.",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "KRW" }
       }
@@ -86,5 +87,31 @@ Error generating stack: `+e.message+`
   <link rel="manifest" href="./manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="./registerSW.js"></script></head>
   <body>
     <div id="root"></div>
+    <!--
+      JS 를 실행하지 않는 크롤러·미리보기용 요약. 화면에는 보이지 않는다.
+      (검색 노출 본문은 정적 랜딩 `/` 와 가이드 `/guide/*` 가 담당하고, 이 페이지는 앱 진입점이다.)
+    -->
+    <noscript>
+      <div style="max-width: 40em; margin: 0 auto; padding: 24px 20px; font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; line-height: 1.7; color: #1B2140;">
+        <h1 style="font-size: 22px; margin: 0 0 12px;">성공플래너 — 매일의 작은 성공을 쌓는 습관 플래너</h1>
+        <p style="margin: 0 0 12px;">
+          이 화면은 성공플래너 앱입니다. 브라우저에서 JavaScript 를 켜면 05:00~08:00 미라클 모닝 인증, 오늘의 출석체크,
+          목표 트리와 습관 달력을 로그인 없이 바로 쓸 수 있습니다.
+        </p>
+        <ul style="margin: 0 0 12px; padding-left: 20px;">
+          <li><a href="/">성공플래너 소개</a></li>
+          <li><a href="/guide/miracle-morning.html">미라클 모닝 인증 가이드</a></li>
+          <li><a href="/guide/habit-calendar.html">습관 달력 가이드</a></li>
+          <li><a href="/guide/goal-tree.html">목표 트리 가이드</a></li>
+          <li><a href="/guide/attendance.html">출석체크 앱 고르는 기준</a></li>
+        </ul>
+        <ul style="margin: 0; padding-left: 20px;">
+          <li><a href="/privacy.html">개인정보 처리방침</a></li>
+          <li><a href="/terms.html">서비스 이용약관</a></li>
+          <li><a href="/reward-policy.html">광고·포인트 정책</a></li>
+          <li><a href="/account-deletion.html">계정 및 데이터 삭제 안내</a></li>
+        </ul>
+      </div>
+    </noscript>
   </body>
 </html>
