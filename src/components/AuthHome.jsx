@@ -574,7 +574,7 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '',
                 <button
                   type="button"
                   onClick={() => { setResetMode(true); setError(''); setNotice(''); }}
-                  style={{ marginTop: '8px', background: 'none', border: 'none', color: '#4338CA', fontSize: '0.9375rem', fontWeight: 700, cursor: 'pointer', padding: '2px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                  style={{ marginTop: '4px', minHeight: '44px', background: 'none', border: 'none', color: '#4338CA', fontSize: '0.9375rem', fontWeight: 700, cursor: 'pointer', padding: '0 2px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                 >
                   <HelpCircle size={15} aria-hidden="true" /> 비밀번호를 잊으셨나요?
                 </button>
