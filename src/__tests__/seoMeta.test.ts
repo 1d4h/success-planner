@@ -195,15 +195,34 @@ describe('첫 화면 정적 랜딩(/)·앱(/app) 분리', () => {
   });
 
   it('vercel.json 이 / 를 랜딩으로, /app 을 앱으로, /app.html 을 /app 으로 보낸다', () => {
+    type Route = { src: string; dest: string; headers?: Record<string, string> };
     const cfg = JSON.parse(read('vercel.json')) as {
-      routes?: { src: string; dest: string }[];
+      routes?: Route[];
       rewrites?: { source: string; destination: string }[];
-      redirects?: { source: string; destination: string; permanent?: boolean }[];
+      redirects?: { source: string; destination: string; permanent?: boolean; statusCode?: number }[];
     };
     // rewrites 는 파일시스템보다 뒤에 적용되므로(index.html 이 먼저 잡힌다) `/` 는 routes 로 보낸다
-    expect(cfg.routes).toContainEqual({ src: '^/$', dest: '/landing.html' });
+    const root = (cfg.routes ?? []).find((r) => r.src === '^/$');
+    expect(root?.dest).toBe('/landing.html');
+
+    // routes 로 내보내는 응답은 전역 headers 가 붙지 않는다(2026-12-14 실서버 확인) — 라우트에 보안 헤더를 직접 붙인다
+    const needed: Record<string, string> = {
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'X-Frame-Options': 'SAMEORIGIN',
+      'Content-Security-Policy': "frame-ancestors 'self'; object-src 'none'; base-uri 'self'",
+      'Permissions-Policy': 'geolocation=(), microphone=(), camera=(), usb=(), display-capture=()'
+    };
+    expect(root?.headers).toEqual(needed);
+    // 전역 규칙도 그대로 남아 있다(다른 모든 경로)
+    const globalHeaders = (JSON.parse(read('vercel.json')).headers as { headers: { key: string; value: string }[] }[])[0].headers;
+    for (const [key, value] of Object.entries(needed)) {
+      expect(globalHeaders).toContainEqual({ key, value });
+    }
+
     expect(cfg.rewrites).toContainEqual({ source: '/app', destination: '/index.html' });
-    expect(cfg.redirects).toContainEqual({ source: '/app.html', destination: '/app', permanent: true });
+    // 301 (permanent: true 는 Vercel 에서 308 이 된다)
+    expect(cfg.redirects).toContainEqual({ source: '/app.html', destination: '/app', statusCode: 301 });
     // 기존 확장자 없는 정책 URL 리라이트는 그대로 유지
     for (const page of ['privacy', 'terms', 'reward-policy', 'account-deletion']) {
       expect(cfg.rewrites).toContainEqual({ source: `/${page}`, destination: `/${page}.html` });

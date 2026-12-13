@@ -1,7 +1,17 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "routes": [
-    { "src": "^/$", "dest": "/landing.html" }
+    {
+      "src": "^/$",
+      "dest": "/landing.html",
+      "headers": {
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "X-Frame-Options": "SAMEORIGIN",
+        "Content-Security-Policy": "frame-ancestors 'self'; object-src 'none'; base-uri 'self'",
+        "Permissions-Policy": "geolocation=(), microphone=(), camera=(), usb=(), display-capture=()"
+      }
+    }
   ],
   "rewrites": [
     { "source": "/app", "destination": "/index.html" },
@@ -12,7 +22,7 @@
     { "source": "/delete-account", "destination": "/account-deletion.html" }
   ],
   "redirects": [
-    { "source": "/app.html", "destination": "/app", "permanent": true }
+    { "source": "/app.html", "destination": "/app", "statusCode": 301 }
   ],
   "headers": [
     {
