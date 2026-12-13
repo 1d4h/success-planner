@@ -48,7 +48,7 @@ import { translations } from './i18n';
 import confetti from 'canvas-confetti';
 import { toLocalDateKey, getCheckInHistory, addCheckIn, computeCurrentStreak } from './lib/habitHistory';
 import { getMorningWindow, claimDailyCheckIn, claimMorningCheckIn, isDailyCheckedIn, isMorningCheckedIn } from './lib/checkIn';
-import { fetchServerTime } from './lib/serverTime';
+import { fetchServerTime, confirmServerTimeForCheckIn } from './lib/serverTime';
 import {
   readSession,
   writeSession,
@@ -356,8 +356,10 @@ export default function App() {
   }, [timeOffset]);
 
   // 미라클모닝 인증 시간대: 얼리버드 05:00~06:00(+10P) / 일반 모닝 06:00~08:00(+7P)
+  // (화면 표시용 — 실제 적립 판정은 인증 버튼을 누를 때 서버 시각을 새로 확인해 내린다)
   const morningWindow = getMorningWindow(now);
-  const isEarlyBirdWindow = morningWindow.phase === 'earlyBird';
+  // 서버 시각을 다시 확인하는 동안 버튼을 잠가 두는 상태
+  const [morningTimeChecking, setMorningTimeChecking] = useState(false);
 
   const togglePushNotification = () => {
     if (!pushEnabled) {
@@ -386,12 +388,32 @@ export default function App() {
   );
 
   // 🌅 미라클모닝 인증 — 모닝 시간대(05:00~08:00)에 하루 1회 독립 적립
-  const handleCheckInMorning = () => {
-    const todayStr = toLocalDateKey();
+  //  · 인증 시점마다 `/api/time` 으로 서버 시각을 다시 확인한다(가이드 §2·§4 와 같은 동작).
+  //  · 서버 시각을 확인하지 못하면(오프라인·타임아웃) 기기 시계로 판정하지 않고 인증을 보류한다.
+  //    기기 시계를 05~06시로 돌려 적립 창을 여는 것을 막기 위해서다.
+  const handleCheckInMorning = async () => {
+    if (morningTimeChecking) return;
+    setMorningTimeChecking(true);
+    let gate;
+    try {
+      gate = await confirmServerTimeForCheckIn();
+    } catch {
+      gate = null; // 예외도 '확인 실패'로 본다 — 기기 시각으로 적립하지 않는다
+    } finally {
+      setMorningTimeChecking(false);
+    }
+    if (!gate || !gate.ok) {
+      showToast(t.morningTimeUnverifiedMsg);
+      return;
+    }
+    // 방금 확인한 서버 오차로 판정한다 — 화면의 now(1초 단위 갱신)를 기다리지 않는다.
+    const serverNow = new Date(Date.now() + gate.offsetMs);
+    const window = getMorningWindow(serverNow);
+    const todayStr = toLocalDateKey(serverNow);
     const claim = claimMorningCheckIn(routineData, {
       dayKey: todayStr,
-      timeLabel: formatCheckInTime(now),
-      window: morningWindow,
+      timeLabel: formatCheckInTime(serverNow),
+      window,
     });
     if (!claim.ok) {
       if (claim.reason === 'OUTSIDE_MORNING_WINDOW') showToast(t.morningCheckInDisabledMsg);
@@ -399,7 +421,7 @@ export default function App() {
     }
     // 오늘 받은 포인트를 기록에 함께 남긴다 — 「포인트 내역」 시트가 그대로 비춘다.
     setRoutineData(prev => ({ ...prev, ...claim.patch, morningCheckInPoints: claim.points }));
-    addPoints(claim.points, isEarlyBirdWindow ? '미라클모닝 인증 (얼리버드)' : '미라클모닝 인증 (일반 모닝)');
+    addPoints(claim.points, window.phase === 'earlyBird' ? '미라클모닝 인증 (얼리버드)' : '미라클모닝 인증 (일반 모닝)');
     // GA4: 인증 적립(checkin · morning)
     trackCheckin('morning');
     confetti({ particleCount: 90, spread: 80, origin: { y: 0.5 } });
@@ -1447,6 +1469,7 @@ export default function App() {
                   isMorningCheckedIn={morningDone}
                   isDailyCheckedIn={isDailyCheckedInToday}
                   morningPhase={morningWindow.phase}
+                  isMorningChecking={morningTimeChecking}
                   currentTime={now}
                   lang={lang}
                   t={t}

@@ -5,6 +5,7 @@ import { dirname, resolve } from 'node:path';
 import {
   SERVER_TIME_PATH,
   computeTimeOffset,
+  confirmServerTimeForCheckIn,
   fetchServerTime,
   readServerNowMs,
 } from '../serverTime';
@@ -116,6 +117,37 @@ describe('fetchServerTime', () => {
     } finally {
       globalThis.fetch = original;
     }
+  });
+});
+
+describe('confirmServerTimeForCheckIn — 모닝 인증 서버 시각 게이트', () => {
+  const localNowMs = 1_765_000_000_000;
+  const url = 'https://example.test/api/time';
+
+  it('서버 시각을 확인하면 ok:true 와 오차를 돌려준다', async () => {
+    const fetchImpl = (async () => ({ ok: true, json: async () => ({ nowMs: localNowMs + 1200 }) }) as any) as any;
+    await expect(confirmServerTimeForCheckIn({ fetchImpl, url, localNowMs }))
+      .resolves.toEqual({ ok: true, offsetMs: 1200, source: 'server' });
+  });
+
+  it('네트워크 오류·5xx·타임아웃이면 ok:false — 기기 시각으로 판정하지 않는다', async () => {
+    const throws = (async () => { throw new TypeError('Failed to fetch'); }) as any;
+    await expect(confirmServerTimeForCheckIn({ fetchImpl: throws, url, localNowMs }))
+      .resolves.toEqual({ ok: false, offsetMs: 0, source: 'unavailable' });
+
+    const fail500 = (async () => ({ ok: false, status: 500, json: async () => ({}) }) as any) as any;
+    await expect(confirmServerTimeForCheckIn({ fetchImpl: fail500, url, localNowMs }))
+      .resolves.toEqual({ ok: false, offsetMs: 0, source: 'unavailable' });
+
+    const hang = (() => new Promise(() => {})) as any;
+    await expect(confirmServerTimeForCheckIn({ fetchImpl: hang, url, localNowMs, timeoutMs: 30 }))
+      .resolves.toEqual({ ok: false, offsetMs: 0, source: 'unavailable' });
+  });
+
+  it('응답에 시각이 없으면 ok:false', async () => {
+    const fetchImpl = (async () => ({ ok: true, json: async () => ({ ok: true }) }) as any) as any;
+    await expect(confirmServerTimeForCheckIn({ fetchImpl, url, localNowMs }))
+      .resolves.toEqual({ ok: false, offsetMs: 0, source: 'unavailable' });
   });
 });
 

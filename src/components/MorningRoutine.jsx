@@ -18,6 +18,7 @@ export default function MorningRoutine({
   adBonus,
   isMorningCheckedIn,
   isDailyCheckedIn,
+  isMorningChecking = false,
   morningPhase = 'closed',
   currentTime,
   lang,
@@ -42,7 +43,10 @@ export default function MorningRoutine({
     : morningOpen ? t.checkInStatusOpen : t.checkInStatusClosed;
   const morningStatusColor = isMorningCheckedIn ? 'var(--accent-green-text)' : morningOpen ? 'var(--accent-amber-text)' : 'var(--text-muted)';
 
-  const morningButtonLabel = isMorningCheckedIn
+  // 서버 시각을 다시 확인하는 동안은 버튼을 잠근다(적립 판정 전에 두 번 눌리지 않게).
+  const morningButtonLabel = isMorningChecking
+    ? t.morningTimeChecking
+    : isMorningCheckedIn
     ? t.morningMiracleDoneBtn
     : morningPhase === 'earlyBird'
       ? t.morningEarlyBirdBtn
@@ -182,7 +186,8 @@ export default function MorningRoutine({
         <button
           className="glass-button"
           onClick={onCheckInMorning}
-          disabled={isMorningCheckedIn || !morningOpen}
+          disabled={isMorningCheckedIn || !morningOpen || isMorningChecking}
+          aria-busy={isMorningChecking || undefined}
           aria-describedby={morningNote ? 'morning-window-note' : undefined}
           style={{
             width: '100%',
@@ -200,8 +205,8 @@ export default function MorningRoutine({
             fontWeight: 800,
             fontSize: '1.125rem',
             padding: '12px',
-            cursor: isMorningCheckedIn || !morningOpen ? 'not-allowed' : 'pointer',
-            opacity: 1,
+            cursor: isMorningCheckedIn || !morningOpen ? 'not-allowed' : isMorningChecking ? 'progress' : 'pointer',
+            opacity: isMorningChecking ? 0.75 : 1,
           }}
         >
           {morningPhase === 'earlyBird' && !isMorningCheckedIn ? <Zap size={20} color="#FFF" aria-hidden="true" /> : <Sun size={20} aria-hidden="true" />}

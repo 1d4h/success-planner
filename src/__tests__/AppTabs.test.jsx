@@ -203,6 +203,14 @@ describe('출석체크 · 미라클모닝 분리 적립', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(new Date(2026, 10, 29, 5, 30, 0));
     try {
+      // 모닝 인증은 인증 시점에 `/api/time` 으로 서버 시각을 확인한다(2026-12-14 P2-2).
+      // 테스트에서는 기기 시계와 같은 시각을 서버가 돌려주는 것으로 둔다.
+      vi.stubGlobal('fetch', vi.fn(async (url) => {
+        if (String(url).includes('/api/time')) {
+          return { ok: true, json: async () => ({ ok: true, nowMs: Date.now() }) };
+        }
+        return { ok: false, json: async () => ({}) };
+      }));
       await renderApp('#routine');
       const before = points();
 

@@ -223,6 +223,8 @@ describe('첫 화면 정적 랜딩(/)·앱(/app) 분리', () => {
     expect(cfg.rewrites).toContainEqual({ source: '/app', destination: '/index.html' });
     // 301 (permanent: true 는 Vercel 에서 308 이 된다)
     expect(cfg.redirects).toContainEqual({ source: '/app.html', destination: '/app', statusCode: 301 });
+    // 끝 슬래시(/app/)로 들어와도 앱이 열린다 — 2026-12-14 실서버 교차 확인 P3-2
+    expect(cfg.redirects).toContainEqual({ source: '/app/', destination: '/app', statusCode: 301 });
     // 기존 확장자 없는 정책 URL 리라이트는 그대로 유지
     for (const page of ['privacy', 'terms', 'reward-policy', 'account-deletion']) {
       expect(cfg.rewrites).toContainEqual({ source: `/${page}`, destination: `/${page}.html` });

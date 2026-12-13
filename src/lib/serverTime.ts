@@ -112,3 +112,29 @@ export async function fetchServerTime(options: FetchServerTimeOptions = {}): Pro
     if (timer) clearTimeout(timer);
   }
 }
+
+/**
+ * 모닝 인증용 서버 시각 게이트 — 인증을 받기 직전에 `/api/time` 을 새로 확인한다.
+ *
+ *  - 성공(`source:'server'`)일 때만 `ok:true` 와 그 오차를 돌려준다.
+ *  - 실패·타임아웃·오프라인이면 `ok:false`. 이때는 기기 시각으로 판정하지 않고
+ *    호출부가 인증을 보류한다(기기 시계를 05~06시로 돌려 적립 창을 여는 것을 막는다).
+ *  - 오차는 "지금 이 순간"의 차이라 매번 새로 잰다 — 앱을 연 뒤 기기 시계를 바꿔도
+ *    인증 시점의 서버 시각으로 판정된다.
+ */
+export interface CheckInTimeGate {
+  ok: boolean;
+  /** 판정에 쓰는 오차(ms). `ok:false` 이면 0(사용하지 않는다). */
+  offsetMs: number;
+  source: 'server' | 'unavailable';
+}
+
+export async function confirmServerTimeForCheckIn(
+  options: FetchServerTimeOptions = {}
+): Promise<CheckInTimeGate> {
+  const sync = await fetchServerTime(options);
+  if (sync.source === 'server' && Number.isFinite(sync.offsetMs)) {
+    return { ok: true, offsetMs: sync.offsetMs, source: 'server' };
+  }
+  return { ok: false, offsetMs: 0, source: 'unavailable' };
+}

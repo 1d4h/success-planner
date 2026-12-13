@@ -22,7 +22,8 @@
     { "source": "/delete-account", "destination": "/account-deletion.html" }
   ],
   "redirects": [
-    { "source": "/app.html", "destination": "/app", "statusCode": 301 }
+    { "source": "/app.html", "destination": "/app", "statusCode": 301 },
+    { "source": "/app/", "destination": "/app", "statusCode": 301 }
   ],
   "headers": [
     {
