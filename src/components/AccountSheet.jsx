@@ -296,7 +296,7 @@ export default function AccountSheet({
         )}
 
         <p style={{ margin: '4px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', fontSize: '0.875rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-          <ShieldCheck size={15} aria-hidden="true" /> 기록은 본인 계정만 볼 수 있습니다 (RLS)
+          <ShieldCheck size={15} aria-hidden="true" /> 기록은 본인 계정만 볼 수 있습니다
         </p>
       </div>
     </div>
