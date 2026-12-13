@@ -711,13 +711,37 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '',
         </section>
       )}
 
-      <nav aria-label="정책 안내" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '10px', fontSize: '0.9375rem', fontWeight: 600 }}>
-        <a href="/privacy.html" style={{ color: 'var(--text-secondary)' }}>개인정보 처리방침</a>
-        <span aria-hidden="true" style={{ color: 'var(--border-color)' }}>·</span>
-        <a href="/terms.html" style={{ color: 'var(--text-secondary)' }}>이용약관</a>
-        <span aria-hidden="true" style={{ color: 'var(--border-color)' }}>·</span>
-        <a href="/account-deletion.html" style={{ color: 'var(--text-secondary)' }}>계정 삭제 안내</a>
+      {/* 정책 안내 — 로그인 탭에서도 손가락으로 누를 수 있게 각 링크를 min-height 44px로 두고,
+          375px에서 「개인정보 처리방침」 같은 제목이 어절 중간에서 끊기지 않게 nowrap 한다.
+          광고·포인트 정책은 이 앱의 보상형 광고·포인트 동작을 고지하는 문서라 푸터와 함께 여기에도 건다. */}
+      <nav aria-label="정책 안내" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, auto)', justifyContent: 'center', alignItems: 'center', columnGap: '14px', width: '100%', maxWidth: '430px', boxSizing: 'border-box', fontSize: '0.9375rem', fontWeight: 600 }}>
+        {[
+          { href: '/privacy.html', label: '개인정보 처리방침' },
+          { href: '/terms.html', label: '이용약관' },
+          { href: '/reward-policy.html', label: '광고·포인트 정책' },
+          { href: '/account-deletion.html', label: '계정 삭제 안내' },
+        ].map((link) => (
+          <a
+            key={link.href}
+            href={link.href}
+            style={{
+              color: 'var(--text-secondary)', minHeight: '44px', padding: '0 4px',
+              display: 'inline-flex', alignItems: 'center', whiteSpace: 'nowrap',
+            }}
+          >{link.label}</a>
+        ))}
       </nav>
+
+      {/* 운영자 블로그(G4) — 채널 사이를 잇는 보조 링크. 44px 터치 타깃, 새 창·noopener. */}
+      <a
+        href="https://drimbox.tistory.com"
+        target="_blank"
+        rel="noopener noreferrer"
+        style={{
+          display: 'inline-flex', alignItems: 'center', minHeight: '44px', padding: '0 10px',
+          fontSize: '0.9375rem', fontWeight: 600, color: 'var(--text-secondary)', textDecoration: 'none',
+        }}
+      >운영자 블로그에서 더 보기 ↗</a>
     </div>
   );
 }

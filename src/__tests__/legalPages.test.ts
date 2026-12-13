@@ -28,6 +28,12 @@ describe('정책·법무 페이지', () => {
     }
   });
 
+  it('정책 페이지 h1이 375px에서 어절 단위로 줄바꿈된다(word-break: keep-all)', () => {
+    for (const p of pages) {
+      expect(read(p), p).toMatch(/h1 \{[^}]*word-break: keep-all/);
+    }
+  });
+
   it('서비스 이용약관이 포인트의 비금전 리워드 원칙을 담는다', () => {
     const terms = read('public/terms.html');
     expect(terms).toContain('현금, 상품권, 기프트카드, 기프티콘');
