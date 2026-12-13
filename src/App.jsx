@@ -129,9 +129,11 @@ export default function App() {
   });
 
   // i18n Language State
+  //  2026-12-13: 영어·일본어 사전은 아직 일부 화면만 번역돼 있어(헤더만 영어, 나머지 한글) 혼합 표기로 보였다.
+  //  번역을 마칠 때까지 화면 언어는 한국어만 쓴다 — 예전에 English·日本語를 골라 둔 기기는 한국어로 되돌린다.
   const [lang, setLang] = useState(() => {
     const savedLang = localStorage.getItem('sp_lang');
-    return savedLang || 'ko';
+    return savedLang === 'en' || savedLang === 'ja' ? 'ko' : (savedLang || 'ko');
   });
 
   const t = translations[lang] || translations.ko;
@@ -1316,8 +1318,9 @@ export default function App() {
                   }}
                 >
                   <option value="ko" style={{ background: '#FFFFFF' }}>한국어</option>
-                  <option value="en" style={{ background: '#FFFFFF' }}>English</option>
-                  <option value="ja" style={{ background: '#FFFFFF' }}>日本語</option>
+                  {/* 번역이 끝나기 전까지는 고를 수 없다 — 고르면 일부만 번역된 혼합 화면이 나온다. */}
+                  <option value="en" disabled style={{ background: '#FFFFFF' }}>English (준비 중)</option>
+                  <option value="ja" disabled style={{ background: '#FFFFFF' }}>日本語 (준비 중)</option>
                 </select>
               </div>
 

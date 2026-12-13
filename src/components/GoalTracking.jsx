@@ -489,16 +489,16 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
         {/* Month navigation + stats */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <button type="button" className="glass-button" onClick={() => handleShiftMonth(-1)} aria-label="이전 달" style={{ padding: '8px 10px' }}>
+            <button type="button" className="glass-button" onClick={() => handleShiftMonth(-1)} aria-label="이전 달" style={{ padding: '8px 10px', minWidth: '44px', minHeight: '44px' }}>
               <ChevronLeft size={18} aria-hidden="true" />
             </button>
             <strong aria-live="polite" style={{ fontSize: '1.0625rem', minWidth: '106px', textAlign: 'center' }}>
               {view.year}년 {view.monthIndex + 1}월
             </strong>
-            <button type="button" className="glass-button" onClick={() => handleShiftMonth(1)} aria-label="다음 달" style={{ padding: '8px 10px' }}>
+            <button type="button" className="glass-button" onClick={() => handleShiftMonth(1)} aria-label="다음 달" style={{ padding: '8px 10px', minWidth: '44px', minHeight: '44px' }}>
               <ChevronRight size={18} aria-hidden="true" />
             </button>
-            <button type="button" className="glass-button" onClick={handleGoToday} style={{ padding: '8px 12px', fontSize: '0.9375rem', fontWeight: 800 }}>
+            <button type="button" className="glass-button" onClick={handleGoToday} style={{ padding: '8px 12px', fontSize: '0.9375rem', fontWeight: 800, minHeight: '44px' }}>
               오늘
             </button>
           </div>
@@ -545,7 +545,7 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
                 aria-label={`${formatKoreanDate(key)} ${status}`}
                 title={`${formatKoreanDate(key)}: ${status}`}
                 style={{
-                  height: '40px',
+                  height: '44px',
                   borderRadius: '8px',
                   display: 'flex',
                   alignItems: 'center',

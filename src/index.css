@@ -412,6 +412,7 @@ body {
 .pm-points-unit { font-size: 1.25rem; font-weight: 800; color: var(--text-primary); align-self: flex-end; padding-bottom: 7px; }
 .pm-refresh {
   width: 42px; height: 42px; flex-shrink: 0;
+  min-width: 44px; min-height: 44px;
   border-radius: 50%; border: none; cursor: pointer;
   background: #F3F4F6; color: #4B5563;
   display: inline-flex; align-items: center; justify-content: center;
@@ -589,9 +590,11 @@ footer small {
   font-size: 0.875rem;
 }
 
-/* 푸터 정책 링크 — 글씨를 키운 만큼 터치 높이를 확보한다 */
+/* 푸터 정책 링크 — 글씨를 키운 만큼 터치 높이를 확보한다(2026-12-13: 44px) */
 footer a {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   padding: 2px 0;
   text-underline-offset: 2px;
   line-height: 1.45;
@@ -611,4 +614,19 @@ footer a {
 .touch-star-slot:focus-visible {
   outline: 2px solid #4F46E5;
   outline-offset: 2px;
+}
+
+/* ───────── 터치 타깃 44px 보강 (2026-12-13 · 375×812 감사 P2-4) ─────────
+   손가락으로 누르는 헤더 컨트롤은 최소 44×44px 를 확보한다.
+   헤더는 한 줄을 유지해야 하므로 높이만 키우고, 좌우 여백은 위 미디어쿼리의 !important 값을 그대로 둔다. */
+.app-push,
+.app-user,
+.app-account {
+  min-height: 44px;
+  min-width: 44px;
+  align-items: center;
+  justify-content: center;
+}
+.app-lang select {
+  min-height: 44px;
 }

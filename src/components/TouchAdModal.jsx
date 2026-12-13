@@ -12,8 +12,12 @@ import { MISSION_REWARD_MAX, MISSION_REWARD_MIN } from '../lib/adMissions';
  *
  * 2026-12-11: 모달 안의 「7일 완주 챌린지」 안내 박스를 걷어냈다.
  *  주간 출석 7일 완주는 루틴 탭의 WeeklyAttendanceCard 가 맡고, 모달은 광고 시청 적립만 말한다.
+ *
+ * 2026-12-13: 추천 카드 목록이 비었을 때(지금은 항상 비어 있다) 「광고 보기」 버튼만 남아
+ *  첫 방문자가 당황하던 문제를 고쳤다 — 빈 상태 안내 문장을 카드 자리에 둔다.
+ *  카드가 생기면 cards 로 넘기면 되고, 비어 있으면 안내 문장이 대신 보인다.
  */
-export default function TouchAdModal({ open, status, onWatch, onClose, busy }) {
+export default function TouchAdModal({ open, status, onWatch, onClose, busy, cards = [] }) {
   const dialogRef = useRef(null);
   const primaryRef = useRef(null);
   const restoreFocusRef = useRef(null);
@@ -76,6 +80,14 @@ export default function TouchAdModal({ open, status, onWatch, onClose, busy }) {
         <p id="touch-ad-modal-desc" style={{ fontSize: '1rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.6, textAlign: 'center', fontWeight: 700 }}>
           광고를 끝까지 보면 <strong style={{ color: 'var(--accent-pink-text)' }}>{MISSION_REWARD_MIN}~{MISSION_REWARD_MAX}P</strong> 적립 · 오늘 {remaining}회 남음
         </p>
+
+        {/* 카드 목록이 비었을 때의 안내 — 빈 모달에 「광고 보기」만 남지 않게 한다 */}
+        {cards.length === 0 && (
+          <p data-testid="touch-ad-empty" style={{ margin: 0, padding: '12px 14px', borderRadius: '12px', background: 'var(--bg-subtle)', border: '1px dashed var(--border-color)', fontSize: '1rem', fontWeight: 600, color: 'var(--text-secondary)', lineHeight: 1.6, textAlign: 'center' }}>
+            오늘의 추천 카드를 준비 중이에요.{' '}
+            별을 누르면 광고를 보고 {MISSION_REWARD_MIN}~{MISSION_REWARD_MAX}P를 받을 수 있어요.
+          </p>
+        )}
 
         <button
           ref={primaryRef}

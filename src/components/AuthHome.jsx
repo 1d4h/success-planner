@@ -168,6 +168,8 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '',
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [resetMode, setResetMode] = useState(false);
+  // 회원가입 필수 동의(이용약관·개인정보 처리방침 + 만 14세 이상). 로그인 탭에는 영향이 없다.
+  const [agreeTerms, setAgreeTerms] = useState(false);
   // SNS 간편로그인 진행 상태 — 콜백으로 돌아온 첫 렌더부터 '로그인 중…'을 보여 준다.
   const [oauthBusy, setOauthBusy] = useState(() => {
     if (typeof window === 'undefined') return false;
@@ -263,6 +265,8 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '',
     setError('');
     setNotice('');
     setResetMode(false);
+    // 동의는 회원가입 화면에서만 의미가 있다 — 탭을 옮기면 다시 확인하게 한다.
+    if (next !== 'signup') setAgreeTerms(false);
   };
 
   const handleSubmit = async (e) => {
@@ -278,6 +282,11 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '',
     }
     if (password.length < 6) {
       setError('비밀번호는 6자 이상으로 정해 주세요.');
+      return;
+    }
+    // 회원가입은 약관·방침 동의와 만 14세 이상 확인이 있어야 보낸다(Enter 제출도 여기서 막힌다).
+    if (mode === 'signup' && !agreeTerms) {
+      setError('회원가입하려면 이용약관·개인정보 처리방침 동의(필수)와 만 14세 이상 확인에 체크해 주세요.');
       return;
     }
 
@@ -572,6 +581,54 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '',
               )}
             </div>
 
+            {mode === 'signup' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {/* 필수 동의 — 시력이 좋지 않은 이용자도 읽고 누를 수 있게 16px·고대비·최소 48px 터치 높이 */}
+                <label
+                  htmlFor="auth-agree"
+                  style={{
+                    display: 'flex', alignItems: 'flex-start', gap: '10px',
+                    minHeight: '48px', boxSizing: 'border-box', padding: '11px 12px',
+                    background: agreeTerms ? 'rgba(67, 56, 202, 0.06)' : 'var(--bg-subtle)',
+                    border: `1.5px solid ${agreeTerms ? '#4338CA' : 'var(--border-color)'}`,
+                    borderRadius: '12px', cursor: 'pointer',
+                    fontSize: '1rem', fontWeight: 600, lineHeight: 1.55, color: 'var(--text-primary)',
+                  }}
+                >
+                  <input
+                    id="auth-agree"
+                    type="checkbox"
+                    checked={agreeTerms}
+                    onChange={(e) => setAgreeTerms(e.target.checked)}
+                    style={{ width: '22px', height: '22px', flexShrink: 0, marginTop: '2px', accentColor: '#4338CA', cursor: 'pointer' }}
+                  />
+                  <span>
+                    <a
+                      href="/terms.html"
+                      target="_blank"
+                      rel="noopener"
+                      onClick={(e) => e.stopPropagation()}
+                      style={{ color: '#4338CA', fontWeight: 800, textDecoration: 'underline', textUnderlineOffset: '2px' }}
+                    >이용약관</a>
+                    과{' '}
+                    <a
+                      href="/privacy.html"
+                      target="_blank"
+                      rel="noopener"
+                      onClick={(e) => e.stopPropagation()}
+                      style={{ color: '#4338CA', fontWeight: 800, textDecoration: 'underline', textUnderlineOffset: '2px' }}
+                    >개인정보 처리방침</a>
+                    (필수), 만 14세 이상에 동의합니다.
+                  </span>
+                </label>
+                {!agreeTerms && (
+                  <p style={{ margin: 0, fontSize: '0.9375rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                    회원가입하려면 위 동의에 체크해 주세요.
+                  </p>
+                )}
+              </div>
+            )}
+
             {notice && (
               <p role="status" style={{ margin: 0, padding: '11px 13px', borderRadius: '11px', background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.35)', color: '#047857', fontSize: '0.9375rem', fontWeight: 700, lineHeight: 1.5 }}>
                 {notice}
@@ -581,13 +638,13 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '',
             <button
               type="submit"
               className="glass-button"
-              disabled={busy || !configured}
+              disabled={busy || !configured || (mode === 'signup' && !agreeTerms)}
               style={{
                 width: '100%', minHeight: '56px', marginTop: '2px',
                 fontSize: '1.125rem', fontWeight: 900,
                 background: 'linear-gradient(135deg, #6366F1, #8B5CF6)',
                 border: 'none', color: '#FFFFFF',
-                opacity: busy || !configured ? 0.6 : 1,
+                opacity: busy || !configured || (mode === 'signup' && !agreeTerms) ? 0.6 : 1,
                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
               }}
             >

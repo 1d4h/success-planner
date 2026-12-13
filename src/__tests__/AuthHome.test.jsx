@@ -67,10 +67,51 @@ describe('로그인·회원가입 홈', () => {
     expect(onGuest).toHaveBeenCalledTimes(1);
   });
 
-  it('회원가입 탭에서는 이름(선택) 입력이 나타난다', async () => {
+  it('회원가입 탭에서는 이름(선택) 입력과 함께 약관·방침 동의(필수)·만 14세 확인 체크가 나타난다', async () => {
     await render();
+    // 로그인 탭에는 동의 체크가 없다(기존 로그인 절차에 영향 금지)
+    expect(input('auth-agree')).toBeNull();
     await act(async () => [...container.querySelectorAll('[role="tab"]')].find((t) => t.textContent === '회원가입').click());
     expect(input('auth-name')).not.toBeNull();
+    const agree = input('auth-agree');
+    expect(agree).not.toBeNull();
+    expect(agree.type).toBe('checkbox');
+    const labelText = container.textContent;
+    expect(labelText).toContain('이용약관');
+    expect(labelText).toContain('개인정보 처리방침');
+    expect(labelText).toContain('(필수)');
+    expect(labelText).toContain('만 14세 이상에 동의합니다');
+    // 링크는 새 창으로 열리고, 클릭이 폼 제출·체크 토글로 번지지 않는다
+    const terms = container.querySelector('a[href="/terms.html"]');
+    expect(terms.getAttribute('target')).toBe('_blank');
+    expect(terms.getAttribute('rel')).toContain('noopener');
+  });
+
+  it('동의를 체크하지 않으면 회원가입 요청을 보내지 않고, 체크하면 보낸다', async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      text: async () => JSON.stringify({ user: { id: 'u-9', email: 'new@example.com' } }),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    await render();
+    await act(async () => [...container.querySelectorAll('[role="tab"]')].find((t) => t.textContent === '회원가입').click());
+    await setValue(input('auth-email'), 'new@example.com');
+    await setValue(input('auth-password'), 'secret1');
+
+    // 미체크 → 제출 버튼이 잠기고, Enter 제출도 화면 안 안내로 막힌다
+    const submit = container.querySelector('form button[type="submit"]');
+    expect(submit.disabled).toBe(true);
+    await act(async () => container.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+    expect(container.querySelector('[role="alert"]').textContent).toContain('회원가입하려면');
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // 체크 → 버튼이 살아나고 실제 가입 요청이 나간다
+    await act(async () => input('auth-agree').click());
+    expect(submit.disabled).toBe(false);
+    await act(async () => container.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(fetchMock.mock.calls[0][0]).toContain('/auth/v1/signup');
   });
 
   it('이메일 형식이 틀리면 화면 안 경고를 보여 주고 요청을 보내지 않는다', async () => {

@@ -97,6 +97,8 @@ describe('게스트 기록 → 회원가입 보존', () => {
     await setValue(input('auth-name'), '진웅');
     await setValue(input('auth-email'), 'guest-signup@example.com');
     await setValue(input('auth-password'), 'secret1');
+    // 2026-12-13: 회원가입에는 약관·방침 동의(필수) + 만 14세 확인 체크가 있어야 보낼 수 있다.
+    await act(async () => { container.querySelector('#auth-agree').click(); });
     await act(async () => { container.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
 
     // 3) 서버로 올라간 사본에 기기 기록이 그대로 있어야 한다

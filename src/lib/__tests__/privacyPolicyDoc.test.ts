@@ -40,12 +40,15 @@ describe('개인정보 처리방침 — 광고·SSV 고지', () => {
     expect(privacyHtml).toContain('Google LLC (Google AdMob)');
   });
 
-  it('시간 동기화 외부 호출(worldtimeapi.org·timeapi.io)을 §4 에 병기한다', () => {
-    expect(privacyHtml).toMatch(/버전 1\.[3-9]/);
-    expect(privacyHtml).toContain('worldtimeapi.org');
-    expect(privacyHtml).toContain('timeapi.io');
+  it('시간 동기화는 앱 서버의 같은 출처 /api/time 임을 §4 에 적고, 없어진 외부 시간 API 는 더 이상 고지하지 않는다 (v1.6)', () => {
+    // 2026-12-13 v1.6: 실제 구현(같은 출처 /api/time)과 어긋나던 외부 시간 API 행을 지웠다.
+    //  이미 코드에서 없어진 외부 호출을 처리방침이 계속 고지하면(과다 고지) Play 데이터 보안·심사와 어긋난다.
+    expect(privacyHtml).toMatch(/버전 1\.[6-9]/);
+    expect(privacyHtml).toContain('/api/time');
     expect(privacyHtml).toContain('서버 기준 시각');
-    expect(privacyHtml).toContain('접속 IP');
+    expect(privacyHtml).toContain('국외 이전이 없');
+    expect(privacyHtml.toLowerCase()).not.toContain('worldtimeapi');
+    expect(privacyHtml.toLowerCase()).not.toContain('timeapi');
   });
 
   it('SNS 로그인 프로필 사진 URL은 수집·저장하지 않는다고 명확히 적는다 (데이터 보안 표와 일치)', () => {
