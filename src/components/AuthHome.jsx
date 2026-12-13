@@ -682,7 +682,7 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '',
           <ShieldCheck size={18} color="#4338CA" aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
           <span>
             로그인하면 <strong>기기를 바꿔도 기록과 포인트가 그대로</strong> 이어져요.
-            카카오·Google 계정이나 이메일로 로그인할 수 있고, 기록은 본인 계정만 볼 수 있습니다.
+            Google 계정이나 이메일로 로그인할 수 있고, 기록은 본인 계정만 볼 수 있습니다.
           </span>
         </p>
       </div>
@@ -731,17 +731,6 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '',
           >{link.label}</a>
         ))}
       </nav>
-
-      {/* 운영자 블로그(G4) — 채널 사이를 잇는 보조 링크. 44px 터치 타깃, 새 창·noopener. */}
-      <a
-        href="https://drimbox.tistory.com"
-        target="_blank"
-        rel="noopener noreferrer"
-        style={{
-          display: 'inline-flex', alignItems: 'center', minHeight: '44px', padding: '0 10px',
-          fontSize: '0.9375rem', fontWeight: 600, color: 'var(--text-secondary)', textDecoration: 'none',
-        }}
-      >운영자 블로그에서 더 보기 ↗</a>
     </div>
   );
 }

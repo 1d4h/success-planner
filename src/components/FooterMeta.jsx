@@ -39,16 +39,6 @@ export default function FooterMeta({ t }) {
           </h4>
           <p style={{ color: 'var(--text-muted)' }}>이메일: jinung.biz@gmail.com</p>
           <p style={{ color: 'var(--text-muted)' }}>평일 09:00 - 18:00</p>
-          {/* G4 — 운영자 블로그(drimbox) 역방향 연결. 44px 터치 타깃, 새 창·noopener. */}
-          <p style={{ margin: '4px 0 0' }}>
-            <a
-              href="https://drimbox.tistory.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="운영자 블로그(drimbox) 새 창에서 열기"
-              style={linkStyle44}
-            >운영자 블로그에서 더 보기 ↗</a>
-          </p>
         </div>
       </div>
 

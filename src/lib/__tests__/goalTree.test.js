@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { recalcTree, toggleTask, addYear, addMonth, addTask, removeYear, removeMonth, removeTask } from '../goalTree';
+import {
+  recalcTree, toggleTask, addYear, addMonth, addTask, removeYear, removeMonth, removeTask,
+  toggleTaskOnDate, isDoneOn, readYearFromTitle, readMonthFromTitle, yearNodePeriod,
+  findPeriodContext, ensurePeriodContext, ensureYearNode, collectDayItems, countDoneOn,
+} from '../goalTree';
 import { INITIAL_GOALS_TREE } from '../../constants';
 
 const sample = () => [
@@ -76,6 +80,96 @@ describe('추가/토글/삭제', () => {
     const snapshot = JSON.stringify(tree);
     toggleTask(tree, 'y1', 'm1', 'd1');
     removeTask(tree, 'y1', 'm1', 'd1');
+    expect(JSON.stringify(tree)).toBe(snapshot);
+  });
+});
+
+describe('연간·월간·일간 칸 — 기간 해석·날짜별 체크', () => {
+  const legacy = () => [
+    {
+      id: 'y1', title: '2026년, 아침형 인간 되기', months: [
+        { id: 'm1', title: '12월 · 새벽 5시 기상', days: [
+          { id: 'd1', title: 'a', completed: false },
+          { id: 'd2', title: 'b', completed: true },
+        ] },
+      ],
+    },
+  ];
+
+  it('제목에 적힌 연도·월을 읽는다', () => {
+    expect(readYearFromTitle('2026년, 아침형 인간 되기')).toBe(2026);
+    expect(readMonthFromTitle('12월 · 새벽 5시 기상')).toBe(12);
+    expect(readMonthFromTitle('2026년 목표')).toBeNull();
+    expect(yearNodePeriod({ title: '연간' })).toBeNull();
+    expect(yearNodePeriod({ title: 'x', periodYear: 2027 })).toBe(2027);
+  });
+
+  it('예전 데이터의 completed 를 그 날 체크로 읽는다', () => {
+    const [year] = recalcTree(legacy());
+    const [a, b] = year.months[0].days;
+    expect(isDoneOn(a, '2026-12-14')).toBe(false);
+    expect(isDoneOn(b, '2026-12-14')).toBe(true);
+  });
+
+  it('날짜별 체크는 그 날짜에만 쌓이고 completed 는 「한 번이라도」로 유지된다', () => {
+    let tree = toggleTaskOnDate(legacy(), 'y1', 'm1', 'd1', '2026-12-14');
+    let day = tree[0].months[0].days[0];
+    expect(day.doneDates).toEqual(['2026-12-14']);
+    expect(day.completed).toBe(true);
+    expect(isDoneOn(day, '2026-12-15')).toBe(false);
+
+    tree = toggleTaskOnDate(tree, 'y1', 'm1', 'd1', '2026-12-15');
+    day = tree[0].months[0].days[0];
+    expect(day.doneDates).toEqual(['2026-12-14', '2026-12-15']);
+    expect(tree[0].months[0].progress).toBe(100);
+
+    // 그 날짜만 해제 — 다른 날짜의 체크는 남는다
+    tree = toggleTaskOnDate(tree, 'y1', 'm1', 'd1', '2026-12-14');
+    day = tree[0].months[0].days[0];
+    expect(day.doneDates).toEqual(['2026-12-15']);
+
+    // 예전 completed:true 항목도 해제할 수 있다(그 날짜 체크가 없으므로)
+    tree = toggleTaskOnDate(tree, 'y1', 'm1', 'd2', '2026-12-14');
+    expect(tree[0].months[0].days[1]).toMatchObject({ doneDates: [], completed: false });
+  });
+
+  it('오늘 연·월 칸을 찾고, 없으면 만들어 그 아래에 붙인다', () => {
+    const ctx = findPeriodContext(legacy(), 2026, 12);
+    expect(ctx).toEqual({ yearId: 'y1', monthId: 'm1' });
+
+    const empty = ensurePeriodContext([], 2026, 12, { yearId: 'y2', monthId: 'm2' });
+    expect(empty).toEqual({ tree: expect.any(Array), yearId: 'y2', monthId: 'm2' });
+    expect(empty.tree[0]).toMatchObject({ id: 'y2', title: '2026년 목표', periodYear: 2026 });
+    expect(empty.tree[0].months[0]).toMatchObject({ id: 'm2', title: '12월 목표', periodMonth: 12, days: [] });
+
+    // 이미 있는 연도에 새 월만 만든다
+    const added = ensurePeriodContext(legacy(), 2026, 1, { monthId: 'm3' });
+    expect(added.yearId).toBe('y1');
+    expect(added.tree[0].months.map((m) => m.id)).toEqual(['m1', 'm3']);
+  });
+
+  it('ensureYearNode 는 연도만 만들고 빈 월을 만들지 않는다', () => {
+    const step = ensureYearNode([], 2026, 'y9');
+    expect(step.yearId).toBe('y9');
+    expect(step.tree[0].months).toEqual([]);
+    const again = ensureYearNode(step.tree, 2026);
+    expect(again.yearId).toBe('y9');
+    expect(again.created).toBe(false);
+  });
+
+  it('일간 칸용으로 실행 항목을 평평하게 모으고, 그 날 체크 수를 센다', () => {
+    const tree = recalcTree(legacy());
+    expect(collectDayItems(tree)).toHaveLength(2);
+    expect(collectDayItems(tree)[0]).toMatchObject({ yearId: 'y1', monthId: 'm1' });
+    expect(countDoneOn(tree, '2026-12-14')).toBe(1);
+  });
+
+  it('예전 트리는 세 칸으로 나눠도 읽기만 하고 모양을 바꾸지 않는다', () => {
+    const tree = legacy();
+    const snapshot = JSON.stringify(tree);
+    recalcTree(tree);
+    collectDayItems(tree);
+    findPeriodContext(tree, 2026, 12);
     expect(JSON.stringify(tree)).toBe(snapshot);
   });
 });

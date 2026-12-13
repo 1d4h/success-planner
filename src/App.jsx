@@ -1516,7 +1516,7 @@ export default function App() {
               />
             )}
 
-            {/* 🎯 목표·달력: 목표 트리 + 체크인 캘린더 + 최장 스트릭 (출석체크는 루틴 탭 한 곳) */}
+            {/* 🎯 목표·달력: 연간·월간·일간 목표 + 체크인 캘린더 + 최장 스트릭 (출석체크는 루틴 탭 한 곳) */}
             {activeTab === 'goals' && (
               <GoalTracking
                 goalsTree={goalsTree}

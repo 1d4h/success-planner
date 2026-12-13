@@ -126,7 +126,7 @@ describe('1차 출시 탭 구성 (실제 동작하는 핵심 기능만)', () => 
     expect(text()).not.toContain('오늘의 만보기 미션');
 
     await act(async () => tab('목표·달력').click());
-    expect(container.querySelector('#goal-tree-title')).not.toBeNull();
+    expect(container.querySelector('#goal-plan-title')).not.toBeNull();
     expect(container.querySelector('#habit-calendar-title')).not.toBeNull();
     expect(text()).not.toContain('오늘의 터치 3번');
   });
@@ -535,8 +535,8 @@ describe('출석체크는 루틴 탭 한 곳에만 (목표·달력 탭 중복 �
 
   it('목표·달력 탭에는 출석체크 버튼·포인트 적립 카드가 없다', async () => {
     await renderApp('#goals');
-    // 목표·달력 탭은 목표 트리·달력·기록에 집중한다
-    expect(container.querySelector('#goal-tree-title')).not.toBeNull();
+    // 목표·달력 탭은 세 칸 목표·달력·기록에 집중한다
+    expect(container.querySelector('#goal-plan-title')).not.toBeNull();
     expect(container.querySelector('#habit-calendar-title')).not.toBeNull();
     // 예전의 '오늘 완벽 출석 체크인 (+10P)' 버튼과 그 문구는 남아 있지 않다
     expect(findButton('출석')).toBeUndefined();

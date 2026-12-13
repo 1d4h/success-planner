@@ -3,23 +3,23 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>연간 목표를 일일 실행으로 쪼개는 목표 트리 사용법 | 성공플래너 가이드</title>
-<meta name="description" content="성공플래너 목표 트리는 연간 → 월간 → 일일로 이어집니다. 목표를 넣는 순서와 진행률이 계산되는 방식, 목표를 작게 쪼개는 예시를 정리했습니다." />
+<title>연간·월간·일간 세 칸 목표 관리 — 목표 트리 사용법 | 성공플래너 가이드</title>
+<meta name="description" content="성공플래너 목표·달력 탭은 연간·월간·일간 세 칸으로 나뉩니다. 목표를 적는 순서, 매일 체크하는 방식, 진행률이 계산되는 원리와 작게 쪼개는 예시를 정리했습니다." />
 <link rel="canonical" href="https://success-planner-sand.vercel.app/guide/goal-tree.html" />
 <meta name="theme-color" content="#F6F8FC" />
 <meta property="og:type" content="article" />
 <meta property="og:site_name" content="성공플래너" />
 <meta property="og:locale" content="ko_KR" />
-<meta property="og:title" content="연간 목표를 일일 실행으로 쪼개는 목표 트리 사용법" />
-<meta property="og:description" content="연간 → 월간 → 일일 목표 트리. 넣는 순서와 진행률 계산 방식, 작게 쪼개는 예시." />
+<meta property="og:title" content="연간·월간·일간 세 칸 목표 관리 — 목표 트리 사용법" />
+<meta property="og:description" content="연간·월간·일간 세 칸 목표 관리. 적는 순서와 매일 체크하는 방식, 진행률 계산과 작게 쪼개는 예시." />
 <meta property="og:url" content="https://success-planner-sand.vercel.app/guide/goal-tree.html" />
 <meta property="og:image" content="https://success-planner-sand.vercel.app/og-image.png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta property="og:image:alt" content="성공플래너 — 매일의 작은 성공을 쌓는 습관 플래너" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="연간 목표를 일일 실행으로 쪼개는 목표 트리 사용법" />
-<meta name="twitter:description" content="연간 → 월간 → 일일 목표 트리. 넣는 순서와 진행률 계산 방식, 작게 쪼개는 예시." />
+<meta name="twitter:title" content="연간·월간·일간 세 칸 목표 관리 — 목표 트리 사용법" />
+<meta name="twitter:description" content="연간·월간·일간 세 칸 목표 관리. 적는 순서와 매일 체크하는 방식, 진행률 계산과 작게 쪼개는 예시." />
 <meta name="twitter:image" content="https://success-planner-sand.vercel.app/og-image.png" />
 <link rel="icon" href="/favicon.ico" sizes="any" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -93,58 +93,68 @@
 </header>
 
 <main class="wrap">
-  <h1>연간 목표를 일일 실행으로 쪼개는 목표 트리 사용법</h1>
-  <p class="lead">목표가 실행되지 않는 이유는 대개 “오늘 무엇을 해야 하는지”가 정해져 있지 않기 때문입니다. 성공플래너의 목표 트리는 연간 목표 하나를 월간 목표로, 다시 일일 실행 항목으로 내려 놓는 구조입니다.</p>
+  <h1>연간·월간·일간 세 칸으로 적는 목표 관리</h1>
+  <p class="lead">목표가 실행되지 않는 이유는 대개 “오늘 무엇을 해야 하는지”가 정해져 있지 않기 때문입니다. 성공플래너의 목표·달력 탭은 <strong>연간 · 월간 · 일간 세 칸</strong>으로 나뉘어 있어, 올해의 목표를 적고 그 아래에 이번 달 할 일과 오늘 체크할 일을 차례로 붙입니다.</p>
   <p class="meta">성공플래너 사용 가이드 · 2026-12-14 기준 앱 동작</p>
 
-  <h2>1. 구조 — 세 층으로만 나눕니다</h2>
+  <h2>1. 구조 — 칸은 세 개뿐입니다</h2>
   <table>
-    <thead><tr><th scope="col">층</th><th scope="col">적는 것</th><th scope="col">예시</th></tr></thead>
+    <thead><tr><th scope="col">칸</th><th scope="col">적는 것</th><th scope="col">예시</th></tr></thead>
     <tbody>
-      <tr><td>연간 목표</td><td data-label="적는 것">올해 끝났으면 좋겠는 상태</td><td data-label="예시">“체력 만들기”</td></tr>
-      <tr><td>월간 목표</td><td data-label="적는 것">그 연간 목표 아래에서 이번 달에 할 일</td><td data-label="예시">“주 3회 30분 걷기”</td></tr>
-      <tr><td>일일 실행 항목</td><td data-label="적는 것">오늘 실제로 체크할 수 있는 크기</td><td data-label="예시">“점심시간에 30분 걷기”</td></tr>
+      <tr><td>연간 (올해 목표)</td><td data-label="적는 것">올해 끝났으면 좋겠는 상태</td><td data-label="예시">“체력 만들기”</td></tr>
+      <tr><td>월간 (월간 목표)</td><td data-label="적는 것">이번 달에 확인할 수 있는 크기의 할 일</td><td data-label="예시">“주 3회 30분 걷기”</td></tr>
+      <tr><td>일간 (오늘 할 일)</td><td data-label="적는 것">오늘 실제로 체크할 수 있는 크기</td><td data-label="예시">“점심시간에 30분 걷기”</td></tr>
     </tbody>
   </table>
   <p>
-    목표·달력 탭의 목표 트리에서 <strong>연간 목표를 먼저 넣고, 그 아래에 월간 목표를, 다시 그 아래에 일일 실행 항목을</strong> 더합니다.
-    각 항목 옆에는 진행률(%)이 붙고, 하위 항목을 체크하면 위층의 진행률이 자동으로 다시 계산됩니다. 목표를 넣지 않은 새 계정은 트리가 비어 있으므로
-    본인 목표부터 하나 넣으면 됩니다.
+    앱의 목표·달력 탭을 열면 세 칸이 위에서 아래로 펼쳐져 있습니다. 맨 위의 <strong>일간 칸이 오늘 체크하는 곳</strong>이고,
+    그 아래에 <strong>월간 칸</strong>, 마지막에 <strong>연간 칸</strong>이 옵니다. 접었다 펴는 단계가 없어서, 앱을 열면 오늘 할 일이 바로 보입니다.
+    칸 위에는 연간·월간·일간 진행률이 한 줄로 요약되고, 세 칸 아래에는 출석을 표시하는 습관 달력이 이어집니다.
+  </p>
+  <p>
+    목표를 넣지 않은 새 계정은 세 칸이 비어 있고, 각 칸에 무엇을 적는지 예시가 함께 보입니다. 본인 목표부터 하나 넣으면 됩니다.
   </p>
 
-  <h2>2. 넣는 순서 — 위에서 아래로, 한 번에 하나씩</h2>
+  <h2>2. 적는 순서 — 오늘부터 적어도 됩니다</h2>
   <ol>
-    <li><strong>연간 목표를 1~3개만 넣습니다.</strong> 올해 정말 바꾸고 싶은 것부터 넣습니다. 다섯 개를 넘기면 어느 것도 눈에 들어오지 않습니다.</li>
-    <li><strong>이번 달 목표를 그 아래에 붙입니다.</strong> “올해”를 바로 “오늘”로 옮기면 크기가 안 맞습니다. 이번 달에 확인할 수 있는 단위로 적습니다.</li>
-    <li><strong>오늘 할 수 있는 항목으로 내립니다.</strong> 앱을 열었을 때 바로 체크할 수 있는 문장이 좋습니다. “운동하기”보다 “계단으로 5층 오르기”가 체크하기 쉽습니다.</li>
-    <li><strong>한 주에 한 번 위층을 봅니다.</strong> 진행률이 거의 움직이지 않는 목표는 문장이 너무 크다는 신호입니다. 그 주에 월간 목표나 일일 항목을 다시 쪼갭니다.</li>
+    <li><strong>연간 칸에 올해 목표를 1~3개 적습니다.</strong> 올해 정말 바꾸고 싶은 것부터 적습니다. 다섯 개를 넘기면 어느 것도 눈에 들어오지 않습니다.</li>
+    <li><strong>월간 칸에 이번 달 목표를 적습니다.</strong> “올해”를 바로 “오늘”로 옮기면 크기가 안 맞습니다. 이번 달에 확인할 수 있는 단위로 적습니다.</li>
+    <li><strong>일간 칸에 오늘 할 일을 적습니다.</strong> 앱을 열었을 때 바로 체크할 수 있는 문장이 좋습니다. “운동하기”보다 “계단으로 5층 오르기”가 체크하기 쉽습니다.</li>
+    <li><strong>한 주에 한 번 위 칸을 봅니다.</strong> 진행률이 거의 움직이지 않는 목표는 문장이 너무 크다는 신호입니다. 그 주에 월간 목표나 일간 항목을 다시 쪼갭니다.</li>
   </ol>
+  <p class="note">
+    세 칸은 순서대로 적지 않아도 됩니다. 일간 칸에 오늘 할 일만 적어도 오늘의 연도·월 칸이 함께 만들어져 목표가 이어집니다.
+  </p>
 
-  <h2>3. 진행률은 어떻게 계산되나</h2>
+  <h2>3. 체크는 날마다, 진행률은 자동으로</h2>
   <p>
-    진행률은 그 목표 아래에 붙은 항목 중 체크된 비율로 계산됩니다. 일일 실행 항목을 체크하면 그 항목이 속한 월간 목표와 연간 목표의 진행률이 함께 올라갑니다.
-    그래서 숫자를 직접 적어 둘 필요가 없고, “이번 달에 얼마나 했는지”를 매번 다시 세지 않아도 됩니다. 진행률은 달력의 출석 기록과 별개로 계산됩니다 —
-    달력은 하루하루의 기록, 목표 트리는 목표별 진행 상황입니다.
+    일간 칸의 항목을 누르면 오늘 날짜로 체크가 남습니다. 체크는 <strong>그 날짜에만</strong> 남기 때문에 다음 날 앱을 열면 다시 미체크 상태로 시작하고,
+    어제 한 일은 기록으로만 남습니다. 매일 같은 항목을 다시 체크하며 습관을 확인하는 방식입니다.
+  </p>
+  <p>
+    진행률은 그 목표 아래에 붙은 항목 중 완료한 비율로 계산됩니다. 일간 항목을 체크하면 그 항목이 속한 월간 목표와 연간 목표의 진행률이 함께 올라갑니다.
+    숫자를 직접 적어 둘 필요가 없고, “이번 달에 얼마나 했는지”를 매번 다시 세지 않아도 됩니다.
+    진행률은 달력의 출석 기록과 별개로 계산됩니다 — 달력은 하루하루의 출석, 세 칸은 목표별 진행 상황입니다.
   </p>
 
   <h2>4. 목표를 지울 때</h2>
   <p>
-    연간 목표나 월간 목표를 지우면 그 아래에 붙은 월간·일일 항목도 함께 지워집니다. 지우기 전에 확인 창이 한 번 뜨므로 실수로 사라지지는 않습니다.
-    일일 실행 항목은 하나씩 지울 수 있습니다. 목표를 바꾸는 것도 기록의 일부이니, 지우고 새로 넣는 것을 부담스러워하지 않아도 됩니다.
+    연간 목표나 월간 목표를 지우면 그 아래에 붙은 항목도 함께 지워집니다. 지우기 전에 확인 창이 한 번 뜨므로 실수로 사라지지는 않습니다.
+    일간 할 일은 하나씩 지울 수 있습니다. 목표를 바꾸는 것도 기록의 일부이니, 지우고 새로 넣는 것을 부담스러워하지 않아도 됩니다.
   </p>
 
-  <h2>5. 목표 트리와 함께 쓰는 화면</h2>
+  <h2>5. 세 칸과 함께 쓰는 화면</h2>
   <p>
-    목표 트리는 “무엇을 하려는지”, <a href="/guide/habit-calendar.html">습관 달력</a>은 “무엇을 했는지”를 보여 줍니다.
+    세 칸은 “무엇을 하려는지”, <a href="/guide/habit-calendar.html">습관 달력</a>은 “무엇을 했는지”를 보여 줍니다.
     아침 인증을 목표로 삼았다면 <a href="/guide/miracle-morning.html">미라클 모닝 인증 가이드</a>에서 시간대와 적립 기준을 확인하세요.
     앱을 처음 고르는 중이라면 <a href="/guide/attendance.html">출석체크 앱 고르는 4가지</a>가 도움이 됩니다.
   </p>
 
   <div class="box">
-    <p><strong>작게 쪼개는 예시</strong> — 연간 “체력 만들기” → 12월 “주 3회 30분 걷기” → 일일 “점심 산책 30분”, “저녁 계단 5층”. 일일 항목은 두 개면 충분합니다. 체크할 것이 많아지면 오히려 아무것도 체크하지 않게 됩니다.</p>
+    <p><strong>작게 쪼개는 예시</strong> — 연간 “체력 만들기” → 12월 “주 3회 30분 걷기” → 오늘 “점심 산책 30분”, “저녁 계단 5층”. 일간 할 일은 두 개면 충분합니다. 체크할 것이 많아지면 오히려 아무것도 체크하지 않게 됩니다.</p>
   </div>
 
-  <a class="cta" href="/app">목표 트리 만들어 보기 →</a>
+  <a class="cta" href="/app">목표 적어 보기 →</a>
 
   <div class="next">
     <h2>이어서 읽기</h2>
@@ -164,7 +174,7 @@
       <li><a href="/app">앱 열기</a></li>
       <li><a href="/guide/miracle-morning.html">미라클 모닝 인증</a></li>
       <li><a href="/guide/habit-calendar.html">습관 달력</a></li>
-      <li><a href="/guide/goal-tree.html">목표 트리</a></li>
+      <li><a href="/guide/goal-tree.html">목표 관리 (연간·월간·일간)</a></li>
       <li><a href="/guide/attendance.html">출석체크 앱 고르기</a></li>
       <li><a href="/privacy.html">개인정보 처리방침</a></li>
       <li><a href="/terms.html">서비스 이용약관</a></li>
@@ -181,8 +191,8 @@
   "@graph": [
     {
       "@type": "Article",
-      "headline": "연간 목표를 일일 실행으로 쪼개는 목표 트리 사용법",
-      "description": "성공플래너 목표 트리의 연간·월간·일일 구조와 진행률 계산, 목표를 작게 쪼개는 예시.",
+      "headline": "연간·월간·일간 세 칸으로 적는 목표 관리",
+      "description": "성공플래너 목표·달력 탭의 연간·월간·일간 세 칸 구조와 날짜별 체크, 진행률 계산, 목표를 작게 쪼개는 예시.",
       "inLanguage": "ko-KR",
       "datePublished": "2026-12-14",
       "dateModified": "2026-12-14",
@@ -194,7 +204,7 @@
       "@type": "BreadcrumbList",
       "itemListElement": [
         { "@type": "ListItem", "position": 1, "name": "성공플래너", "item": "https://success-planner-sand.vercel.app/" },
-        { "@type": "ListItem", "position": 2, "name": "목표 트리", "item": "https://success-planner-sand.vercel.app/guide/goal-tree.html" }
+        { "@type": "ListItem", "position": 2, "name": "목표 관리 (연간·월간·일간)", "item": "https://success-planner-sand.vercel.app/guide/goal-tree.html" }
       ]
     }
   ]

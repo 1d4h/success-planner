@@ -34,7 +34,7 @@ export default defineConfig({
         // scope '/' 로 두어 랜딩·가이드 문서도 같은 서비스워커 범위 안에서 갱신된다.
         start_url: '/app',
         scope: '/',
-        description: '매일 아침 인증·출석체크로 습관을 쌓는 성공플래너. 미라클모닝, 오늘의 출석체크, 목표 트리와 습관 달력.',
+        description: '매일 아침 인증·출석체크로 습관을 쌓는 성공플래너. 미라클모닝, 오늘의 출석체크, 연간·월간·일간 목표 관리와 습관 달력.',
         lang: 'ko',
         theme_color: '#F6F8FC',
         background_color: '#F6F8FC',

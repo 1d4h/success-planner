@@ -29,9 +29,10 @@ afterEach(async () => {
 
 /**
  * 로그인 홈 정책 링크 터치 타깃(2026-12-13 교차 확인 잔여 P3)과
- * 운영자 블로그 역방향 연결(전채널 유입연결 G4)을 고정한다.
+ * 앱 화면 정리(2026-12-14 이유영 님 직접 테스트 피드백 — 앱 안 운영자 블로그 링크 삭제)를 고정한다.
+ * 정적 랜딩(/landing.html)의 블로그 링크는 검색 유입용이라 그대로 둔다.
  */
-describe('로그인 홈 — 정책 링크 44px · 블로그 연결', () => {
+describe('로그인 홈 — 정책 링크 44px · 앱 안 블로그 링크 없음', () => {
   it('정책 안내 링크는 모두 min-height 44px이고 어절 단위로 끊긴다', async () => {
     await act(async () => {
       reactRoot.render(<AuthHome onAuthenticated={() => {}} onGuest={() => {}} />);
@@ -51,24 +52,43 @@ describe('로그인 홈 — 정책 링크 44px · 블로그 연결', () => {
     }
   });
 
-  it('운영자 블로그(drimbox) 링크가 44px·새 창·noopener로 걸린다', async () => {
+  it('로그인 홈에는 운영자 블로그(drimbox) 링크가 없다', async () => {
     await act(async () => {
       reactRoot.render(<AuthHome onAuthenticated={() => {}} onGuest={() => {}} />);
     });
 
-    const blog = container.querySelector('a[href="https://drimbox.tistory.com"]');
-    expect(blog).not.toBeNull();
-    expect(blog.getAttribute('target')).toBe('_blank');
-    expect(blog.getAttribute('rel')).toContain('noopener');
-    expect(blog.getAttribute('rel')).toContain('noreferrer');
-    expect(blog.style.minHeight).toBe('44px');
+    expect(container.querySelector('a[href*="drimbox"]')).toBeNull();
+    expect(container.textContent).not.toContain('운영자 블로그');
   });
 
-  it('앱 푸터도 정책 링크 44px와 블로그 링크를 유지한다', () => {
+  it('앱 푸터에도 운영자 블로그 링크가 없다(고객지원은 이메일·운영 시간만)', () => {
     const footer = read('src/components/FooterMeta.jsx');
-    expect(footer).toContain('https://drimbox.tistory.com');
-    expect(footer).toContain('rel="noopener noreferrer"');
+    expect(footer).not.toContain('drimbox');
+    expect(footer).not.toContain('운영자 블로그');
+    expect(footer).toContain('jinung.biz@gmail.com');
     expect(footer).toContain('linkStyle44');
     expect(footer).toMatch(/linkStyle44 = \{[^}]*minHeight: '44px'/);
+  });
+
+  it('앱 번들 소스 어디에도 drimbox 링크가 남아 있지 않다', () => {
+    for (const file of [
+      'src/App.jsx',
+      'src/components/AuthHome.jsx',
+      'src/components/FooterMeta.jsx',
+      'src/components/AccountSheet.jsx',
+    ]) {
+      expect(read(file), file).not.toContain('drimbox');
+    }
+  });
+});
+
+describe('로그인 홈 하단 안내 문장 — 카카오는 준비 중', () => {
+  it('로그인 수단을 「Google 계정이나 이메일로」로만 안내한다', async () => {
+    await act(async () => {
+      reactRoot.render(<AuthHome onAuthenticated={() => {}} onGuest={() => {}} />);
+    });
+    const text = container.textContent;
+    expect(text).toContain('Google 계정이나 이메일로 로그인할 수 있고');
+    expect(text).not.toContain('카카오·Google 계정이나 이메일로 로그인할 수 있고');
   });
 });

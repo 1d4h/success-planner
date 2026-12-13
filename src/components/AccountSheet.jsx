@@ -191,7 +191,7 @@ export default function AccountSheet({
             </p>
             <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '0.9375rem', color: 'var(--text-secondary)', lineHeight: 1.7 }}>
               <li>미라클 모닝·출석 기록과 연속 기록</li>
-              <li>목표 트리와 실행 항목</li>
+              <li>목표(연간·월간·일간)와 실행 항목</li>
               <li>보유 포인트</li>
               <li>언어·알림·목표 기상 시간 설정</li>
             </ul>
