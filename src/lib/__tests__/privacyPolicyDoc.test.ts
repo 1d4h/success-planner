@@ -51,6 +51,15 @@ describe('개인정보 처리방침 — 광고·SSV 고지', () => {
     expect(privacyHtml.toLowerCase()).not.toContain('timeapi');
   });
 
+  it('서버 시각 확인 실패 시 인증을 보류한다고 적고, 기기 시각으로 판정한다는 옛 문장을 남기지 않는다 (2026-12-14)', () => {
+    // 2026-12-14: confirmServerTimeForCheckIn 은 실패·타임아웃이면 인증을 보류한다(기기 시각으로 판정하지 않음).
+    // 화면 시계만 기기 시각으로 표시하므로, 방침도 실제 동작과 같은 문장이어야 한다.
+    expect(privacyHtml).toContain(
+      '이 확인이 실패하면 미라클 모닝 인증은 보류되며, 화면의 시계는 기기 시각으로 표시됩니다.'
+    );
+    expect(privacyHtml).not.toContain('이 확인이 실패하면 기기 시각을 그대로 사용합니다');
+  });
+
   it('SNS 로그인 프로필 사진 URL은 수집·저장하지 않는다고 명확히 적는다 (데이터 보안 표와 일치)', () => {
     expect(privacyHtml).toMatch(/프로필 사진 URL은 (요청·)?수집·저장하지 않/);
     expect(privacyHtml).not.toContain('닉네임·프로필 사진 URL');
