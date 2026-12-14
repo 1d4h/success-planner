@@ -70,7 +70,7 @@ afterEach(async () => {
 });
 
 describe('목표·달력 탭 — 연간·월간·일간 세 칸', () => {
-  it('세 칸(일간·월간·연간)이 모두 펼쳐지고 달력이 그 아래에 온다', async () => {
+  it('세 칸(연간·월간·일간)이 모두 펼쳐지고 달력이 그 아래에 온다', async () => {
     localStorage.setItem('sp_goals_tree', JSON.stringify(LEGACY_TREE));
     await renderApp('#goals');
 
@@ -84,13 +84,13 @@ describe('목표·달력 탭 — 연간·월간·일간 세 칸', () => {
     // 접었다 펴는 트리가 아니다 — 펼침/접힘 버튼이 없다
     expect(panel().querySelectorAll('button[aria-expanded]').length).toBe(0);
 
-    // 매일 체크하는 일간 칸이 맨 위, 연간 칸이 맨 아래
-    expect(day.compareDocumentPosition(month) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(month.compareDocumentPosition(year) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // 올해 목표가 맨 위, 그 아래 월간, 매일 체크하는 일간 칸이 달력 바로 위(2026-12-14 2차 순서)
+    expect(year.compareDocumentPosition(month) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(month.compareDocumentPosition(day) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     const calendar = container.querySelector('#habit-calendar-title');
     expect(calendar).not.toBeNull();
-    expect(year.compareDocumentPosition(calendar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(day.compareDocumentPosition(calendar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('칸 이름이 화면에 그대로 보인다(연간 / 월간 / 일간)', async () => {

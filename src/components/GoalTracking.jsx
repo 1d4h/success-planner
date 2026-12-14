@@ -31,7 +31,8 @@ import {
  *
  * 2026-12-14 「연간 / 월간 / 일간」 칸 개편 (이유영 님 직접 테스트 피드백)
  *  · 접었다 펴는 트리 대신, 세 칸을 위에서 아래로 펼쳐 둔다.
- *    일간(오늘 할 일) → 월간(월간 목표) → 연간(올해 목표) 순서라 매일 체크하는 칸이 맨 위에 온다.
+ *    연간(올해 목표) → 월간(월간 목표) → 일간(오늘 할 일) 순서 — 올해 목표가 맨 위에 늘 보여
+ *    동기부여가 되고, 매일 체크하는 일간 칸은 습관 달력 바로 위에 온다(2026-12-14 2차 순서 변경).
  *  · 저장 구조는 예전 그대로다 — 연도 → 월 → 실행 항목 트리를 읽고 쓴다(`src/lib/goalTree.js`).
  *    그래서 예전에 저장된 목표와 기기 간 동기화 사본이 그대로 살아 있다.
  *  · 실행 항목 체크는 날짜별(`doneDates`)로 남긴다 — 어제 체크한 항목이 오늘도 체크된 채로 남지 않는다.
@@ -324,7 +325,157 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
         {tree.length === 0 && <EmptyGuide t={t} />}
       </section>
 
-      {/* ① 일간 — 오늘 할 일 */}
+      {/* ① 연간 — 올해 목표 */}
+      <section className="glass-card" aria-labelledby="goal-year-title" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+            <LevelBadge level="YEAR" label={levelLabel.YEAR} />
+            <h3 id="goal-year-title" style={{ ...sectionTitleStyle, flex: 1, minWidth: 0 }}>{t.sectionYearTitle}</h3>
+          </div>
+          <p style={{ ...sectionHintStyle, marginTop: '4px' }}>{todayYear}년 · {t.sectionYearHint}</p>
+        </div>
+
+        {tree.length === 0 ? (
+          <p style={{ margin: 0, fontSize: '1rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>{t.yearEmptyHint}</p>
+        ) : (
+          <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            {tree.map((year) => {
+              const period = yearNodePeriod(year);
+              return (
+                <li
+                  key={year.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    padding: '10px 4px 10px 12px',
+                    background: period === todayYear ? 'rgba(99, 102, 241, 0.08)' : 'var(--bg-subtle)',
+                    border: period === todayYear ? '1px solid rgba(99, 102, 241, 0.35)' : '1px solid transparent',
+                    borderRadius: 'var(--radius-sm)',
+                  }}
+                >
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <p style={{ margin: 0, fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+                      {period ? `${period}년` : t.periodUnset}
+                    </p>
+                    <p style={{ margin: '2px 0 0', fontSize: '1rem', fontWeight: 700, lineHeight: 1.4, wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>
+                      {year.title}
+                    </p>
+                    <p style={{ margin: '2px 0 0', fontSize: '0.875rem', color: 'var(--text-muted)' }}>
+                      {t.monthItemCount.replace('{n}', String((year.months || []).length))}
+                    </p>
+                  </div>
+                  <span aria-label={`진행률 ${year.progress}%`} style={{ fontSize: '0.9375rem', fontWeight: 900, color: '#4F46E5', whiteSpace: 'nowrap' }}>
+                    {year.progress}%
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveYear(year)}
+                    aria-label={`연간 목표 "${year.title}" 삭제`}
+                    title="삭제"
+                    style={iconButtonStyle}
+                  >
+                    <Trash2 size={16} aria-hidden="true" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        <form onSubmit={handleAddYear} style={{ display: 'flex', gap: '6px', width: '100%' }}>
+          <input
+            type="text"
+            className="glass-input"
+            value={newYearGoal}
+            onChange={(e) => setNewYearGoal(e.target.value)}
+            placeholder={t.yearPlaceholder}
+            aria-label={t.newYearGoalLabel}
+            style={addInputStyle}
+          />
+          <button type="submit" className="glass-button" style={addButtonStyle}>
+            <Plus size={18} aria-hidden="true" /> {t.addGoal}
+          </button>
+        </form>
+      </section>
+
+      {/* ② 월간 — 월간 목표 */}
+      <section className="glass-card" aria-labelledby="goal-month-title" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+            <LevelBadge level="MONTH" label={levelLabel.MONTH} />
+            <h3 id="goal-month-title" style={{ ...sectionTitleStyle, flex: 1, minWidth: 0 }}>{t.sectionMonthTitle}</h3>
+          </div>
+          <p style={{ ...sectionHintStyle, marginTop: '4px' }}>{todayMonth}월 · {t.sectionMonthHint}</p>
+        </div>
+
+        {monthRows.length === 0 ? (
+          <p style={{ margin: 0, fontSize: '1rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>{t.monthEmptyHint}</p>
+        ) : (
+          <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            {monthRows.map((row) => {
+              const days = row.month.days || [];
+              const period = row.monthPeriod ? `${row.monthPeriod}월` : t.periodUnset;
+              const yearLabel = row.yearPeriod ? `${row.yearPeriod}년` : '';
+              return (
+                <li
+                  key={row.month.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    padding: '10px 4px 10px 12px',
+                    background: row.monthPeriod === todayMonth ? 'rgba(245, 158, 11, 0.1)' : 'var(--bg-subtle)',
+                    border: row.monthPeriod === todayMonth ? '1px solid rgba(245, 158, 11, 0.4)' : '1px solid transparent',
+                    borderRadius: 'var(--radius-sm)',
+                  }}
+                >
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <p style={{ margin: 0, fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+                      {yearLabel ? `${yearLabel} · ` : ''}{period}
+                    </p>
+                    <p style={{ margin: '2px 0 0', fontSize: '1rem', fontWeight: 700, lineHeight: 1.4, wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>
+                      {row.month.title}
+                    </p>
+                    <p style={{ margin: '2px 0 0', fontSize: '0.875rem', color: 'var(--text-muted)' }}>
+                      {t.dayItemCount.replace('{n}', String(days.length))}
+                    </p>
+                  </div>
+                  <span aria-label={`진행률 ${row.month.progress}%`} style={{ fontSize: '0.9375rem', fontWeight: 900, color: '#92400E', whiteSpace: 'nowrap' }}>
+                    {row.month.progress}%
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveMonth(row.yearId, row.month)}
+                    aria-label={`월간 목표 "${row.month.title}" 삭제`}
+                    title="삭제"
+                    style={iconButtonStyle}
+                  >
+                    <Trash2 size={16} aria-hidden="true" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        <form onSubmit={handleAddMonth} style={{ display: 'flex', gap: '6px', width: '100%' }}>
+          <input
+            type="text"
+            className="glass-input"
+            value={newMonthGoal}
+            onChange={(e) => setNewMonthGoal(e.target.value)}
+            placeholder={t.monthPlaceholder}
+            aria-label={t.newMonthGoalLabel}
+            style={addInputStyle}
+          />
+          <button type="submit" className="glass-button" style={addButtonStyle}>
+            <Plus size={18} aria-hidden="true" /> {t.addGoal}
+          </button>
+        </form>
+      </section>
+
+      {/* ③ 일간 — 오늘 할 일 */}
       <section className="glass-card" aria-labelledby="goal-day-title" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
@@ -431,156 +582,6 @@ export default function GoalTracking({ goalsTree, setGoalsTree, streak, checkInH
             onChange={(e) => setNewDayGoal(e.target.value)}
             placeholder={t.dayPlaceholder}
             aria-label={t.newDayGoalLabel}
-            style={addInputStyle}
-          />
-          <button type="submit" className="glass-button" style={addButtonStyle}>
-            <Plus size={18} aria-hidden="true" /> {t.addGoal}
-          </button>
-        </form>
-      </section>
-
-      {/* ② 월간 — 월간 목표 */}
-      <section className="glass-card" aria-labelledby="goal-month-title" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-            <LevelBadge level="MONTH" label={levelLabel.MONTH} />
-            <h3 id="goal-month-title" style={{ ...sectionTitleStyle, flex: 1, minWidth: 0 }}>{t.sectionMonthTitle}</h3>
-          </div>
-          <p style={{ ...sectionHintStyle, marginTop: '4px' }}>{todayMonth}월 · {t.sectionMonthHint}</p>
-        </div>
-
-        {monthRows.length === 0 ? (
-          <p style={{ margin: 0, fontSize: '1rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>{t.monthEmptyHint}</p>
-        ) : (
-          <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {monthRows.map((row) => {
-              const days = row.month.days || [];
-              const period = row.monthPeriod ? `${row.monthPeriod}월` : t.periodUnset;
-              const yearLabel = row.yearPeriod ? `${row.yearPeriod}년` : '';
-              return (
-                <li
-                  key={row.month.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    padding: '10px 4px 10px 12px',
-                    background: row.monthPeriod === todayMonth ? 'rgba(245, 158, 11, 0.1)' : 'var(--bg-subtle)',
-                    border: row.monthPeriod === todayMonth ? '1px solid rgba(245, 158, 11, 0.4)' : '1px solid transparent',
-                    borderRadius: 'var(--radius-sm)',
-                  }}
-                >
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <p style={{ margin: 0, fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-muted)' }}>
-                      {yearLabel ? `${yearLabel} · ` : ''}{period}
-                    </p>
-                    <p style={{ margin: '2px 0 0', fontSize: '1rem', fontWeight: 700, lineHeight: 1.4, wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>
-                      {row.month.title}
-                    </p>
-                    <p style={{ margin: '2px 0 0', fontSize: '0.875rem', color: 'var(--text-muted)' }}>
-                      {t.dayItemCount.replace('{n}', String(days.length))}
-                    </p>
-                  </div>
-                  <span aria-label={`진행률 ${row.month.progress}%`} style={{ fontSize: '0.9375rem', fontWeight: 900, color: '#92400E', whiteSpace: 'nowrap' }}>
-                    {row.month.progress}%
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveMonth(row.yearId, row.month)}
-                    aria-label={`월간 목표 "${row.month.title}" 삭제`}
-                    title="삭제"
-                    style={iconButtonStyle}
-                  >
-                    <Trash2 size={16} aria-hidden="true" />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-
-        <form onSubmit={handleAddMonth} style={{ display: 'flex', gap: '6px', width: '100%' }}>
-          <input
-            type="text"
-            className="glass-input"
-            value={newMonthGoal}
-            onChange={(e) => setNewMonthGoal(e.target.value)}
-            placeholder={t.monthPlaceholder}
-            aria-label={t.newMonthGoalLabel}
-            style={addInputStyle}
-          />
-          <button type="submit" className="glass-button" style={addButtonStyle}>
-            <Plus size={18} aria-hidden="true" /> {t.addGoal}
-          </button>
-        </form>
-      </section>
-
-      {/* ③ 연간 — 올해 목표 */}
-      <section className="glass-card" aria-labelledby="goal-year-title" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-            <LevelBadge level="YEAR" label={levelLabel.YEAR} />
-            <h3 id="goal-year-title" style={{ ...sectionTitleStyle, flex: 1, minWidth: 0 }}>{t.sectionYearTitle}</h3>
-          </div>
-          <p style={{ ...sectionHintStyle, marginTop: '4px' }}>{todayYear}년 · {t.sectionYearHint}</p>
-        </div>
-
-        {tree.length === 0 ? (
-          <p style={{ margin: 0, fontSize: '1rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>{t.yearEmptyHint}</p>
-        ) : (
-          <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {tree.map((year) => {
-              const period = yearNodePeriod(year);
-              return (
-                <li
-                  key={year.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    padding: '10px 4px 10px 12px',
-                    background: period === todayYear ? 'rgba(99, 102, 241, 0.08)' : 'var(--bg-subtle)',
-                    border: period === todayYear ? '1px solid rgba(99, 102, 241, 0.35)' : '1px solid transparent',
-                    borderRadius: 'var(--radius-sm)',
-                  }}
-                >
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <p style={{ margin: 0, fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-muted)' }}>
-                      {period ? `${period}년` : t.periodUnset}
-                    </p>
-                    <p style={{ margin: '2px 0 0', fontSize: '1rem', fontWeight: 700, lineHeight: 1.4, wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>
-                      {year.title}
-                    </p>
-                    <p style={{ margin: '2px 0 0', fontSize: '0.875rem', color: 'var(--text-muted)' }}>
-                      {t.monthItemCount.replace('{n}', String((year.months || []).length))}
-                    </p>
-                  </div>
-                  <span aria-label={`진행률 ${year.progress}%`} style={{ fontSize: '0.9375rem', fontWeight: 900, color: '#4F46E5', whiteSpace: 'nowrap' }}>
-                    {year.progress}%
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveYear(year)}
-                    aria-label={`연간 목표 "${year.title}" 삭제`}
-                    title="삭제"
-                    style={iconButtonStyle}
-                  >
-                    <Trash2 size={16} aria-hidden="true" />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-
-        <form onSubmit={handleAddYear} style={{ display: 'flex', gap: '6px', width: '100%' }}>
-          <input
-            type="text"
-            className="glass-input"
-            value={newYearGoal}
-            onChange={(e) => setNewYearGoal(e.target.value)}
-            placeholder={t.yearPlaceholder}
-            aria-label={t.newYearGoalLabel}
             style={addInputStyle}
           />
           <button type="submit" className="glass-button" style={addButtonStyle}>
