@@ -211,20 +211,22 @@ describe('SNS 간편로그인(카카오·Google)', () => {
     expect(container.textContent).toContain('또는 이메일로 로그인');
   });
 
-  it('카카오는 비즈 앱 전환 전까지 「준비 중」 배지와 안내를 보여 주고 승인 요청을 시작하지 않는다', async () => {
+  it('카카오는 비즈 앱 전환 후 「준비 중」 배지 없이 승인 요청을 준비한다(2026-12-15 계정 이메일 동의항목 개방)', async () => {
     await render();
     const kakao = container.querySelector('[aria-label="카카오로 시작하기"]');
-    expect(kakao.textContent).toContain('준비 중');
+    expect(kakao.textContent).not.toContain('준비 중');
+    expect(container.querySelector('#kakao-soon-badge')).toBeNull();
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     await act(async () => {
       kakao.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await Promise.resolve();
     });
-    // KOE205(비즈 앱 전환 전 거절)를 사용자가 보지 않게 안내 문장으로 대신한다
-    expect(container.textContent).toContain('카카오 연동 준비 중이에요');
-    expect(container.textContent).toContain('Google·이메일로 먼저 시작');
-    expect(localStorage.getItem('sp_oauth_pending')).toBeNull();
+    // KOE205 가 풀렸으므로 안내 문장 대신 실제 승인 흐름이 시작되고 verifier 가 남는다
+    await vi.waitFor(() => {
+      expect(JSON.parse(localStorage.getItem('sp_oauth_pending') || '{}').provider).toBe('kakao');
+    });
+    expect(container.textContent).not.toContain('카카오 연동 준비 중이에요');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
