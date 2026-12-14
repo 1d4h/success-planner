@@ -188,10 +188,19 @@ describe('첫 화면 정적 랜딩(/)·앱(/app) 분리', () => {
     for (const banned of ['만보기', '리워드 상점', '멤버십']) {
       expect(visible, banned).not.toContain(banned);
     }
-    // 카카오 로그인은 「준비 중」이 사실이다
-    expect(html).toContain('카카오 로그인은 준비 중');
+    // 카카오 로그인은 2026-12-15 비즈 앱 전환으로 열렸다 — 랜딩도 넷 다 로그인 수단으로 적는다
+    expect(html).toContain('카카오 로그인도 쓸 수 있습니다');
+    expect(html).not.toContain('카카오 로그인은 준비 중');
     // 포인트 혜택(테마·뱃지)은 1차 빌드에서 아직 잠겨 있다
     expect(html).toContain('혜택 사용은 다음 단계에서 열립니다');
+  });
+
+  it('landing.html 이 루트로 돌아온 로그인·재설정 콜백을 앱(/app)으로 넘긴다', () => {
+    const html = landing();
+    // 랜딩은 정적 HTML 이라 ?code=·#access_token= 을 처리하지 못한다 — 앱으로 넘겨야 로그인이 끝난다
+    expect(html).toContain("location.replace('/app' + s + h)");
+    expect(html).toContain('code|error|error_code');
+    expect(html).toContain('access_token|error|type');
   });
 
   it('vercel.json 이 / 를 랜딩으로, /app 을 앱으로, /app.html 을 /app 으로 보낸다', () => {

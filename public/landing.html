@@ -11,6 +11,18 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8" />
+<script>
+  /* 로그인·비밀번호 재설정 콜백은 앱 화면(/app)이 처리한다.
+     루트(/)로 ?code=…·?error=… 또는 #access_token=…type=recovery 가 돌아온 경우
+     (Supabase 가 redirect URL 허용목록에 없어 사이트 주소로 되돌린 경우 포함) 앱으로 넘긴다. */
+  (function () {
+    var s = location.search || '';
+    var h = location.hash || '';
+    var authQuery = /[?&](code|error|error_code)=/.test(s);
+    var authHash = /(^#|&)(access_token|error|type)=/.test(h);
+    if (authQuery || authHash) location.replace('/app' + s + h);
+  })();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>성공플래너 — 미라클모닝 인증·출석체크·습관 달력 무료 습관 플래너</title>
 <meta name="description" content="05:00~08:00 미라클 모닝 인증과 오늘의 출석체크, 연간·월간·일간 목표 관리와 습관 달력으로 매일의 기록을 쌓는 무료 습관 플래너. 로그인 없이 바로 시작할 수 있습니다." />
@@ -208,7 +220,7 @@
       로그인하지 않고 쓰면 기록은 그 기기에만 저장되고, 앱을 삭제하면 함께 사라집니다.
       이메일·비밀번호로 회원가입하거나 Google 계정으로 로그인하면 기록과 포인트가 계정에 저장되어
       휴대폰을 바꾸거나 앱을 다시 설치해도 그대로 이어집니다. 로그인 전에 이 기기에서 쌓은 기록은 첫 로그인 때 계정 기록과 합쳐집니다.
-      카카오 로그인은 준비 중이며, 그전까지는 Google·이메일로 로그인합니다.
+      카카오 로그인도 쓸 수 있습니다(선택 항목인 프로필 사진은 동의하지 않아도 됩니다).
     </p>
     <p>
       로그인한 기록은 앱의 [내 계정 → 계정 삭제]에서 계정과 서버 기록을 한 번에 지울 수 있고,
@@ -259,7 +271,7 @@
 
     <details>
       <summary>어떤 계정으로 로그인할 수 있나요?</summary>
-      <p>이메일·비밀번호 회원가입과 Google 계정 로그인을 쓸 수 있습니다. 카카오 로그인 버튼은 「준비 중」으로 표시되며, 그전까지는 Google·이메일로 로그인합니다. 비밀번호를 잊으면 로그인 화면에서 재설정 메일을 받을 수 있습니다.</p>
+      <p>이메일·비밀번호 회원가입과 카카오·Google 계정 로그인을 쓸 수 있습니다. 카카오 로그인은 카카오계정 이메일 제공(필수)과 프로필 사진(선택) 동의로 진행됩니다. 비밀번호를 잊으면 로그인 화면에서 재설정 메일을 받을 수 있습니다.</p>
     </details>
 
     <details>

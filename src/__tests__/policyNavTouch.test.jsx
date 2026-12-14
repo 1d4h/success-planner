@@ -82,13 +82,13 @@ describe('로그인 홈 — 정책 링크 44px · 앱 안 블로그 링크 없�
   });
 });
 
-describe('로그인 홈 하단 안내 문장 — 카카오는 준비 중', () => {
-  it('로그인 수단을 「Google 계정이나 이메일로」로만 안내한다', async () => {
+describe('로그인 홈 하단 안내 문장 — 카카오 로그인 개방(2026-12-15)', () => {
+  it('로그인 수단을 「카카오·Google 계정이나 이메일로」 안내한다', async () => {
     await act(async () => {
       reactRoot.render(<AuthHome onAuthenticated={() => {}} onGuest={() => {}} />);
     });
     const text = container.textContent;
-    expect(text).toContain('Google 계정이나 이메일로 로그인할 수 있고');
-    expect(text).not.toContain('카카오·Google 계정이나 이메일로 로그인할 수 있고');
+    expect(text).toContain('카카오·Google 계정이나 이메일로 로그인할 수 있고');
+    expect(text).not.toContain('카카오 연동 준비 중');
   });
 });

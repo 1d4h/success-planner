@@ -240,8 +240,10 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '',
     // GA4: 로그인 시작(방법). gtag 가 없으면 아무것도 하지 않는다.
     trackLoginStart(provider);
     const native = isNativeApp();
-    // 웹: 배포 도메인으로 돌아온다. 앱: 인앱 WebView 주소(https://localhost)는 콜백을 못 받으므로 딥링크.
-    const redirectTo = native ? NATIVE_OAUTH_REDIRECT : `${appBaseUrl()}/`;
+    // 웹: 앱 화면(/app)으로 돌아온다 — 2026-12-14 랜딩 분리 뒤 루트(/)는 정적 랜딩이라
+    //      ?code= 를 받을 수 없다(로그인·비밀번호 재설정이 루트로 돌아오면 끝나지 않음).
+    // 앱: 인앱 WebView 주소(https://localhost)는 콜백을 못 받으므로 딥링크.
+    const redirectTo = native ? NATIVE_OAUTH_REDIRECT : `${appBaseUrl()}/app`;
     const prepared = await prepareOAuthSignIn(provider, redirectTo);
     if (!prepared.ok) {
       setOauthBusy(false);
@@ -321,8 +323,9 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '',
     setBusy(true);
     try {
       // 앱(Android)에서는 window.location.origin 이 https://localhost 라 메일 링크가 열리지 않는다
-      // → 스토어 배포 도메인(VITE_APP_BASE_URL 또는 기본값)으로 고정한다.
-      const redirectTo = `${appBaseUrl()}/`;
+      // → 스토어 배포 도메인(VITE_APP_BASE_URL 또는 기본값)의 앱 화면(/app)으로 고정한다.
+      //   루트(/)는 정적 랜딩이라 #access_token=…type=recovery 를 처리하지 않는다.
+      const redirectTo = `${appBaseUrl()}/app`;
       const result = await requestPasswordReset(cleanEmail, redirectTo);
       if (result.ok) setNotice(result.message);
       else setError(result.message);
@@ -684,7 +687,7 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '',
           <ShieldCheck size={18} color="#4338CA" aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
           <span>
             로그인하면 <strong>기기를 바꿔도 기록과 포인트가 그대로</strong> 이어져요.
-            Google 계정이나 이메일로 로그인할 수 있고, 기록은 본인 계정만 볼 수 있습니다.
+            카카오·Google 계정이나 이메일로 로그인할 수 있고, 기록은 본인 계정만 볼 수 있습니다.
           </span>
         </p>
       </div>
