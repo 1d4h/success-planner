@@ -195,6 +195,33 @@ describe('/app 정적 본문(#seo-static)', () => {
     }
   });
 
+  it('마운트 뒤 정적 본문이 탭 순서·접근성 트리에서 빠진다(tabindex=-1 · aria-hidden)', () => {
+    // 2026-12-16 P2: 화면 밖으로 비켜난 정적 본문의 링크에 Tab 이 멈추고,
+    // 스크린리더가 마운트된 앱과 h1·본문을 두 번 읽었다.
+    const main = read('src/main.jsx');
+    expect(main).toContain("getElementById('seo-static')");
+    expect(main).toMatch(/querySelectorAll\('a'\)/);
+    expect(main).toContain("setAttribute('tabindex', '-1')");
+    expect(main).toContain("setAttribute('aria-hidden', 'true')");
+    // 두 처리는 app-ready 와 같은 함수(같은 시점)에서 한다 — 숨김·탭 제외·트리 제외가 갈라지면 안 된다
+    const retire = main.slice(main.indexOf('function retireSeoStatic'), main.indexOf('requestAnimationFrame'));
+    expect(retire).toContain("setAttribute('tabindex', '-1')");
+    expect(retire).toContain("setAttribute('aria-hidden', 'true')");
+    expect(retire).toContain("classList.add('app-ready')");
+    // 초기 HTML 에는 aria-hidden 이 없어야 한다 — JS 를 끈 환경(크롤러 포함)은 본문을 그대로 읽는다
+    expect(html().match(/id="seo-static"[^>]*aria-hidden/)).toBeNull();
+  });
+
+  it('주간 완주 보너스 문구가 실제 동작(광고 끝까지 시청)을 함께 적는다', () => {
+    // 앱의 주간 완주 보너스(+100P)는 7일을 채운 뒤 보상형 광고를 끝까지 봐야 지급된다
+    // (src/components/WeeklyAttendanceCard.jsx). 정적 본문도 같은 조건을 적는다.
+    const b = block();
+    expect(b).toContain('광고를 끝까지 보면 +100P');
+    expect(b).toContain('(주 1회)');
+    const card = read('src/components/WeeklyAttendanceCard.jsx');
+    expect(card).toContain('광고를 끝까지 보면');
+  });
+
   it('앱이 첫 화면을 그린 뒤에만 화면 밖으로 옮긴다(사용자 화면 영향 0)', () => {
     const h = html();
     // 정적 블록을 먼저 숨기면 하얀 화면이 보인다 — 숨김은 body.app-ready 가 붙은 뒤에만 적용된다
