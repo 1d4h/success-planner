@@ -25,13 +25,15 @@ describe('SEO·메타 기본기', () => {
     expect(robots).toContain('Sitemap: https://success-planner-sand.vercel.app/sitemap.xml');
   });
 
-  it('sitemap.xml 이 랜딩·가이드 4면·정책 4면을 담고 lastmod 를 2026-12-14 로 올린다', () => {
+  it('sitemap.xml 이 랜딩·앱(/app)·가이드 4면·정책 4면 10개 URL 을 담는다', () => {
     // 2026-12-14: 첫 화면을 정적 랜딩으로 바꾸고 /guide/* 4면을 색인 대상에 넣었다.
-    // /app(앱 화면)은 로그인 게이트라 사이트맵에 넣지 않는다 — 랜딩·가이드의 링크로 발견된다.
+    // 2026-12-16: /app 에도 정적 본문(#seo-static)을 넣어 "JS 없이 body 0자" 병목을 없앴으므로
+    //             더는 사이트맵에서 빼 둘 이유가 없다 — /app 을 priority 0.9 로 넣는다.
     const map = read('public/sitemap.xml');
     expect(map).toContain('<urlset');
     for (const path of [
       '/',
+      '/app',
       '/guide/miracle-morning.html',
       '/guide/habit-calendar.html',
       '/guide/goal-tree.html',
@@ -43,11 +45,14 @@ describe('SEO·메타 기본기', () => {
     ]) {
       expect(map).toContain(`https://success-planner-sand.vercel.app${path}<`);
     }
-    expect(map).not.toContain('/app</loc>');
-    // 모든 URL 의 lastmod 가 2026-12-14
+    // /app 이 앱 화면의 색인 대상으로 들어왔고 우선순위·갱신 주기를 갖는다
+    expect(map).toMatch(
+      /<loc>https:\/\/success-planner-sand\.vercel\.app\/app<\/loc>\s*<lastmod>2026-12-16<\/lastmod>\s*<changefreq>weekly<\/changefreq>\s*<priority>0\.9<\/priority>/,
+    );
+    // lastmod 는 면별 실제 수정일 — 이번에 바뀐 /app 만 2026-12-16, 나머지는 2026-12-14
     const lastmods = [...map.matchAll(/<lastmod>([^<]*)<\/lastmod>/g)].map((m) => m[1]);
-    expect(lastmods.length).toBe(9);
-    expect(new Set(lastmods)).toEqual(new Set(['2026-12-14']));
+    expect(lastmods.length).toBe(10);
+    expect(new Set(lastmods)).toEqual(new Set(['2026-12-14', '2026-12-16']));
   });
 
   it('앱 HTML 이 canonical·og:image·파비콘·구조화 데이터를 갖는다', () => {
@@ -61,17 +66,21 @@ describe('SEO·메타 기본기', () => {
     expect(html).not.toContain('cdn-icons-png.flaticon.com');
   });
 
-  it('앱 HTML(noscript)이 JS 없이도 요약과 정책 링크를 보여 준다', () => {
-    // 2026-12-14: 초기 HTML 본문이 0자였던 병목(P0)의 보조 대비책.
+  it('앱 HTML(noscript)이 JS 를 켜 달라는 한 줄만 덧붙인다 — 요약·링크는 #seo-static 이 맡는다', () => {
+    // 2026-12-14: 초기 HTML 본문이 0자였던 병목(P0)의 보조 대비책으로 noscript 에 요약·링크를 넣었다.
+    // 2026-12-16: 본문을 #seo-static 으로 옮겼으므로 noscript 가 같은 내용을 되풀이하지 않는다.
     const html = read('index.source.html');
     expect(html).toContain('<noscript>');
     const noscript = html.match(/<noscript>([\s\S]*?)<\/noscript>/)?.[1] ?? '';
-    expect(noscript).toContain('<h1');
-    expect(noscript.length).toBeGreaterThan(300);
-    for (const href of ['/privacy.html', '/terms.html', '/reward-policy.html', '/account-deletion.html']) {
-      expect(noscript).toContain(`href="${href}"`);
-    }
-    expect(noscript).toContain('href="/"');
+    expect(noscript).toContain('JavaScript 를 켜면');
+    expect(noscript).not.toContain('<a ');
+    // JS 를 실행하지 않아도 읽을 본문은 충분하다(#seo-static 이 1,500자 안팎)
+    const body = html
+      .slice(html.indexOf('<body>'))
+      .replace(/<script[\s\S]*?<\/script>/g, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ');
+    expect(body.trim().length).toBeGreaterThan(1200);
   });
 
   it('og 이미지·파비콘 파일이 실제로 있다', () => {
@@ -136,6 +145,72 @@ describe('SEO·메타 기본기', () => {
  * 2026-12-14 — 첫 화면(/)을 정적 랜딩으로 분리하고 가이드 4면을 추가했다.
  * 색인 병목이 "크롤러가 읽을 본문 0자" 였으므로, 랜딩·가이드가 본문과 내부 링크를 실제로 갖는지 고정한다.
  */
+/**
+ * 2026-12-16 — /app 은 React 가 #root 안만 그리는 CSR 셸이라 JS 를 끄면 body 본문이 0자였다
+ * (12-16 실측: noscript 1,222B + 링크 9개뿐). 크롤러가 읽을 정적 본문을 #root 바깥에 두고,
+ * 첫 페인트 뒤에 화면 밖으로 옮기는 방식으로 고정한다(사용자 화면 영향 0).
+ */
+describe('/app 정적 본문(#seo-static)', () => {
+  const html = () => read('index.source.html');
+  const block = () => {
+    const h = html();
+    const start = h.indexOf('<div id="seo-static">');
+    expect(start).toBeGreaterThan(-1);
+    return h.slice(start, h.indexOf('<noscript>', start));
+  };
+
+  it('#root 바깥에 h1 1개·읽을 본문·내부 링크를 가진 정적 블록이 있다', () => {
+    const h = html();
+    // React 는 #root 내부만 그린다 — 정적 본문은 #root 뒤 형제로 둔다
+    expect(h.indexOf('<div id="root"></div>')).toBeLessThan(h.indexOf('<div id="seo-static">'));
+    const b = block();
+    expect(b.match(/<h1[\s>]/g)?.length).toBe(1);
+    // 문서 전체에서 h1 은 하나(noscript 의 제목은 문단으로 내렸다)
+    expect(h.match(/<h1[\s>]/g)?.length).toBe(1);
+    const text = b.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    expect(text.length).toBeGreaterThan(700);
+    for (const href of [
+      '/',
+      '/guide/miracle-morning.html',
+      '/guide/habit-calendar.html',
+      '/guide/goal-tree.html',
+      '/guide/attendance.html',
+      '/privacy.html',
+      '/terms.html',
+      '/reward-policy.html',
+      '/account-deletion.html',
+    ]) {
+      expect(b, href).toContain(`href="${href}"`);
+    }
+  });
+
+  it('정적 본문의 수치가 앱의 실제 동작과 같다', () => {
+    const b = block();
+    for (const value of ['05:00~08:00', '+10P', '+7P', '+5P', '+100P', '「로그인 없이 체험하기」']) {
+      expect(b, value).toContain(value);
+    }
+    // 1차(2탭) 빌드에 없는 기능은 정적 본문에도 쓰지 않는다
+    for (const banned of ['만보기', '리워드 상점', '멤버십']) {
+      expect(b, banned).not.toContain(banned);
+    }
+  });
+
+  it('앱이 첫 화면을 그린 뒤에만 화면 밖으로 옮긴다(사용자 화면 영향 0)', () => {
+    const h = html();
+    // 정적 블록을 먼저 숨기면 하얀 화면이 보인다 — 숨김은 body.app-ready 가 붙은 뒤에만 적용된다
+    expect(h).toContain('body.app-ready #seo-static');
+    expect(h).toContain('position: absolute; left: -9999px');
+    // #seo-static 자체에는 처음부터 숨기는 규칙(display:none 등)을 두지 않는다
+    const style = h.match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? '';
+    expect(style).toContain('#seo-static');
+    expect(style).not.toMatch(/#seo-static\s*{[^}]*display\s*:\s*none/);
+    // 숨기는 주체는 마운트 이후 코드 — 첫 페인트 두 번 뒤에 붙인다
+    const main = read('src/main.jsx');
+    expect(main).toContain("classList.add('app-ready')");
+    expect(main).toContain('requestAnimationFrame');
+  });
+});
+
 describe('첫 화면 정적 랜딩(/)·앱(/app) 분리', () => {
   const landing = () => read('public/landing.html');
 
