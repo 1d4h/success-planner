@@ -24,6 +24,7 @@ import { showRewardedAd, isNativePlatform, getAdConfig, initAdMob } from './lib/
 import { getDeviceUserId } from './lib/deviceId';
 import { requestRewardGrant } from './lib/rewardServer';
 import { runRewardFlow, runAdGatedClaim } from './lib/rewardFlow';
+import { AD_RETRY_COOLDOWN_MS, shouldStartCooldown, cooldownSecondsLeft } from './lib/adGuard';
 import StepMissionCard from './components/StepMissionCard';
 import { normalizeLedger } from './lib/rewardLedger';
 import { getPedometerMode, connectNativePedometer, readNativeTodaySteps, normalizeStepLog, getStepsForDay, addSimulatedSteps, setStepsForDay } from './lib/pedometer';
@@ -224,6 +225,11 @@ export default function App() {
   const [adModal, setAdModal] = useState(null); // { id, phase: 'watching'|'verifying'|'result', result }
   const [touchModalOpen, setTouchModalOpen] = useState(false);
   const webSimResolverRef = useRef(null);
+  // P1-1: 광고 요청 중복 방지 — 상태(adLoading)는 버튼 표시용, ref(inFlightRef)는 같은 렌더 안 연타까지 막는 실제 잠금
+  const [adLoading, setAdLoading] = useState(false);
+  const inFlightRef = useRef(null); // 진행 중인 요청 토큰 { abandoned } | null
+  const [adCooldownUntil, setAdCooldownUntil] = useState(0);
+  const adCooldownUntilRef = useRef(0);
 
   // ───────── 주간 출석 7일 완주 보너스 (주 1회, 보상형 광고 시청 완료 시) ─────────
   const [weeklyState, setWeeklyState] = useState(() => {
@@ -457,60 +463,108 @@ export default function App() {
     showToast(`${t.dailyCheckInDoneToast} +${claim.points}P`);
   };
 
+  // 광고 진입점 공통 가드 (P1-1·P1-2)
+  //  - 동시에 한 요청만: inFlightRef 로 즉시 잠그고(같은 렌더 연타 차단) adLoading 으로 버튼을 끈다.
+  //  - 어떤 경우에도(성공·실패·취소·예외) finally 에서 잠금을 푼다.
+  //  - 광고·검증 실패 후에는 AD_RETRY_COOLDOWN_MS 동안 다시 시도를 막는다.
+  //  - '검증 중' 모달을 닫으면 그 요청은 abandoned 로 표시되고 잠금이 바로 풀린다. 늦게 온 결과는
+  //    모달을 다시 띄우지 않는다(적립 성공이면 토스트로만 알림).
+  const runGuardedAd = async (run, onSuccess) => {
+    if (inFlightRef.current || adModal) return;
+    const left = cooldownSecondsLeft(adCooldownUntilRef.current, Date.now());
+    if (left > 0) { showToast(`${left}초 후 다시 시도해 주세요.`); return; }
+    const token = { abandoned: false };
+    inFlightRef.current = token;
+    setAdLoading(true);
+    let result;
+    try {
+      result = await run(token);
+      if (result.ok) onSuccess?.(result);
+    } catch (err) {
+      // runRewardFlow·runAdGatedClaim 은 예외를 결과로 바꾸지만, 적립 후처리 예외까지 여기서 받는다.
+      console.warn('[reward] guarded ad error', err);
+      result = result?.ok ? result : { ok: false, points: 0, reason: 'FLOW_ERROR', message: '광고 처리 중 문제가 생겨 포인트가 지급되지 않았어요. 잠시 후 다시 시도해 주세요.', skippedAd: false };
+    } finally {
+      if (inFlightRef.current === token) {
+        inFlightRef.current = null;
+        setAdLoading(false);
+      }
+    }
+    if (token.abandoned) {
+      if (result.ok) showToast(result.title || `+${result.points}P 적립되었어요.`);
+      return;
+    }
+    if (shouldStartCooldown(result)) {
+      const until = Date.now() + AD_RETRY_COOLDOWN_MS;
+      adCooldownUntilRef.current = until;
+      setAdCooldownUntil(until);
+    }
+    setAdModal({ id: Date.now(), phase: 'result', result });
+  };
+
+  // '검증 중' 모달 닫기 — 모달만 닫고 잠금을 푼다. 뒤의 요청은 타임아웃(REWARD_GRANT_TIMEOUT_MS) 안에 끝난다.
+  const dismissVerifying = () => {
+    const token = inFlightRef.current;
+    if (token) {
+      token.abandoned = true;
+      inFlightRef.current = null;
+      setAdLoading(false);
+    }
+    setAdModal(null);
+  };
+
+  const setVerifyingModal = (token) => {
+    if (token.abandoned) return;
+    setAdModal(prev => ({ id: prev?.id ?? Date.now(), phase: 'verifying' }));
+  };
+
   // 광고 시청 → 검증 → 적립. 보상은 플랜 배수와 무관하다(터치 3번은 1~50P 가중치 랜덤).
-  const startAdReward = async (kind, checkedIn = false) => {
-    if (adModal) return;
-    const result = await runRewardFlow({
+  const startAdReward = (kind, checkedIn = false) => runGuardedAd(
+    (token) => runRewardFlow({
       kind,
       checkedIn,
       dayKey: toLocalDateKey(),
       now: () => Date.now(),
       getState: () => adStateRef.current,
       showAd: () => showRewardedAd({
-        presentWebSimulation: () => new Promise((resolve) => {
-          webSimResolverRef.current = resolve;
-          setAdModal({ id: Date.now(), phase: 'watching' });
-        }),
+        presentWebSimulation,
         // SSV: customData=보상 종류, userId=이 기기의 앱 식별자(서버 검증·중복 방지용)
         customData: kind,
         userId: getDeviceUserId(),
       }),
       requestGrant: (ad) => requestRewardGrant(ad, { kind }),
-      onVerifying: () => setAdModal(prev => ({ id: prev?.id ?? Date.now(), phase: 'verifying' })),
-    });
-    if (result.ok) {
+      onVerifying: () => setVerifyingModal(token),
+    }),
+    (result) => {
       adStateRef.current = result.state;
       setAdState(result.state);
       setUser(prev => ({ ...prev, points: prev.points + result.points }));
       // GA4: 보상 지급(reward_granted · 터치)
       trackRewardGranted(kind, result.points);
       confetti({ particleCount: 80, spread: 70, origin: { y: 0.5 } });
-    }
-    setAdModal({ id: Date.now(), phase: 'result', result });
-  };
+    },
+  );
 
   // 범용 "광고 보고 받기" — 모든 신규 앱테크 보상이 같은 광고 어댑터·검증·모달을 사용
   const presentWebSimulation = () => new Promise((resolve) => {
     webSimResolverRef.current = resolve;
     setAdModal({ id: Date.now(), phase: 'watching' });
   });
-  const startAdGatedClaim = async ({ kind, precheck, claim }) => {
-    if (adModal) return;
-    const result = await runAdGatedClaim({
+  const startAdGatedClaim = ({ kind, precheck, claim }) => runGuardedAd(
+    (token) => runAdGatedClaim({
       precheck,
       showAd: () => showRewardedAd({ presentWebSimulation, customData: kind, userId: getDeviceUserId() }),
       requestGrant: (ad) => requestRewardGrant(ad, { kind }),
       claim,
-      onVerifying: () => setAdModal(prev => ({ id: prev?.id ?? Date.now(), phase: 'verifying' })),
-    });
-    if (result.ok) {
+      onVerifying: () => setVerifyingModal(token),
+    }),
+    (result) => {
       // GA4: 보상 지급(reward_granted · 7일 완주 보너스·행운 상자·만보기 등)
       // 스트릭 복구처럼 포인트가 0인 보상은 보내지 않는다.
       if (Number(result.points) > 0) trackRewardGranted(kind, result.points);
       confetti({ particleCount: 80, spread: 70, origin: { y: 0.5 } });
-    }
-    setAdModal({ id: Date.now(), phase: 'result', result });
-  };
+    },
+  );
 
   // 만보기 마일스톤 수령 (기본 / 광고 2배)
   const handleClaimStep = (milestone, withAd) => {
@@ -570,7 +624,7 @@ export default function App() {
     return { ok: true, points: r.points, title: `🎁 행운 상자에서 +${r.points}P!`, message: r.points >= 40 ? '대박! 엄청난 행운이에요.' : '오늘의 행운 포인트가 적립되었어요.' };
   };
   const handleOpenLuckyFree = () => {
-    if (adModal) return;
+    if (adModal || inFlightRef.current) return;
     const result = openBox('free');
     if (result.ok) confetti({ particleCount: 90, spread: 80, origin: { y: 0.5 } });
     setAdModal({ id: Date.now(), phase: 'result', result });
@@ -1097,7 +1151,9 @@ export default function App() {
   const morningDone = isMorningCheckedInToday;
   const missionStatus = getMissionStatus(adState, todayStr, now.getTime() - timeOffset);
   const weeklyBoard = getWeekBoard(checkInHistory, todayStr, weeklyState);
-  const adBusy = !!adModal;
+  // 버튼 잠금: 모달이 떠 있거나, 요청 로딩 중이거나, 실패 후 쿨다운 중일 때
+  const adCooldownSec = cooldownSecondsLeft(adCooldownUntil, now.getTime() - timeOffset);
+  const adBusy = !!adModal || adLoading || adCooldownSec > 0;
   const isDemoAdMode = !isNativePlatform() && !import.meta.env.VITE_REWARD_SERVER_URL;
   const stepStatus = getStepMissionStatus(getStepsForDay(stepLog, todayStr), ledger, todayStr);
   const streakFreezeStatus = getStreakFreezeStatus(checkInHistory, todayStr, ledger);
@@ -1465,7 +1521,7 @@ export default function App() {
                   setRoutineData={setRoutineData}
                   onCheckInMorning={handleCheckInMorning}
                   onCheckInDaily={handleCheckInDaily}
-                  adBonus={phase2 ? <CheckInAdBonus status={getCheckInBonusStatus(adState, todayStr, 'morning', morningDone)} onWatch={() => startAdReward('morning', morningDone)} busy={adBusy} /> : null}
+                  adBonus={phase2 ? <CheckInAdBonus status={getCheckInBonusStatus(adState, todayStr, 'morning', morningDone)} onWatch={() => startAdReward('morning', morningDone)} busy={adBusy} loading={adLoading} cooldownSec={adCooldownSec} /> : null}
                   isMorningCheckedIn={morningDone}
                   isDailyCheckedIn={isDailyCheckedInToday}
                   morningPhase={morningWindow.phase}
@@ -1480,6 +1536,8 @@ export default function App() {
                   board={weeklyBoard}
                   onClaimBonus={handleClaimWeeklyBonus}
                   busy={adBusy}
+                  loading={adLoading}
+                  cooldownSec={adCooldownSec}
                   demoMode={isDemoAdMode}
                 />
 
@@ -1491,13 +1549,15 @@ export default function App() {
                     status={missionStatus}
                     onTouch={() => setTouchModalOpen(true)}
                     busy={adBusy}
+                    loading={adLoading}
+                    cooldownSec={adCooldownSec}
                     demoMode={isDemoAdMode}
                   />
                 )}
 
                 {/* 연속 기록 복구는 광고 보상 경로라 2차 오픈에서만 보인다 */}
                 {phase2 && (
-                  <StreakRescue status={streakFreezeStatus} onRestore={handleRestoreStreak} busy={adBusy} />
+                  <StreakRescue status={streakFreezeStatus} onRestore={handleRestoreStreak} busy={adBusy} loading={adLoading} cooldownSec={adCooldownSec} />
                 )}
               </>
             )}
@@ -1513,6 +1573,8 @@ export default function App() {
                 onConnect={connectPedometer}
                 onRefresh={refreshNativeSteps}
                 busy={adBusy}
+                loading={adLoading}
+                cooldownSec={adCooldownSec}
               />
             )}
 
@@ -1536,8 +1598,8 @@ export default function App() {
                 benefits={IN_APP_BENEFITS}
                 missions={
                   <>
-                    <AdMissionCard status={missionStatus} onWatch={() => startAdReward('mission')} busy={adBusy} demoMode={isDemoAdMode} />
-                    <LuckyBoxCard status={luckyStatus} onOpenFree={handleOpenLuckyFree} onOpenWithAd={handleOpenLuckyAd} busy={adBusy} />
+                    <AdMissionCard status={missionStatus} onWatch={() => startAdReward('mission')} busy={adBusy} loading={adLoading} cooldownSec={adCooldownSec} demoMode={isDemoAdMode} />
+                    <LuckyBoxCard status={luckyStatus} onOpenFree={handleOpenLuckyFree} onOpenWithAd={handleOpenLuckyAd} busy={adBusy} loading={adLoading} cooldownSec={adCooldownSec} />
                     <InviteCard invite={invite} onRegister={handleRegisterInvite} onCopied={() => showToast('초대 코드를 복사했어요.')} />
                   </>
                 }
@@ -1585,6 +1647,8 @@ export default function App() {
         }}
         onClose={() => setTouchModalOpen(false)}
         busy={adBusy}
+        loading={adLoading}
+        cooldownSec={adCooldownSec}
       />
 
       {/* 보상형 광고 모달 (AdMob 웹 폴백 시뮬레이션 + 적립 결과) */}
@@ -1593,6 +1657,7 @@ export default function App() {
         onComplete={() => finishWebSimulation(true)}
         onCancel={() => finishWebSimulation(false)}
         onClose={() => setAdModal(null)}
+        onDismissVerifying={dismissVerifying}
       />
 
       {/* 적립 알림 토스트 */}

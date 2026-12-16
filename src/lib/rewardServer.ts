@@ -131,6 +131,35 @@ export interface GrantRequestOptions {
   pollDelayMs?: number;
   /** 테스트용 sleep 주입 */
   sleepImpl?: (ms: number) => Promise<void>;
+  /** 검증 전체(재조회 포함) 제한 시간. 기본 REWARD_GRANT_TIMEOUT_MS. 넘기면 reason 'TIMEOUT'(미지급). */
+  timeoutMs?: number;
+}
+
+/** 보상 확인(서버 조회) 전체 제한 시간 — 이 시간을 넘기면 '검증 중'에서 빠져나와 미지급으로 끝낸다. */
+export const REWARD_GRANT_TIMEOUT_MS = 9_000;
+
+class GrantTimeoutError extends Error {
+  constructor() {
+    super('REWARD_GRANT_TIMEOUT');
+  }
+}
+
+/**
+ * AbortController 로 남은 시간만큼만 기다린다. fetch 구현이 signal 을 무시해도
+ * 타이머가 먼저 끝나면 GrantTimeoutError 로 빠져나온다(무한 대기 방지).
+ */
+function withDeadline<T>(deadline: number, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const remaining = deadline - Date.now();
+  if (remaining <= 0) return Promise.reject(new GrantTimeoutError());
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new GrantTimeoutError());
+    }, remaining);
+  });
+  return Promise.race([run(controller.signal), timeout]).finally(() => clearTimeout(timer));
 }
 
 const env = (): Record<string, string | undefined> => {
@@ -160,31 +189,43 @@ export async function requestRewardGrant(ad: RewardedAdResult, opts: GrantReques
     const attempts = Math.max(1, opts.pollAttempts ?? 4);
     const delay = opts.pollDelayMs ?? 800;
     const sleep = opts.sleepImpl ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+    const deadline = Date.now() + Math.max(0, opts.timeoutMs ?? REWARD_GRANT_TIMEOUT_MS);
+    const timedOut: RewardVerification = { ok: false, mode: 'server', reason: 'TIMEOUT' };
     let last: RewardVerification = { ok: false, mode: 'server', reason: 'PENDING' };
 
     for (let attempt = 0; attempt < attempts; attempt += 1) {
       try {
-        const res = await (opts.fetchImpl ?? fetch)(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            transactionId: ad.transactionId,
-            kind: opts.kind,
-            userId: ad.userId,
-            adUnitId: ad.adUnitId,
-          }),
+        // 요청과 응답 본문 읽기를 모두 같은 제한 시간 안에 묶는다.
+        const body = await withDeadline(deadline, async (signal) => {
+          const res = await (opts.fetchImpl ?? fetch)(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              transactionId: ad.transactionId,
+              kind: opts.kind,
+              userId: ad.userId,
+              adUnitId: ad.adUnitId,
+            }),
+            signal,
+          });
+          if (!res.ok) return { httpStatus: res.status };
+          return (await res.json()) as { granted?: boolean; reason?: string };
         });
-        if (!res.ok) return { ok: false, mode: 'server', reason: `HTTP_${res.status}` };
-        const body = (await res.json()) as { granted?: boolean; reason?: string };
+        if ('httpStatus' in body) return { ok: false, mode: 'server', reason: `HTTP_${body.httpStatus}` };
         if (body.granted === true) return { ok: true, mode: 'server' };
         last = { ok: false, mode: 'server', reason: body.reason ?? 'NOT_GRANTED' };
-      } catch {
+      } catch (err) {
+        if (err instanceof GrantTimeoutError) return timedOut;
         return { ok: false, mode: 'server', reason: 'NETWORK_ERROR' };
       }
       // SSV 콜백이 아직 도착하지 않은 경우(PENDING)만 기다렸다 다시 묻는다.
       // 그 밖의 사유(종류·사용자 불일치 등)는 재시도해도 결과가 같다.
       if (last.reason !== 'PENDING') return last;
-      if (attempt < attempts - 1) await sleep(delay);
+      if (attempt < attempts - 1) {
+        // 대기 후 다시 물어도 제한 시간을 넘긴다면 더 기다리지 않는다.
+        if (Date.now() + delay >= deadline) return timedOut;
+        await sleep(delay);
+      }
     }
     return last;
   }

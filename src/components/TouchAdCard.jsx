@@ -1,6 +1,7 @@
 import React from 'react';
 import { Star, Tv, Clock } from 'lucide-react';
 import { MISSION_REWARD_MAX, MISSION_REWARD_MIN, DENY_MESSAGES, formatCooldown } from '../lib/adMissions';
+import { adGuardLabel } from '../lib/adGuard';
 
 /**
  * ⭐ 오늘의 터치 3번 — 매일 3번 별을 터치해 추천 카드를 열고, 보상형 광고를 끝까지 본 경우에만
@@ -17,8 +18,9 @@ import { MISSION_REWARD_MAX, MISSION_REWARD_MIN, DENY_MESSAGES, formatCooldown }
  *  2026-12-10 큰글씨·간결 개편: 남은 횟수·다음 터치를 두 줄 표에서 한 줄로 합치고,
  *  글씨는 제목 19px·본문 15px·버튼 17px 로 키웠다. 별 슬롯도 52px 로 커졌다.
  */
-export default function TouchAdCard({ status, onTouch, busy, demoMode }) {
+export default function TouchAdCard({ status, onTouch, busy, loading, cooldownSec, demoMode }) {
   const disabled = !status.canWatch || busy;
+  const guardLabel = status.canWatch ? adGuardLabel(loading, cooldownSec) : null;
   const slots = Array.from({ length: status.limit }, (_, i) => i < status.used);
   // 별 슬롯이 잠긴 이유 — 하단 버튼·「다음 터치」 안내와 같은 상태를 말한다.
   const blockedLabel = status.reason === 'DAILY_LIMIT' ? '오늘 터치 완료' : status.reason === 'COOLDOWN' ? '쿨다운 중' : null;
@@ -100,6 +102,7 @@ export default function TouchAdCard({ status, onTouch, busy, demoMode }) {
         className="glass-button"
         onClick={onTouch}
         disabled={disabled}
+        aria-busy={loading || undefined}
         style={{
           minHeight: '52px',
           padding: '12px',
@@ -112,7 +115,7 @@ export default function TouchAdCard({ status, onTouch, busy, demoMode }) {
           opacity: disabled ? 0.65 : 1,
         }}
       >
-          <Tv size={18} aria-hidden="true" /> {status.canWatch ? `터치하고 ${MISSION_REWARD_MIN}~${MISSION_REWARD_MAX}P 받기` : status.reason === 'COOLDOWN' ? '잠시 후 다시 터치' : '오늘 터치 완료'}
+          <Tv size={18} aria-hidden="true" /> {guardLabel ?? (status.canWatch ? `터치하고 ${MISSION_REWARD_MIN}~${MISSION_REWARD_MAX}P 받기` : status.reason === 'COOLDOWN' ? '잠시 후 다시 터치' : '오늘 터치 완료')}
       </button>
 
       {status.reason && <p style={{ fontSize: '0.9375rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.4 }}>{DENY_MESSAGES[status.reason]}</p>}

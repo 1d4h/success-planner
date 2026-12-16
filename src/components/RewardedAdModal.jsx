@@ -5,11 +5,12 @@ import { WEB_SIMULATION_SECONDS } from '../lib/admob';
 /**
  * 보상형 광고 모달
  *  - phase 'watching'  : (웹 폴백) 5초 카운트다운 시뮬레이션. 끝까지 봐야 보상 버튼 활성화
- *  - phase 'verifying' : 보상 검증 중
+ *  - phase 'verifying' : 보상 검증 중 — 「닫기」·ESC 로 빠져나올 수 있다(onDismissVerifying).
+ *                        닫아도 뒤에서 진행 중인 확인은 App 이 정리한다(모달만 닫히고 버튼 잠금은 풀린다).
  *  - phase 'result'    : 적립 완료 / 미적립 사유
  * ※ 실제 광고가 아닌 데모 화면이다. AdSense 광고를 이 흐름에 넣지 말 것(정책 위반).
  */
-export default function RewardedAdModal({ modal, onComplete, onCancel, onClose }) {
+export default function RewardedAdModal({ modal, onComplete, onCancel, onClose, onDismissVerifying }) {
   const [secondsLeft, setSecondsLeft] = useState(WEB_SIMULATION_SECONDS);
   const dialogRef = useRef(null);
   const primaryRef = useRef(null);
@@ -45,10 +46,13 @@ export default function RewardedAdModal({ modal, onComplete, onCancel, onClose }
 
   if (!modal) return null;
 
+  const dismissVerifying = () => (onDismissVerifying ?? onClose)?.();
+
   const handleKeyDown = (e) => {
     if (e.key === 'Escape') {
       e.stopPropagation();
       if (phase === 'watching') onCancel();
+      else if (phase === 'verifying') dismissVerifying();
       else if (phase === 'result') onClose();
     }
     if (e.key === 'Tab') {
@@ -134,6 +138,12 @@ export default function RewardedAdModal({ modal, onComplete, onCancel, onClose }
             <p id="reward-ad-desc" role="status" aria-live="polite" style={{ fontSize: '1rem', color: 'var(--text-secondary)' }}>
               광고 시청 결과를 검증하고 있어요…
             </p>
+            <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', lineHeight: 1.45 }}>
+              확인이 오래 걸리면 창을 닫아도 돼요. 확인이 끝나 적립되면 알림으로 알려 드려요.
+            </p>
+            <button ref={primaryRef} type="button" onClick={dismissVerifying} className="glass-button" style={{ minHeight: '48px', padding: '10px 8px', fontSize: '0.9375rem', background: 'var(--bg-subtle)', color: 'var(--text-primary)' }}>
+              <X size={16} aria-hidden="true" /> 닫기
+            </button>
           </>
         )}
 

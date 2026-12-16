@@ -3,11 +3,15 @@ import { Footprints, Check, Tv, RefreshCw, Link2 } from 'lucide-react';
 import { STEP_MILESTONES, STEP_REWARD_POINTS, STEP_REWARD_AD_MULTIPLIER } from '../lib/stepMissions';
 import { SIMULATOR_INCREMENTS } from '../lib/pedometer';
 import { isDevSimulatorEnabled } from '../lib/featureFlags';
+import { adGuardLabel } from '../lib/adGuard';
 
 /** 포인트 상점: 오늘의 만보기 미션 (12단계) */
-export default function StepMissionCard({ status, mode, nativeStatus, onAddSteps, onClaim, onConnect, onRefresh, busy }) {
+export default function StepMissionCard({ status, mode, nativeStatus, onAddSteps, onClaim, onConnect, onRefresh, busy, loading, cooldownSec }) {
   const [withAd, setWithAd] = useState(false);
   const rewardLabel = withAd ? STEP_REWARD_POINTS * STEP_REWARD_AD_MULTIPLIER : STEP_REWARD_POINTS;
+  // 광고 없는 기본 수령은 광고 실패 쿨다운에 묶지 않는다(모달·로딩 중에만 잠금).
+  const claimBusy = withAd ? busy : busy && !(cooldownSec > 0 && !loading);
+  const guardLabel = withAd ? adGuardLabel(loading, cooldownSec) : null;
 
   return (
     <section className="glass-card" aria-labelledby="step-mission-title" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px', borderColor: 'rgba(5, 150, 105, 0.3)' }}>
@@ -88,7 +92,8 @@ export default function StepMissionCard({ status, mode, nativeStatus, onAddSteps
             <button
               type="button"
               onClick={() => onClaim(m.milestone, withAd)}
-              disabled={!m.canClaim || busy}
+              disabled={!m.canClaim || claimBusy}
+              aria-busy={loading || undefined}
               aria-label={`${m.milestone.toLocaleString()}걸음 단계 ${m.claimed ? '수령 완료' : m.reached ? `보상 +${rewardLabel}P 받기` : '미도달'}`}
               style={{
                 width: '100%',
@@ -100,14 +105,14 @@ export default function StepMissionCard({ status, mode, nativeStatus, onAddSteps
                 flexDirection: 'column',
                 alignItems: 'center',
                 gap: '2px',
-                cursor: m.canClaim && !busy ? 'pointer' : 'not-allowed',
+                cursor: m.canClaim && !claimBusy ? 'pointer' : 'not-allowed',
                 border: m.claimed ? '1px solid rgba(16,185,129,0.5)' : m.reached ? '1px solid #F59E0B' : '1px solid var(--border-color)',
                 background: m.claimed ? 'rgba(16,185,129,0.12)' : m.reached ? 'rgba(245,158,11,0.14)' : 'var(--bg-subtle)',
                 color: m.claimed ? 'var(--accent-green-text)' : m.reached ? 'var(--accent-amber-text)' : 'var(--text-muted)',
               }}
             >
               <span>{m.milestone.toLocaleString()}걸음</span>
-              <span aria-hidden="true">{m.claimed ? <Check size={13} /> : m.reached ? `+${rewardLabel}P 받기` : '미도달'}</span>
+              <span aria-hidden="true">{m.claimed ? <Check size={13} /> : m.reached ? ((m.canClaim && guardLabel) || `+${rewardLabel}P 받기`) : '미도달'}</span>
             </button>
           </li>
         ))}

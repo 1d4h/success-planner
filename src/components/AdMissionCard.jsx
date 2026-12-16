@@ -1,10 +1,12 @@
 import React from 'react';
 import { Tv, Clock } from 'lucide-react';
 import { MISSION_REWARD_MAX, MISSION_REWARD_MIN, DENY_MESSAGES, formatCooldown } from '../lib/adMissions';
+import { adGuardLabel } from '../lib/adGuard';
 
 /** 광고 보고 포인트 적립 (하루 n/5회) — 루틴·리워드 탭 공용 카드 */
-export default function AdMissionCard({ status, onWatch, busy, demoMode }) {
+export default function AdMissionCard({ status, onWatch, busy, loading, cooldownSec, demoMode }) {
   const disabled = !status.canWatch || busy;
+  const guardLabel = status.canWatch ? adGuardLabel(loading, cooldownSec) : null;
   const lastViewed = status.lastViewedAt
     ? new Date(status.lastViewedAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
     : '없음';
@@ -60,6 +62,7 @@ export default function AdMissionCard({ status, onWatch, busy, demoMode }) {
         className="glass-button"
         onClick={onWatch}
         disabled={disabled}
+        aria-busy={loading || undefined}
         style={{
           padding: '9px 12px',
           fontSize: '0.9375rem',
@@ -71,7 +74,7 @@ export default function AdMissionCard({ status, onWatch, busy, demoMode }) {
           opacity: disabled ? 0.6 : 1,
         }}
       >
-        <Tv size={15} aria-hidden="true" /> 광고 보고 {MISSION_REWARD_MIN}~{MISSION_REWARD_MAX}P 받기
+        <Tv size={15} aria-hidden="true" /> {guardLabel ?? `광고 보고 ${MISSION_REWARD_MIN}~${MISSION_REWARD_MAX}P 받기`}
       </button>
       {status.reason && <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>{DENY_MESSAGES[status.reason]}</p>}
       {demoMode && (

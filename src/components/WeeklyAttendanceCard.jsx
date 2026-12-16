@@ -1,6 +1,7 @@
 import React from 'react';
 import { CalendarDays, Gift, Lock, CheckCircle2, Circle, Tv } from 'lucide-react';
 import { WEEKLY_BONUS_POINTS } from '../lib/weeklyAttendance';
+import { adGuardLabel } from '../lib/adGuard';
 
 /**
  * 🗓️ 주간 출석 7일 완주 (월~일 + 8번째 보너스 칸)
@@ -9,7 +10,7 @@ import { WEEKLY_BONUS_POINTS } from '../lib/weeklyAttendance';
  *  - 7일을 모두 채우면 8번째 칸이 열리고, 보상형 광고를 끝까지 본 경우에만 보너스(+100P)를 준다.
  *  - 2026-12-10 큰글씨·간결 개편: 주차 범위·반복 안내문을 지우고 「N/7일 + 칸 + 한 줄」만 남겼다.
  */
-export default function WeeklyAttendanceCard({ board, onClaimBonus, busy, demoMode }) {
+export default function WeeklyAttendanceCard({ board, onClaimBonus, busy, loading, cooldownSec, demoMode }) {
   const bonusState = board.bonusClaimed ? 'claimed' : board.bonusOpen ? 'open' : 'locked';
 
   return (
@@ -101,6 +102,7 @@ export default function WeeklyAttendanceCard({ board, onClaimBonus, busy, demoMo
           className="glass-button"
           onClick={onClaimBonus}
           disabled={busy}
+          aria-busy={loading || undefined}
           style={{
             minHeight: '50px',
             padding: '12px',
@@ -113,7 +115,7 @@ export default function WeeklyAttendanceCard({ board, onClaimBonus, busy, demoMo
             opacity: busy ? 0.6 : 1,
           }}
         >
-          <Tv size={18} aria-hidden="true" /> 광고 보고 +{WEEKLY_BONUS_POINTS}P 받기
+          <Tv size={18} aria-hidden="true" /> {adGuardLabel(loading, cooldownSec) ?? `광고 보고 +${WEEKLY_BONUS_POINTS}P 받기`}
         </button>
       )}
 

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Star, Tv, X } from 'lucide-react';
 import { MISSION_REWARD_MAX, MISSION_REWARD_MIN } from '../lib/adMissions';
+import { adGuardLabel } from '../lib/adGuard';
 
 /**
  * ⭐ 터치 → 오늘의 추천 카드 모달
@@ -17,7 +18,7 @@ import { MISSION_REWARD_MAX, MISSION_REWARD_MIN } from '../lib/adMissions';
  *  첫 방문자가 당황하던 문제를 고쳤다 — 빈 상태 안내 문장을 카드 자리에 둔다.
  *  카드가 생기면 cards 로 넘기면 되고, 비어 있으면 안내 문장이 대신 보인다.
  */
-export default function TouchAdModal({ open, status, onWatch, onClose, busy, cards = [] }) {
+export default function TouchAdModal({ open, status, onWatch, onClose, busy, loading, cooldownSec, cards = [] }) {
   const dialogRef = useRef(null);
   const primaryRef = useRef(null);
   const restoreFocusRef = useRef(null);
@@ -95,6 +96,7 @@ export default function TouchAdModal({ open, status, onWatch, onClose, busy, car
           className="glass-button"
           onClick={onWatch}
           disabled={busy || !status.canWatch}
+          aria-busy={loading || undefined}
           style={{
             minHeight: '54px',
             padding: '14px 12px',
@@ -107,7 +109,7 @@ export default function TouchAdModal({ open, status, onWatch, onClose, busy, car
             opacity: busy || !status.canWatch ? 0.65 : 1,
           }}
         >
-          <Tv size={18} aria-hidden="true" /> 광고 보고 {MISSION_REWARD_MIN}~{MISSION_REWARD_MAX}P 받기
+          <Tv size={18} aria-hidden="true" /> {(status.canWatch && adGuardLabel(loading, cooldownSec)) || `광고 보고 ${MISSION_REWARD_MIN}~${MISSION_REWARD_MAX}P 받기`}
         </button>
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', borderTop: '1px solid var(--border-color)', paddingTop: '10px' }}>
