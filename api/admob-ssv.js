@@ -100,6 +100,12 @@ export default async function handler(req, res) {
 
   console.warn(JSON.stringify({ evt: 'ssv_reject', reason: result.reason }));
 
+  // AdMob 콘솔의 '콜백 URL 확인' 요청 — 지급 없이 200(등록 검증 통과용)
+  if (result.reason === SSV_REJECT.CONSOLE_PROBE) {
+    console.log(JSON.stringify({ evt: 'ssv_console_probe', adUnit: '1234567890', note: 'AdMob 콘솔 URL 확인 요청 — 지급하지 않음' }));
+    return send(res, 200, 'PROBE_OK');
+  }
+
   // 중복은 "이미 지급 처리된 거래"이므로 200 — AdMob 재시도를 멈춘다(멱등).
   if (result.reason === SSV_REJECT.DUPLICATE_TRANSACTION) return send(res, 200, 'DUPLICATE');
   // 인프라 실패는 재시도 가치가 있다.

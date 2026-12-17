@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { generateKeyPairSync, sign as cryptoSign } from 'node:crypto';
 import {
   ALLOWED_REWARD_KINDS,
+  ADMOB_CONSOLE_PROBE_AD_UNIT,
   candidateMessages,
   SSV_REJECT,
   createVerifierKeyCache,
@@ -314,6 +315,16 @@ describe('verifySsvCallback', () => {
     expect(result).toEqual({ ok: false, reason: SSV_REJECT.AD_UNIT_MISMATCH });
   });
 
+  it('AdMob 콘솔 URL 확인 요청(테스트 광고 단위 1234567890)은 CONSOLE_PROBE — 지급 대상 아님', async () => {
+    const store = createMemoryStore();
+    const result = await verifySsvCallback(
+      makeQuery({ ad_unit: ADMOB_CONSOLE_PROBE_AD_UNIT, transaction_id: '123456789', reward_item: 'Reward' }),
+      { ...deps(), store }
+    );
+    expect(result).toEqual({ ok: false, reason: SSV_REJECT.CONSOLE_PROBE });
+    expect(store.size()).toBe(0);
+  });
+
   it('보상 개수가 콘솔 설정과 다르면 REWARD_MISMATCH', async () => {
     const result = await verifySsvCallback(makeQuery({ reward_amount: '999' }), deps());
     expect(result).toEqual({ ok: false, reason: SSV_REJECT.REWARD_MISMATCH });
@@ -387,6 +398,15 @@ describe('GET /api/admob-ssv 핸들러', () => {
     const res = await callSsv(makeQuery());
     expect(res.statusCode).toBe(400);
     expect(res.body).toBe('AD_UNIT_MISMATCH');
+  });
+
+  it('콘솔 URL 확인 요청은 200 PROBE_OK (원장에 기록하지 않는다)', async () => {
+    const store = createMemoryStore();
+    __setStoreForTest(store);
+    const res = await callSsv(makeQuery({ ad_unit: ADMOB_CONSOLE_PROBE_AD_UNIT, transaction_id: '123456789' }));
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toBe('PROBE_OK');
+    expect(store.size()).toBe(0);
   });
 });
 

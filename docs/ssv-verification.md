@@ -41,7 +41,7 @@
 > 2026-12-09 실서버 확인: `live` (원본 조회 성공) · 위조 서명 → `400 BAD_SIGNATURE`.
 
 ### 응답 코드
-- `200 OK` 검증 통과 / `200 DUPLICATE` 이미 처리된 거래
+- `200 OK` 검증 통과 / `200 DUPLICATE` 이미 처리된 거래 / `200 PROBE_OK` AdMob 콘솔 URL 확인용 테스트 요청(지급 없음)
 - `400` 검증 실패(사유 문자열: `BAD_SIGNATURE`, `EXPIRED`, `AD_UNIT_MISMATCH`, `INVALID_CUSTOM_DATA` …)
 - `405` GET/HEAD 외 · `500` 키·저장소 장애
 
@@ -52,6 +52,11 @@
    ```
    https://success-planner-sand.vercel.app/api/admob-ssv
    ```
+   이때 콘솔의 **URL 확인(Verify URL)** 도구는 고정 테스트 광고 단위(`ad_unit=1234567890`,
+   `transaction_id=123456789`, `reward_item=Reward`, user-agent `Google-AdMob-Reward-Verification`)로
+   Google 실제 키 서명을 붙인 테스트 콜백을 보낸다(2026-12-18 실측). 서버는 이 요청을
+   `200 PROBE_OK` 로 받아주며 원장에는 남기지 않는다(`api/_lib/ssv.js` `isConsoleProbe`).
+   실제 지급 거래는 우리 광고 단위 ID 로만 오므로 검증 규칙은 그대로 fail-closed 다.
 3. (선택) **보상** 설정이 `1` / `point` 인지 확인 — 서버 env `ADMOB_REWARD_AMOUNT=1` 과 맞춘다.
 4. 저장 후 24시간 이내 적용. 실제 광고가 재생되면 콜백이 들어오고, Vercel 함수 로그(`Functions → admob-ssv`)에
    `{"evt":"ssv_ok","transactionId":...}` 가 찍히면 연결 완료다.

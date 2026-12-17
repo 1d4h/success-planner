@@ -296,6 +296,7 @@ export async function verifySignature({ message, signature, keyId, getKeys }) {
 
 export const SSV_REJECT = {
   MISSING_PARAMS: 'MISSING_PARAMS',
+  CONSOLE_PROBE: 'CONSOLE_PROBE',
   BAD_SIGNATURE: 'BAD_SIGNATURE',
   UNKNOWN_KEY: 'UNKNOWN_KEY',
   KEYS_UNAVAILABLE: 'KEYS_UNAVAILABLE',
@@ -308,6 +309,19 @@ export const SSV_REJECT = {
   DUPLICATE_TRANSACTION: 'DUPLICATE_TRANSACTION',
   STORE_ERROR: 'STORE_ERROR',
 };
+
+/**
+ * AdMob 콘솔 「콜백 URL 설정 및 확인(Verify URL)」 도구가 보내는 테스트 콜백의 광고 단위.
+ * 콘솔은 실제 Google 키로 서명한 요청을 아래 고정값으로 보내고 HTTP 200 만 확인한다
+ * (2026-12-18 실측: ad_unit=1234567890 · transaction_id=123456789 · reward_item=Reward ·
+ *  user-agent: Google-AdMob-Reward-Verification).
+ */
+export const ADMOB_CONSOLE_PROBE_AD_UNIT = '1234567890';
+
+/** 콘솔 확인용 테스트 콜백인가 — 실제 지급 대상 거래는 우리 광고 단위 ID 로만 온다. */
+export function isConsoleProbe(params) {
+  return String(params?.ad_unit ?? '') === ADMOB_CONSOLE_PROBE_AD_UNIT;
+}
 
 /** 앱이 만든 기기 식별자(user_id) 형식 — UUID/짧은 토큰 */
 export function isValidUserId(value) {
@@ -354,6 +368,10 @@ export async function verifySsvCallback(urlOrQuery, deps) {
     }
   }
   if (!signatureOk) return { ok: false, reason: SSV_REJECT.BAD_SIGNATURE };
+
+  // 1-1) AdMob 콘솔의 '콜백 URL 확인' 테스트 요청 — 서명은 Google 실제 키로 유효하지만
+  //      광고 단위가 고정 테스트 값이라 지급 대상이 아니다. 원장에 남기지 않고 200 만 돌려준다.
+  if (isConsoleProbe(params)) return { ok: false, reason: SSV_REJECT.CONSOLE_PROBE };
 
   // 2) 시각 — 재전송 방지
   const ts = Number(params.timestamp);
