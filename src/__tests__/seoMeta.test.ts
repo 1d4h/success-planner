@@ -49,10 +49,13 @@ describe('SEO·메타 기본기', () => {
     expect(map).toMatch(
       /<loc>https:\/\/success-planner-sand\.vercel\.app\/app<\/loc>\s*<lastmod>2026-12-16<\/lastmod>\s*<changefreq>weekly<\/changefreq>\s*<priority>0\.9<\/priority>/,
     );
-    // lastmod 는 면별 실제 수정일 — 이번에 바뀐 /app 만 2026-12-16, 나머지는 2026-12-14
+    // lastmod 는 면별 실제 수정일 — 2026-12-18 에 랜딩·가이드 4면·privacy·reward-policy 를 고쳤고,
+    // /app 은 2026-12-16(정적 본문), terms·account-deletion 은 2026-12-14 그대로다.
     const lastmods = [...map.matchAll(/<lastmod>([^<]*)<\/lastmod>/g)].map((m) => m[1]);
     expect(lastmods.length).toBe(10);
-    expect(new Set(lastmods)).toEqual(new Set(['2026-12-14', '2026-12-16']));
+    expect(new Set(lastmods)).toEqual(new Set(['2026-12-14', '2026-12-16', '2026-12-18']));
+    expect(map).toMatch(/<loc>https:\/\/success-planner-sand\.vercel\.app\/<\/loc>\s*<lastmod>2026-12-18<\/lastmod>/);
+    expect(map).toMatch(/<loc>https:\/\/success-planner-sand\.vercel\.app\/privacy\.html<\/loc>\s*<lastmod>2026-12-18<\/lastmod>/);
   });
 
   it('앱 HTML 이 canonical·og:image·파비콘·구조화 데이터를 갖는다', () => {
@@ -342,11 +345,18 @@ describe('첫 화면 정적 랜딩(/)·앱(/app) 분리', () => {
     }
   });
 
-  it('랜딩·정책 페이지가 만보기 같은 미출시 기능을 광고하지 않는다', () => {
-    for (const file of ['public/landing.html', 'public/privacy.html', 'public/terms.html']) {
+  it('랜딩·약관은 만보기 같은 미출시 기능을 광고하지 않는다 — 처리방침은 v1.7 미수집 고지 한 곳만', () => {
+    for (const file of ['public/landing.html', 'public/terms.html']) {
       const visible = read(file).replace(/<!--[\s\S]*?-->/g, ' ');
       expect(visible, file).not.toContain('만보기');
     }
+    // 2026-12-18 v1.7: 현행 1차 출시 버전(2탭)에서는 걸음 센서(만보기) 정보를 수집하지 않는다는
+    // 고지 한 곳에만 '만보기'가 나온다 — 기능을 홍보하는 문구가 아니다.
+    const privacy = read('public/privacy.html').replace(/<!--[\s\S]*?-->/g, ' ');
+    expect(privacy).toContain('현재 1차 출시 버전(루틴·목표·달력 2탭)에서는 걸음 센서(만보기) 정보를 수집하지 않으며');
+    // 하단 개정 이력(이력 문단)을 뺀 본문에는 v1.7 정정 문장의 두 곳에만 '만보기'가 나온다
+    const privacyBody = privacy.replace(/<footer>[\s\S]*?<\/footer>/g, ' ');
+    expect((privacyBody.match(/만보기/g) ?? []).length).toBe(2);
   });
 
   it('랜딩 히어로 CTA가 /app?start=guest 로 연결되고 1분 체험 문구를 쓴다', () => {

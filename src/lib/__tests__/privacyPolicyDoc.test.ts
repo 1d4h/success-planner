@@ -60,6 +60,16 @@ describe('개인정보 처리방침 — 광고·SSV 고지', () => {
     expect(privacyHtml).not.toContain('이 확인이 실패하면 기기 시각을 그대로 사용합니다');
   });
 
+  it('v1.7(2026-12-18) — 1차 출시 버전에서는 걸음 센서(만보기) 정보를 수집하지 않고, 추후 만보기 기능 제공 시 별도 동의·고지 후 처리한다고 적는다', () => {
+    // 2026-12-18 v1.7: 현행 main 1차 출시본(2탭: 루틴·목표/달력, ENABLE_PHASE2_COMMERCE=false)은
+    // 걸음 센서를 읽지 않는다. 만보기는 2차 기능이라 추후 별도 동의·고지 전에는 수집하지 않는다.
+    expect(privacyHtml).toContain('시행일: 2026년 12월 18일 · 버전 1.7');
+    expect(privacyHtml).toContain('현재 1차 출시 버전(루틴·목표·달력 2탭)에서는 걸음 센서(만보기) 정보를 수집하지 않으며');
+    expect(privacyHtml).toContain('추후 만보기 기능을 제공할 때에는 별도 동의 및 고지 후에만 처리합니다');
+    // 예외 없이 미수집으로 단정하던 옛 문구(2차 확장 시 실제와 어긋남)는 남기지 않는다
+    expect(privacyHtml).not.toContain('위치정보·걸음 센서 정보를 수집하지 않습니다');
+  });
+
   it('SNS 로그인 프로필 사진 URL은 수집·저장하지 않는다고 명확히 적는다 (데이터 보안 표와 일치)', () => {
     expect(privacyHtml).toMatch(/프로필 사진 URL은 (요청·)?수집·저장하지 않/);
     expect(privacyHtml).not.toContain('닉네임·프로필 사진 URL');

@@ -121,6 +121,14 @@
     table td:first-child{font-weight:800;color:var(--ink)}
     table td[data-label]::before{content:attr(data-label) " · ";color:var(--muted);font-weight:700}
   }
+  /* 웹 전용 쿠팡 파트너스 배너 — public/js/coupang-banner.js 가 웹에서만 iframe 을 붙인다 */
+  .partner-ad[hidden]{display:none}
+  .partner-ad{margin:28px 0 8px;padding:14px 0 0;border-top:1px solid var(--line)}
+  .partner-ad-head{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:12.5px;line-height:1.4;color:var(--muted)}
+  .partner-ad-tag{display:inline-block;padding:1px 8px;border-radius:999px;background:#EEF1FA;font-weight:700;font-size:12px}
+  .partner-ad-frame{width:100%;max-width:335px;height:140px;margin:0 auto;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:#fff}
+  .partner-ad-frame iframe{display:block;width:100%;height:140px;border:0}
+  .partner-ad-notice{max-width:335px;margin:8px auto 0;font-size:12.5px;line-height:1.55;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -306,6 +314,14 @@
     <a class="cta" href="/app?start=guest">성공플래너 열기 →</a>
   </section>
 
+  <!-- 웹 전용 쿠팡 파트너스 다이나믹 배너 (AF0802507 · 위젯 1048517)
+       public/js/coupang-banner.js 가 웹에서만 iframe 을 붙인다. Android Capacitor 네이티브 앱에서는 로드·노출되지 않는다. -->
+  <section class="partner-ad" aria-label="쿠팡 파트너스 광고" data-coupang-banner data-subid="successplanner-home" hidden>
+    <p class="partner-ad-head"><span class="partner-ad-tag">광고</span><span>쿠팡 파트너스</span></p>
+    <div class="partner-ad-frame" data-coupang-frame></div>
+    <p class="partner-ad-notice">이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+  </section>
+
 </main>
 
 <footer class="site">
@@ -379,5 +395,7 @@
 }
 </script>
 
+
+  <script src="/js/coupang-banner.js" defer></script>
 </body>
 </html>
