@@ -348,6 +348,16 @@ describe('첫 화면 정적 랜딩(/)·앱(/app) 분리', () => {
       expect(visible, file).not.toContain('만보기');
     }
   });
+
+  it('랜딩 히어로 CTA가 /app?start=guest 로 연결되고 1분 체험 문구를 쓴다', () => {
+    const html = landing();
+    // 2026-12-18 1-06 §4 ① — 랜딩의 체험 버튼은 로그인 폼을 건너뛰고 게스트로 바로 연다
+    expect(html).toContain('href="/app?start=guest"');
+    expect(html).toContain('로그인 없이 1분 체험 →');
+    expect(html).toContain('가입 없이 시작하고, 저장할 때 로그인해요');
+    // 로그인 홈(/app)으로 가는 내비·푸터 링크도 남아 있다
+    expect(html).toContain('href="/app"');
+  });
 });
 
 describe('가이드 4면(/guide/*)', () => {

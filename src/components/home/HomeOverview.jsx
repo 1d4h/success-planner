@@ -36,6 +36,7 @@ export default function HomeOverview({
   onOpenBenefits,
   onTask,
   onGauge,
+  firstSuccess = null,
 }) {
   const total = tasks.length;
   const nextTask = tasks.find((task) => !task.done);
@@ -103,6 +104,10 @@ export default function HomeOverview({
         </span>
         <ChevronRight size={22} className="pm-gauge-arrow" aria-hidden="true" />
       </button>
+
+      {/* ②-1 오늘의 첫 성공 — 출석체크(+5P) 카드를 「오늘 성공」 칸 바로 아래에 둔다.
+          375×812 첫 화면 안에서 0/4 → 1/4 첫 성공을 바로 누를 수 있게(2026-12-18 1-06 §4). */}
+      {firstSuccess}
 
       {/* ③ 오늘 할 일 — 4열 그리드(2차는 만보기 포함 5개) */}
       <section aria-labelledby="home-tasks-title" className="pm-tasks-wrap">

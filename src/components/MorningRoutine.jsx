@@ -1,9 +1,11 @@
 import React from 'react';
-import { Sun, CheckCircle2, Clock, Zap } from 'lucide-react';
+import { Sun, Clock, Zap } from 'lucide-react';
 
 /**
  * 🌅 미라클 모닝 (루틴 탭 · 모닝 뷰)
- *  - 05~08시 기상 인증(얼리버드 +10P / 일반 +7P)과 오늘의 출석체크(+5P)만 남긴 간결한 화면.
+ *  - 05~08시 기상 인증(얼리버드 +10P / 일반 +7P)만 담당하는 간결한 카드.
+ *  - 오늘의 출석체크(+5P)는 2026-12-18 부터 FirstSuccessCard 로 분리해
+ *    「오늘 성공」 카드 바로 아래(첫 화면 안)에 둔다.
  *  - 2026-12-10 큰글씨·간결 개편:
  *    · 부제목·반복 안내문을 지우고 제목 + 핵심 숫자(+10P/+7P) + 버튼만 남겼다.
  *    · 글씨는 카드 제목 20px·본문 15~17px·버튼 18px 로 키우고 고대비(#111827)로 바꿨다.
@@ -14,10 +16,8 @@ export default function MorningRoutine({
   routineData,
   setRoutineData,
   onCheckInMorning,
-  onCheckInDaily,
   adBonus,
   isMorningCheckedIn,
-  isDailyCheckedIn,
   isMorningChecking = false,
   morningPhase = 'closed',
   currentTime,
@@ -221,56 +221,6 @@ export default function MorningRoutine({
 
         {/* 인증 직후 광고 보너스 (AdMob 보상형 / 웹 시뮬레이션) */}
         {adBonus}
-      </section>
-
-      {/* 📌 오늘의 출석체크 — 제목+버튼 한 줄 */}
-      <section
-        className="glass-card mm-card"
-        aria-labelledby="daily-check-title"
-        style={{
-          padding: '16px',
-          borderColor: isDailyCheckedIn ? 'rgba(16, 185, 129, 0.45)' : 'rgba(99, 102, 241, 0.3)',
-          background: isDailyCheckedIn ? 'rgba(16, 185, 129, 0.06)' : 'rgba(99, 102, 241, 0.05)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '10px',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
-          <h3 id="daily-check-title" style={{ fontSize: '1.1875rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px', lineHeight: 1.3 }}>
-            <CheckCircle2 size={20} color="#4F46E5" aria-hidden="true" />
-            {t.dailyCheckTitle}
-          </h3>
-          <button
-            className="glass-button"
-            onClick={onCheckInDaily}
-            disabled={isDailyCheckedIn}
-            aria-describedby={isDailyCheckedIn ? 'daily-checkin-note' : undefined}
-            style={{
-              flexShrink: 0,
-              minHeight: '48px',
-              background: isDailyCheckedIn ? 'rgba(16, 185, 129, 0.14)' : 'linear-gradient(135deg, #6366F1, #8B5CF6)',
-              border: isDailyCheckedIn ? '1.5px solid #10B981' : 'none',
-              boxShadow: isDailyCheckedIn ? 'none' : '0 6px 16px -8px rgba(99, 102, 241, 0.75)',
-              color: isDailyCheckedIn ? 'var(--accent-green-text)' : '#FFFFFF',
-              fontWeight: 800,
-              fontSize: '1rem',
-              padding: '10px 14px',
-              cursor: isDailyCheckedIn ? 'not-allowed' : 'pointer',
-              opacity: 1,
-              whiteSpace: 'nowrap',
-            }}
-          >
-            <CheckCircle2 size={17} aria-hidden="true" />
-            {isDailyCheckedIn ? (t.dailyCheckShortDone || t.dailyCheckDoneBtn) : (t.dailyCheckShortBtn || t.dailyCheckBtn)}
-          </button>
-        </div>
-
-        {isDailyCheckedIn && (
-          <p id="daily-checkin-note" style={{ fontSize: '0.9375rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>
-            {`${t.dailyCheckTimeLabel} ${routineData.dailyCheckInTime}`}
-          </p>
-        )}
       </section>
     </div>
   );

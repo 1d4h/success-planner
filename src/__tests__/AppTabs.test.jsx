@@ -117,7 +117,7 @@ describe('1차 출시 탭 구성 (실제 동작하는 핵심 기능만)', () => 
     // 루틴: 미라클 모닝(기상 인증) + 출석체크 + 주간 출석 7일 완주 + 오늘의 터치 3번 — 모닝/이브닝 전환 토글은 없다
     expect(container.querySelector('.app-subtabs')).toBeNull();
     expect(text()).toContain('미라클모닝 인증');
-    expect(text()).toContain('오늘의 출석체크');
+    expect(text()).toContain('오늘의 첫 성공');
     expect(text()).toContain('주간 출석 7일 완주');
     expect(text()).toContain('오늘의 터치 3번');
     expect(text()).toMatch(/출석/);
@@ -168,7 +168,7 @@ describe('출석체크 · 미라클모닝 분리 적립', () => {
   it('루틴 탭은 미라클 모닝·출석체크·주간 출석·터치 3번만 남기고 모닝루틴 카드는 뺐다', async () => {
     await renderApp('#routine');
     expect(text()).toContain('미라클모닝 인증');
-    expect(text()).toContain('오늘의 출석체크');
+    expect(text()).toContain('오늘의 첫 성공');
     expect(text()).toContain('주간 출석 7일 완주');
     expect(text()).toContain('오늘의 터치 3번');
     expect(text()).not.toContain('데일리 초간단 미션');
@@ -187,7 +187,7 @@ describe('출석체크 · 미라클모닝 분리 적립', () => {
     try {
       await renderApp('#routine');
       const morningBtn = findButton('모닝 인증 (+10P)');
-      const dailyBtn = findButton('출석 +5P');
+      const dailyBtn = findButton('출석체크 +5P');
       expect(morningBtn).toBeDefined();
       expect(dailyBtn).toBeDefined();
       expect(morningBtn.disabled).toBe(false);
@@ -215,7 +215,7 @@ describe('출석체크 · 미라클모닝 분리 적립', () => {
       const before = points();
 
       // 1) 오늘의 출석체크
-      await act(async () => findButton('출석 +5P').click());
+      await act(async () => findButton('출석체크 +5P').click());
       expect(points()).toBe(before + 5);
       expect(routine().lastDailyCheckIn).toBe('2026-11-29');
       expect(routine().dailyCheckInTime).toBeTruthy();
@@ -256,7 +256,7 @@ describe('출석체크 · 미라클모닝 분리 적립', () => {
       expect(text()).toContain('아침 5~8시에 인증할 수 있어요');
 
       const before = points();
-      const dailyBtn = findButton('출석 +5P');
+      const dailyBtn = findButton('출석체크 +5P');
       expect(dailyBtn.disabled).toBe(false);
       await act(async () => dailyBtn.click());
       expect(points()).toBe(before + 5);
@@ -555,7 +555,7 @@ describe('출석체크는 루틴 탭 한 곳에만 (목표·달력 탭 중복 �
       await renderApp('#routine');
       const before = points();
 
-      await act(async () => findButton('출석 +5P').click());
+      await act(async () => findButton('출석체크 +5P').click());
       expect(points()).toBe(before + 5);
       expect(routine().lastDailyCheckIn).toBe('2026-12-01');
       expect(routine().checkInHistory).toEqual(['2026-12-01']);
@@ -597,7 +597,7 @@ describe('미라클 모닝 단일화 (이브닝 탭·전환 토글 제거)', () 
       expect(findButton(label)).toBeUndefined();
     }
     expect(text()).toContain('미라클모닝 인증');
-    expect(text()).toContain('오늘의 출석체크');
+    expect(text()).toContain('오늘의 첫 성공');
     expect(text()).not.toContain('이브닝');
     expect(text()).not.toContain('감사 한 줄');
     expect(text()).not.toContain('나이트버드');
@@ -630,7 +630,7 @@ describe('미라클 모닝 단일화 (이브닝 탭·전환 토글 제거)', () 
     }));
     await renderApp('#routine');
     expect(text()).toContain('미라클모닝 인증');
-    expect(text()).toContain('오늘의 출석체크');
+    expect(text()).toContain('오늘의 첫 성공');
     // 저장값은 지우지 않고 그대로 보존한다(화면에서만 쓰지 않음)
     expect(routine().gratitudeEntries).toEqual(['첫 번째 감사', '두 번째 감사', '세 번째 감사']);
     expect(routine().lastEveningCheckIn).toBe('2026-12-01');

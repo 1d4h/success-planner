@@ -85,7 +85,7 @@ describe('게스트 기록 → 회원가입 보존', () => {
     await renderApp();
 
     await act(async () => button('로그인 없이 체험하기').click());
-    await act(async () => button('출석 +5P').click());
+    await act(async () => button('출석체크 +5P').click());
     const pointsAfterCheckIn = JSON.parse(localStorage.getItem('sp_user')).points;
     expect(pointsAfterCheckIn).toBe(5);
     expect(JSON.parse(localStorage.getItem('sp_routine_data')).lastDailyCheckIn).toBe('2026-11-29');

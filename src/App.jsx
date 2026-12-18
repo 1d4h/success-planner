@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Sparkles, UserRound, Award, Globe, Bell, BellOff } from 'lucide-react';
 import MorningRoutine from './components/MorningRoutine';
+import FirstSuccessCard from './components/FirstSuccessCard';
 import GoalTracking from './components/GoalTracking';
 import RewardStore from './components/RewardStore';
 import SubscriptionPricing from './components/SubscriptionPricing';
@@ -65,6 +66,10 @@ import { buildRemoteBundle, localSnapshot, mergeBundles, piecesFromRemote } from
 import { readSyncMeta, writeSyncMeta, resolveLocalScope, pickLocalSnapshot, removeAccountStash } from './lib/accountScope';
 import { deleteAccount } from './lib/accountDelete';
 import { trackGuestStart, trackCheckin, trackRewardGranted } from './lib/analytics';
+import { isStartGuest, withoutStartGuest } from './lib/startGuest';
+
+// 게스트 안내 한 줄(가입 없이 시작했어요 · 기록은 이 기기에 저장됩니다)을 닫았는지 기억하는 키.
+const GUEST_BANNER_KEY = 'sp_guest_banner_dismissed';
 
 // 이 기기에만 저장되는 앱 데이터 키. '내 데이터 초기화'는 이 목록을 지운다.
 const APP_STORAGE_KEYS = [
@@ -107,8 +112,16 @@ export default function App() {
   const [authSession, setAuthSession] = useState(null); // { accessToken, refreshToken, expiresAt, userId, email, name }
   const [authReady, setAuthReady] = useState(false); // 저장된 세션 복원 시도 완료 여부
   const [guestMode, setGuestMode] = useState(() => {
+    // 랜딩의 「로그인 없이 1분 체험 →」 링크(/app?start=guest) — 저장된 로그인 세션이 없으면
+    // 로그인 폼을 건너뛰고 곧바로 게스트 모드로 연다. 세션이 있으면 파라미터와 무관하게 계정으로 들어간다.
+    if (isStartGuest(window.location.search) && !readSession()) return true;
     try { return localStorage.getItem('sp_guest_mode') === 'true'; } catch { return false; }
   });
+  // 게스트 안내 한 줄을 사용자가 X 로 닫았는지(이 기기에만 기억)
+  const [guestBannerDismissed, setGuestBannerDismissed] = useState(() => {
+    try { return localStorage.getItem(GUEST_BANNER_KEY) === 'true'; } catch { return false; }
+  });
+  const startGuestHandledRef = useRef(false);
   const [hydrated, setHydrated] = useState(false); // 계정 기록 병합 완료(자동 저장 시작 조건)
   const [syncStatus, setSyncStatus] = useState('off'); // off | syncing | synced | error
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
@@ -936,6 +949,24 @@ export default function App() {
     return undefined;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // `/app?start=guest` — 랜딩 체험 링크로 들어온 경우 한 번만 처리한다.
+  //  · 파라미터는 주소창에서 지운다(게스트 선택은 sp_guest_mode 가 기억 → 새로고침에도 게스트 유지, 뒤로가기는 랜딩으로).
+  //  · 저장된 로그인 세션이 있으면 파라미터와 무관하게 계정으로 들어간다(기존 사용자 흐름 유지).
+  useEffect(() => {
+    if (startGuestHandledRef.current) return;
+    if (!isStartGuest(window.location.search)) return;
+    startGuestHandledRef.current = true;
+    try {
+      window.history.replaceState(null, '', `${window.location.pathname}${withoutStartGuest(window.location.search)}${window.location.hash}`);
+    } catch { /* 주소를 못 바꾸는 환경은 무시 */ }
+    if (readSession()) return;
+    try { localStorage.setItem('sp_guest_mode', 'true'); } catch { /* 무시 */ }
+    setGuestMode(true);
+    setAuthNotice('');
+    // GA4: 게스트 사용 시작(랜딩의 「로그인 없이 1분 체험」)
+    trackGuestStart();
+  }, []);
+
   // 로그인 상태: 로컬 기록이 바뀌면 1.5초 쉬는 동안 모았다가 서버에 저장한다.
   // (pull 이 성공해 hydrated 가 켜진 뒤에만 저장한다 — 병합 전 덮어쓰기 방지)
   useEffect(() => {
@@ -1038,6 +1069,12 @@ export default function App() {
     try { localStorage.setItem('sp_guest_mode', 'false'); } catch { /* 무시 */ }
     setAccountOpen(false);
     setGuestMode(false);
+  };
+
+  // 게스트 안내 한 줄 닫기 — 닫으면 이 기기에서 다시 보여 주지 않는다.
+  const dismissGuestBanner = () => {
+    setGuestBannerDismissed(true);
+    try { localStorage.setItem(GUEST_BANNER_KEY, 'true'); } catch { /* 무시 */ }
   };
 
   const handleLogout = async () => {
@@ -1431,7 +1468,35 @@ export default function App() {
 
       {/* Main Workspace Layout (Centered) */}
       <div className="app-content" style={{ maxWidth: '1000px', margin: '0 auto', width: '100%', padding: '14px 12px', flex: 1, display: 'flex', flexDirection: 'column', gap: '20px' }}>
-        
+
+        {/* 게스트 안내 한 줄 — 가입 없이 시작했음을 알리고 기록이 이 기기에만 남는다는 점을 짧게 알린다 (X 로 닫기) */}
+        {!authSession && guestMode && !guestBannerDismissed && (
+          <div
+            className="guest-banner"
+            data-testid="guest-banner"
+            style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px',
+              padding: '4px 4px 4px 12px', borderRadius: '12px',
+              background: '#EEF2FF', border: '1px solid #C7D2FE',
+              color: '#1E1B4B', fontSize: '0.9375rem', fontWeight: 700, lineHeight: 1.4,
+            }}
+          >
+            <span style={{ minWidth: 0 }}>가입 없이 시작했어요 · 기록은 이 기기에 저장됩니다</span>
+            <button
+              type="button"
+              onClick={dismissGuestBanner}
+              aria-label="게스트 안내 닫기"
+              style={{
+                flexShrink: 0, minWidth: '44px', minHeight: '44px',
+                background: 'none', border: 'none', color: '#3730A3',
+                fontSize: '1.25rem', fontWeight: 800, cursor: 'pointer', lineHeight: 1,
+              }}
+            >
+              ×
+            </button>
+          </div>
+        )}
+
         {/* Main Category Content Area */}
         <main style={{ width: '100%' }}>
           <section
@@ -1458,16 +1523,22 @@ export default function App() {
                   onOpenBenefits={() => setHomeSheet('benefits')}
                   onTask={handleHomeTask}
                   onGauge={handleGaugeClick}
+                  firstSuccess={(
+                    <FirstSuccessCard
+                      routineData={routineData}
+                      isDailyCheckedIn={isDailyCheckedInToday}
+                      onCheckInDaily={handleCheckInDaily}
+                      t={t}
+                    />
+                  )}
                 />
 
                 <MorningRoutine
                   routineData={routineData}
                   setRoutineData={setRoutineData}
                   onCheckInMorning={handleCheckInMorning}
-                  onCheckInDaily={handleCheckInDaily}
                   adBonus={phase2 ? <CheckInAdBonus status={getCheckInBonusStatus(adState, todayStr, 'morning', morningDone)} onWatch={() => startAdReward('morning', morningDone)} busy={adBusy} /> : null}
                   isMorningCheckedIn={morningDone}
-                  isDailyCheckedIn={isDailyCheckedInToday}
                   morningPhase={morningWindow.phase}
                   isMorningChecking={morningTimeChecking}
                   currentTime={now}

@@ -388,6 +388,32 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '',
           </p>
         )}
 
+        {/* 게스트 1분 체험 — 로그인 폼보다 먼저, 카드 맨 위에 둔다.
+            (2026-12-18 1-06 §4: /app 직접 접속에서도 게스트 체험 버튼이 첫 화면에서 바로 보이게) */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <button
+            type="button"
+            onClick={onGuest}
+            style={{
+              width: '100%', minHeight: '56px', borderRadius: '14px', cursor: 'pointer',
+              background: 'linear-gradient(135deg, #0D9488, #14B8A6)', border: 'none',
+              color: '#FFFFFF', fontSize: '1.125rem', fontWeight: 900,
+              boxShadow: '0 8px 18px -12px rgba(13, 148, 136, 0.9)',
+            }}
+          >
+            로그인 없이 체험하기
+          </button>
+          <p style={{ margin: 0, fontSize: '0.9375rem', fontWeight: 600, color: 'var(--text-secondary)', textAlign: 'center', lineHeight: 1.45 }}>
+            가입 없이 시작하고, 저장할 때 로그인해요
+          </p>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--text-muted)', fontSize: '0.875rem', fontWeight: 700 }}>
+          <span style={{ flex: 1, height: '1px', background: 'var(--border-color)' }} />
+          또는 계정으로 로그인
+          <span style={{ flex: 1, height: '1px', background: 'var(--border-color)' }} />
+        </div>
+
         {/* SNS 간편로그인 — 카카오·Google 둘 다 제공하고 사용자가 고른다 */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <button
@@ -659,30 +685,13 @@ export default function AuthHome({ onAuthenticated, onGuest, initialNotice = '',
 
             {!configured && (
               <p style={{ margin: 0, fontSize: '0.9375rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                지금은 계정 서버에 연결되어 있지 않아 로그인을 쓸 수 없어요. 아래 <strong>로그인 없이 체험하기</strong>로 앱을 사용할 수 있습니다.
+                지금은 계정 서버에 연결되어 있지 않아 로그인을 쓸 수 없어요. 위의 <strong>로그인 없이 체험하기</strong>로 앱을 사용할 수 있습니다.
               </p>
             )}
           </form>
         )}
 
-        {/* 게스트 진입 */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--text-muted)', fontSize: '0.9375rem', fontWeight: 700 }}>
-          <span style={{ flex: 1, height: '1px', background: 'var(--border-color)' }} />
-          또는
-          <span style={{ flex: 1, height: '1px', background: 'var(--border-color)' }} />
-        </div>
-        <button
-          type="button"
-          onClick={onGuest}
-          style={{
-            width: '100%', minHeight: '52px', borderRadius: '14px', cursor: 'pointer',
-            background: 'var(--bg-subtle)', border: '1.5px solid var(--border-color)',
-            color: 'var(--text-primary)', fontSize: '1.0625rem', fontWeight: 800,
-          }}
-        >
-          로그인 없이 체험하기
-        </button>
-
+        {/* 게스트 버튼은 카드 맨 위에 있다. 아래 안내는 로그인했을 때 이어지는 기록에 대한 설명이다. */}
         <p style={{ display: 'flex', gap: '8px', alignItems: 'flex-start', margin: 0, fontSize: '0.9375rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
           <ShieldCheck size={18} color="#4338CA" aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
           <span>

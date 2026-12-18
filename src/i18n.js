@@ -19,10 +19,12 @@ export const translations = {
     morningCheckInDisabledMsg: "모닝 인증은 05:00~08:00에만 할 수 있어요. 지금은 출석체크만 가능해요.",
 
     // 오늘의 출석체크 · 미라클모닝 인증 (분리 적립)
+    firstSuccessTitle: "오늘의 첫 성공",
+    firstSuccessSub: "하루 4칸 중 1칸이 채워져요",
     dailyCheckTitle: "오늘의 출석체크",
     dailyCheckSubtitle: "",
     dailyCheckBtn: "📌 오늘의 출석체크 (+5P)",
-    dailyCheckShortBtn: "출석 +5P",
+    dailyCheckShortBtn: "출석체크 +5P",
     dailyCheckDoneBtn: "📌 출석체크 완료",
     dailyCheckShortDone: "출석 완료",
     dailyCheckTimeLabel: "출석 시간:",
@@ -160,6 +162,8 @@ export const translations = {
 
     // Daily check-in & Miracle Morning (separate rewards)
     dailyCheckTitle: "Daily Check-in",
+    firstSuccessTitle: "Today's first win",
+    firstSuccessSub: "1 of 4 boxes filled",
     dailyCheckSubtitle: "",
     dailyCheckBtn: "📌 Daily Check-in (+5P)",
     dailyCheckShortBtn: "Check in +5P",
@@ -300,6 +304,8 @@ export const translations = {
 
     // 毎日の出席チェック・ミラクルモーニング（別々に積立）
     dailyCheckTitle: "毎日の出席チェック",
+    firstSuccessTitle: "今日の最初の成功",
+    firstSuccessSub: "4マスのうち1マスが埋まります",
     dailyCheckSubtitle: "",
     dailyCheckBtn: "📌 出席チェック (+5P)",
     dailyCheckShortBtn: "出席 +5P",
